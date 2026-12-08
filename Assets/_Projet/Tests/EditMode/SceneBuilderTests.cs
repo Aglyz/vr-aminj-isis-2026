@@ -52,6 +52,7 @@ namespace Projet.Tests
             foreach (var c in frogGrab.colliders)
                 Assert.IsTrue(c.isTrigger && (c.name == "Prise_Tete" || c.name == "Prise_Pattes"), c.name);
             Assert.IsFalse(frogGrab.throwOnDetach);
+            Assert.IsTrue(frogGrab.useDynamicAttach, "Tenue à l'endroit saisi, sans glisser vers le centre");
 
             // Tutoriel, fin de partie, sons
             Assert.IsNotNull(GameObject.Find("Coin_Tutoriel/Bouton_Vert"), "Bouton du tutoriel");
