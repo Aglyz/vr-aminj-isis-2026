@@ -36,6 +36,13 @@ namespace Projet.EditorTools
             Debug.Log($"[Dissection] Scène créée : {scene.path}. Appuie sur Play (avec le casque ou le XR Device Simulator).");
         }
 
+        /// <summary>Ligne de commande : Unity -batchmode -quit -executeMethod Projet.EditorTools.DissectionSceneBuilder.BuildFromCommandLine</summary>
+        public static void BuildFromCommandLine()
+        {
+            Scene scene = Build(true);
+            Debug.Log($"[Dissection] Scène générée en ligne de commande : {scene.path}");
+        }
+
         /// <summary>Construit la scène. save = false pour les tests automatiques.</summary>
         public static Scene Build(bool save)
         {
