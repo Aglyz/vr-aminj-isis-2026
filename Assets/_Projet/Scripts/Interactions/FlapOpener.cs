@@ -18,6 +18,8 @@ namespace Projet.Interactions
         public float duration = 0.6f;
 
         public UnityEvent onOpened = new UnityEvent();
+        [Tooltip("Son d'ouverture (vide = son généré).")]
+        public AudioClip peelClip;
 
         public bool IsOpen { get; private set; }
         private bool opening;
@@ -41,6 +43,7 @@ namespace Projet.Interactions
         private IEnumerator OpenRoutine()
         {
             opening = true;
+            AudioSource.PlayClipAtPoint(peelClip != null ? peelClip : Core.ProceduralAudio.Peel, transform.position, 0.8f);
             Quaternion openRotation = closedRotation * Quaternion.AngleAxis(openAngle, axis);
             float t = 0f;
             while (t < duration)

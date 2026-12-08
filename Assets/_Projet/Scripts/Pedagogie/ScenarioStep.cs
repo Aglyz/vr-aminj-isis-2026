@@ -28,6 +28,9 @@ namespace Projet.Pedagogie
         [Tooltip("Points gagnés quand l'étape est validée.")]
         public int points = 10;
 
+        [Tooltip("Étape de tutoriel : pas de points, pas de pénalité, pas de chrono.")]
+        public bool isTutorial;
+
         [Tooltip("Appelé au début de l'étape (activer un objet, jouer un son, surligner une cible...).")]
         public UnityEvent onStart = new UnityEvent();
 

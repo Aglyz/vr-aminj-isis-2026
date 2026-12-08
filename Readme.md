@@ -118,6 +118,17 @@ Une fois le projet ouvert dans Unity (avec les Starter Assets de XR Interaction 
 | `rabats` | Sélectionne les 2 rabats de peau, qui s'ouvrent | `FlapOpener`, `CounterStep` |
 | `identifier` | Survole un organe (fiche affichée) puis le sélectionne, pour les 5 organes | `OrganInfo`, `OrganIdentificationStep` |
 
+**Déroulé d'une partie :**
+1. **Tutoriel** (non noté) dans le coin à gauche : viser et appuyer sur le bouton vert, puis attraper le cube bleu et le poser dans le cercle vert.
+2. **Dissection** en 5 étapes, sur 50 points (−2 par erreur, chrono lancé après le tutoriel).
+3. **Bilan** sur le panneau : étoiles, mention (Excellent ≥ 90 %, Réussi ≥ 75 %, À revoir ≥ 50 %), score, erreurs, temps, puis bouton **Recommencer**.
+
+**Guidage et retours :** l'objet à utiliser pulse en jaune pendant son étape, le prochain point d'incision grossit, les manettes
+vibrent (doucement si c'est réussi, fort si c'est une erreur). Il y a un son à chaque coupe (3 variantes), à l'ouverture
+des rabats, à chaque réussite, à chaque erreur et à la fin, plus une musique d'ambiance en boucle. Tous ces sons sont **générés par le code**
+(`ProceduralAudio`) : pas de fichier, pas de licence. Pour mettre un vrai son, glisse un AudioClip dans le champ
+correspondant (`AudioFeedback`, `IncisionPath`, `FlapOpener`, `MusicPlayer`).
+
 Pour remplacer une forme par un vrai modèle : glisser le modèle comme enfant de l'objet, désactiver le
 `MeshRenderer` de la forme, et garder ses composants (collider, scripts XR).
 
@@ -126,8 +137,9 @@ Toutes les liaisons avec le XR Interaction Toolkit 3.x passent par `Scripts/Inte
 ## 6. Tests automatiques
 
 **Window → General → Test Runner** :
-- **PlayMode** (14 tests) : déroulé du scénario, score et erreurs, compteur d'épingles, incision dans l'ordre / point sauté /
-  mauvais moment, incision par la vraie physique (trigger), rabats, organes, gants.
+- **PlayMode** (23 tests) : déroulé du scénario, score et erreurs, compteur d'épingles, incision dans l'ordre / point sauté /
+  mauvais moment, incision par la vraie physique (trigger), rabats, organes, gants, tutoriel non noté, mentions,
+  mise en évidence, vibrations, bouton Recommencer, sons générés (durée, saturation, boucle sans clic).
 - **EditMode** (1 test) : la scène générée contient toutes les pièces et le bon scénario.
 
 Ces tests vérifient la logique. Le ressenti VR (prise en main, hauteur de la table, lisibilité, FPS) se teste
@@ -135,7 +147,7 @@ au casque, avec la checklist ci-dessous.
 
 **Checklist de test au casque (à chaque étape ajoutée) :**
 - [ ] La console Unity est vide (aucune erreur rouge) à l'ouverture et pendant le Play.
-- [ ] Les 14 + 1 tests du Test Runner sont verts.
+- [ ] Les 23 + 1 tests du Test Runner sont verts.
 - [ ] Gants, épingles et scalpel s'attrapent sans traverser la table.
 - [ ] Les épingles s'aimantent sur les pattes, l'étape passe à 4/4.
 - [ ] L'incision avance point par point ; sauter un point affiche l'aide.

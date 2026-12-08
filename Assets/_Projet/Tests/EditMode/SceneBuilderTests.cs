@@ -1,4 +1,5 @@
 using NUnit.Framework;
+using Projet.Core;
 using Projet.EditorTools;
 using Projet.Interactions;
 using Projet.Pedagogie;
@@ -15,7 +16,7 @@ namespace Projet.Tests
 
             var scenario = Object.FindAnyObjectByType<ScenarioManager>();
             Assert.IsNotNull(scenario, "ScenarioManager manquant");
-            CollectionAssert.AreEqual(new[] { "gants", "epingler", "incision-peau", "rabats", "identifier" },
+            CollectionAssert.AreEqual(new[] { "tuto-bouton", "tuto-saisir", "gants", "epingler", "incision-peau", "rabats", "identifier" },
                 scenario.Steps.ConvertAll(s => s.id));
 
             Assert.AreEqual(6, Object.FindObjectsByType<IncisionCheckpoint>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Points d'incision");
@@ -24,6 +25,18 @@ namespace Projet.Tests
             Assert.AreEqual(4, Object.FindObjectsByType<Pin>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Épingles");
             Assert.AreEqual(2, Object.FindObjectsByType<FlapOpener>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Rabats");
             Assert.IsNotNull(Object.FindAnyObjectByType<ScalpelTip>(), "Pointe du scalpel");
+
+            Assert.IsTrue(scenario.Steps[0].isTutorial && scenario.Steps[1].isTutorial, "Les 2 premières étapes sont le tutoriel");
+            Assert.IsFalse(scenario.Steps[2].isTutorial, "La dissection n'est pas du tutoriel");
+            Assert.AreEqual(50, scenario.MaxScore, "5 étapes notées x 10 points");
+
+            // Tutoriel, fin de partie, sons
+            Assert.IsNotNull(GameObject.Find("Coin_Tutoriel/Bouton_Vert"), "Bouton du tutoriel");
+            Assert.IsNotNull(GameObject.Find("Coin_Tutoriel/Cube_Entrainement"), "Cube du tutoriel");
+            Assert.IsNotNull(Object.FindAnyObjectByType<ShowWhenFinished>().target, "Bouton Recommencer relié");
+            Assert.IsNotNull(Object.FindAnyObjectByType<Projet.Core.MusicPlayer>(), "Musique");
+            Assert.IsNotNull(Object.FindAnyObjectByType<Projet.Core.Haptics>(), "Vibrations");
+            Assert.GreaterOrEqual(Object.FindObjectsByType<StepHighlight>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, 10, "Objets mis en évidence");
 
             // Salle médicale : 4 murs, table au centre, lampe, instruments
             Assert.IsNotNull(GameObject.Find("Salle_Medicale"), "Salle médicale");

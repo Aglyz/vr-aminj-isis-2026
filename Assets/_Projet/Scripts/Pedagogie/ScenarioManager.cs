@@ -34,6 +34,37 @@ namespace Projet.Pedagogie
         /// <summary>Vrai si l'étape en cours porte cet identifiant.</summary>
         public bool IsCurrent(string stepId) => CurrentStep != null && CurrentStep.id == stepId;
 
+        /// <summary>Points maximum (étapes hors tutoriel).</summary>
+        public int MaxScore
+        {
+            get
+            {
+                int total = 0;
+                foreach (ScenarioStep s in steps) if (!s.isTutorial) total += s.points;
+                return total;
+            }
+        }
+
+        /// <summary>Vrai si l'étape en cours est une étape de tutoriel.</summary>
+        public bool InTutorial => CurrentStep != null && CurrentStep.isTutorial;
+
+        /// <summary>
+        /// Numéro à afficher pour une étape : compté séparément pour le tutoriel et pour la dissection.
+        /// Ex. « Tutoriel 1 / 2 » puis « Étape 1 / 5 ».
+        /// </summary>
+        public void GetProgress(int index, out bool tutorial, out int number, out int total)
+        {
+            tutorial = index >= 0 && index < steps.Count && steps[index].isTutorial;
+            number = 0;
+            total = 0;
+            for (int i = 0; i < steps.Count; i++)
+            {
+                if (steps[i].isTutorial != tutorial) continue;
+                total++;
+                if (i <= index) number++;
+            }
+        }
+
         /// <summary>Raccourci : vrai si un ScenarioManager existe et que l'étape en cours porte cet identifiant.</summary>
         public static bool IsCurrentStep(string stepId) => Instance != null && Instance.IsCurrent(stepId);
 

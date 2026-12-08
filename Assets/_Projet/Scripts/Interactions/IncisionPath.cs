@@ -17,6 +17,9 @@ namespace Projet.Interactions
         [SerializeField] private List<IncisionCheckpoint> checkpoints = new List<IncisionCheckpoint>();
         [SerializeField] private string skipMessage = "Tu as sauté un point : reprends la ligne dans l'ordre.";
         [SerializeField] private float mistakeCooldown = 1.5f;
+        [Tooltip("Son de découpe (vide = son généré). Joué à chaque point coupé.")]
+        [SerializeField] private AudioClip cutClip;
+        [SerializeField] private float cutVolume = 0.9f;
 
         public UnityEvent onCompleted = new UnityEvent();
 
@@ -37,6 +40,19 @@ namespace Projet.Interactions
             }
         }
 
+        private void OnEnable() => Core.GameEvents.StepStarted += OnStepStarted;
+        private void OnDisable() => Core.GameEvents.StepStarted -= OnStepStarted;
+
+        private void OnStepStarted(int index, ScenarioStep step) => UpdateTarget();
+
+        // Seul le prochain point pulse, et seulement pendant l'étape d'incision.
+        private void UpdateTarget()
+        {
+            bool active = ScenarioManager.IsCurrentStep(stepId) && !IsCompleted;
+            for (int i = 0; i < checkpoints.Count; i++)
+                checkpoints[i].IsNextTarget = active && i == NextIndex;
+        }
+
         /// <summary>Appelé par un IncisionCheckpoint touché par le scalpel.</summary>
         public void Touch(int index)
         {
@@ -55,11 +71,14 @@ namespace Projet.Interactions
             }
 
             checkpoints[index].MarkDone();
+            AudioSource.PlayClipAtPoint(cutClip != null ? cutClip : Core.ProceduralAudio.Cut(index), checkpoints[index].transform.position, cutVolume);
             NextIndex++;
+            UpdateTarget();
 
             if (NextIndex >= checkpoints.Count)
             {
                 IsCompleted = true;
+                UpdateTarget();
                 onCompleted?.Invoke();
                 ScenarioManager.Instance.TryCompleteStep(stepId);
             }

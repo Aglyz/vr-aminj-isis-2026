@@ -32,9 +32,10 @@ namespace Projet.Core
             GameEvents.ScenarioCompleted -= OnCompleted;
         }
 
-        private void OnStepCompleted(int index, ScenarioStep step) => Play(successClip);
-        private void OnMistake(string _) => Play(mistakeClip);
-        private void OnCompleted() => Play(completedClip);
+        // Sans clip assigné dans l'Inspector, on joue le son généré par ProceduralAudio.
+        private void OnStepCompleted(int index, ScenarioStep step) => Play(successClip != null ? successClip : ProceduralAudio.Success);
+        private void OnMistake(string _) => Play(mistakeClip != null ? mistakeClip : ProceduralAudio.Mistake);
+        private void OnCompleted() => Play(completedClip != null ? completedClip : ProceduralAudio.Complete);
 
         private void Play(AudioClip clip)
         {

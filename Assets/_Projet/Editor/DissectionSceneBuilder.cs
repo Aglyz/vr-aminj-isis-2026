@@ -57,6 +57,9 @@ namespace Projet.EditorTools
             var evaluation = managers.AddComponent<EvaluationManager>();
             managers.AddComponent<AudioSource>().playOnAwake = false;
             managers.AddComponent<AudioFeedback>();
+            managers.AddComponent<Haptics>();
+            var music = new GameObject("Musique", typeof(AudioSource));
+            music.AddComponent<MusicPlayer>();
             var gloveSwap = managers.AddComponent<GloveSwap>();
             gloveSwap.gloveMaterial = Mat("Gant_Latex", new Color(0.35f, 0.6f, 1f));
 
@@ -151,6 +154,7 @@ namespace Projet.EditorTools
                 GameObject pin = Prim(PrimitiveType.Cylinder, $"Epingle_{i + 1}", null, new Vector3(0.34f + i * 0.035f, 0.86f, 0.70f), new Vector3(0.012f, 0.035f, 0.012f), metal);
                 Grabbable(pin);
                 pin.AddComponent<Pin>();
+                Highlight(pin, "epingler");
             }
 
             // Gants, à gauche de la grenouille, devant leur boîte
@@ -160,6 +164,7 @@ namespace Projet.EditorTools
             var glovesAction = gloves.AddComponent<StepAction>();
             glovesAction.StepId = "gants";
             glovesAction.ValidateOnSelect = true;
+            Highlight(gloves, "gants");
             gloveSwap.glovesOnTable = gloves;
 
             // Scalpel avec pointe
@@ -175,6 +180,7 @@ namespace Projet.EditorTools
             tipCollider.radius = 0.008f;
             tip.AddComponent<ScalpelTip>();
             Grabbable(scalpel);
+            Highlight(scalpel, "incision-peau");
 
             CreateForceps(metal);
             CreateScissors(metal);
@@ -183,11 +189,25 @@ namespace Projet.EditorTools
             var identification = frog.AddComponent<OrganIdentificationStep>();
             identification.StepId = "identifier";
 
+            // --- Coin tutoriel (à gauche du joueur) et bouton Recommencer ----------------------
+            CreateTutorialCorner();
+            CreateRestartButton();
+
             // --- Panneau de consignes -------------------------------------------------------
             CreatePanel(evaluation);
 
             // --- Scénario ----------------------------------------------------------------------
             scenario.Steps.Clear();
+            ScenarioStep tutoButton = Step("tuto-bouton", "Tutoriel : viser",
+                "Bienvenue au labo ! À ta gauche, vise le gros bouton vert avec le rayon de ta manette, puis appuie sur la gâchette (index).",
+                "Pointe la manette vers le bouton vert : le rayon doit le toucher, puis appuie sur la gâchette.");
+            tutoButton.isTutorial = true;
+            scenario.Steps.Add(tutoButton);
+            ScenarioStep tutoGrab = Step("tuto-saisir", "Tutoriel : attraper",
+                "Attrape le cube bleu avec le bouton de saisie (sur le côté de la manette, sous le majeur), puis pose-le dans le cercle vert.",
+                "Approche ta main du cube, serre le bouton de saisie, déplace le cube au-dessus du cercle vert et relâche.");
+            tutoGrab.isTutorial = true;
+            scenario.Steps.Add(tutoGrab);
             scenario.Steps.Add(Step("gants", "Hygiène", "Mets tes gants : attrape les gants bleus à gauche de la grenouille.",
                 "Les gants bleus sont posés à gauche de la planche."));
             scenario.Steps.Add(Step("epingler", "Fixer la grenouille", "Plante une épingle dans chacune des 4 pattes.",
@@ -263,6 +283,7 @@ namespace Projet.EditorTools
             opener.axis = Vector3.forward;
             opener.openAngle = angle;
             opener.counter = counter;
+            Highlight(pivot, "rabats");
         }
 
         private static InstructionPanel CreatePanel(EvaluationManager evaluation)
@@ -459,6 +480,71 @@ namespace Projet.EditorTools
             Prim(PrimitiveType.Cylinder, "Anneau_1", scissors.transform, new Vector3(-0.015f, 0, -0.035f), new Vector3(0.025f, 0.004f, 0.025f), ring, local: true);
             Prim(PrimitiveType.Cylinder, "Anneau_2", scissors.transform, new Vector3(0.015f, 0, -0.035f), new Vector3(0.025f, 0.004f, 0.025f), ring, local: true);
             Grabbable(scissors);
+        }
+
+        private static void Highlight(GameObject go, string stepId)
+        {
+            go.AddComponent<StepHighlight>().stepIds.Add(stepId);
+        }
+
+        // Petit guéridon à gauche du joueur : un bouton à viser, un cube à poser dans un cercle.
+        // Disparaît à la fin du tutoriel.
+        private static void CreateTutorialCorner()
+        {
+            var corner = new GameObject("Coin_Tutoriel");
+            corner.transform.position = new Vector3(-0.9f, 0f, 0.35f);
+            corner.AddComponent<HideAfterStep>().stepId = "tuto-saisir";
+            Material white = Mat("Blanc_Laque", new Color(0.96f, 0.97f, 0.98f));
+            Prim(PrimitiveType.Cylinder, "Pied", corner.transform, new Vector3(0, 0.42f, 0), new Vector3(0.06f, 0.42f, 0.06f), white);
+            Prim(PrimitiveType.Cube, "Plateau", corner.transform, new Vector3(0, 0.86f, 0), new Vector3(0.5f, 0.03f, 0.5f), white);
+
+            // Bouton à viser
+            GameObject button = Prim(PrimitiveType.Cylinder, "Bouton_Vert", corner.transform, new Vector3(-0.1f, 0.9f, 0.12f), new Vector3(0.12f, 0.02f, 0.12f), Mat("Bouton_Vert", new Color(0.2f, 0.75f, 0.3f)));
+            button.AddComponent<XRSimpleInteractable>();
+            var buttonAction = button.AddComponent<StepAction>();
+            buttonAction.StepId = "tuto-bouton";
+            buttonAction.ValidateOnSelect = true;
+            Highlight(button, "tuto-bouton");
+
+            // Cube à attraper et cercle où le poser (socket)
+            GameObject cube = Prim(PrimitiveType.Cube, "Cube_Entrainement", corner.transform, new Vector3(0.12f, 0.91f, 0.12f), Vector3.one * 0.06f, Mat("Cube_Bleu", new Color(0.2f, 0.45f, 0.9f)));
+            Grabbable(cube);
+            Highlight(cube, "tuto-saisir");
+            GameObject target = Prim(PrimitiveType.Cylinder, "Cercle_Vert", corner.transform, new Vector3(0.05f, 0.877f, -0.12f), new Vector3(0.14f, 0.003f, 0.14f), Mat("Cercle_Vert", new Color(0.3f, 0.9f, 0.4f)));
+            NoCollider(target);
+            var socketGo = new GameObject("Emplacement_Cube");
+            socketGo.transform.SetParent(corner.transform, false);
+            socketGo.transform.localPosition = new Vector3(0.05f, 0.92f, -0.12f);
+            var sphere = socketGo.AddComponent<SphereCollider>();
+            sphere.isTrigger = true;
+            sphere.radius = 0.07f;
+            socketGo.AddComponent<XRSocketInteractor>();
+            var socketAction = socketGo.AddComponent<StepAction>();
+            socketAction.StepId = "tuto-saisir";
+            socketAction.ValidateOnSelect = true;
+        }
+
+        // Bouton Recommencer, à droite du panneau : n'apparaît qu'à la fin du scénario.
+        private static void CreateRestartButton()
+        {
+            var holder = new GameObject("Fin_De_Partie");
+            var button = new GameObject("Bouton_Recommencer");
+            button.transform.SetParent(holder.transform, false);
+            button.transform.position = new Vector3(0.75f, 1.2f, 1.05f);
+            Prim(PrimitiveType.Cube, "Plaque", button.transform, Vector3.zero, new Vector3(0.3f, 0.12f, 0.03f), Mat("Bouton_Orange", new Color(0.95f, 0.55f, 0.15f)), local: true);
+            button.AddComponent<XRSimpleInteractable>();
+            button.AddComponent<RestartButton>();
+            var label = new GameObject("Texte", typeof(RectTransform), typeof(Canvas));
+            label.transform.SetParent(button.transform, false);
+            label.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
+            var rect = label.GetComponent<RectTransform>();
+            rect.sizeDelta = new Vector2(300, 120);
+            rect.localPosition = new Vector3(0, 0, -0.02f);
+            rect.localScale = Vector3.one * 0.001f;
+            var text = Text(label.transform, "Recommencer", 0f, 1f, 48, TextAlignmentOptions.Center);
+            text.text = "Recommencer";
+            text.color = Color.black;
+            holder.AddComponent<ShowWhenFinished>().target = button;
         }
 
         private static void PointLight(Transform parent, string name, Vector3 position, float intensity, float range)

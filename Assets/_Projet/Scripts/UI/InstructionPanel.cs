@@ -50,7 +50,10 @@ namespace Projet.UI
             SetText(titleText, step.title);
             SetText(instructionText, step.instruction);
             if (progressText != null && ScenarioManager.Instance != null)
-                progressText.text = $"Étape {index + 1} / {ScenarioManager.Instance.StepCount}";
+            {
+                ScenarioManager.Instance.GetProgress(index, out bool tutorial, out int number, out int total);
+                progressText.text = $"{(tutorial ? "Tutoriel" : "Étape")} {number} / {total}";
+            }
         }
 
         private void OnStepCompleted(int index, ScenarioStep step) => ShowFeedback("Bravo !", successColor);
@@ -61,9 +64,9 @@ namespace Projet.UI
 
         private void OnScenarioCompleted()
         {
-            SetText(titleText, "Scénario terminé");
+            SetText(titleText, evaluation != null && evaluation.Passed ? "Dissection réussie !" : "Dissection terminée");
             SetText(instructionText, evaluation != null ? evaluation.GetSummary() : "Bravo, tu as terminé !");
-            SetText(progressText, string.Empty);
+            SetText(progressText, "Appuie sur « Recommencer » pour rejouer");
         }
 
         private void ShowFeedback(string message, Color color)
