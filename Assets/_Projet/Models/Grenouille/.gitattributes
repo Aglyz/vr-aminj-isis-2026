@@ -1,0 +1,2 @@
+# Petits FBX générés par Outils/Blender/generer_grenouille.py (~25 Ko chacun) : versionnés sans LFS
+*.fbx -filter -diff -merge binary
