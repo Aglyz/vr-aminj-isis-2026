@@ -1,3 +1,4 @@
+using System.Linq;
 using NUnit.Framework;
 using Projet.Core;
 using Projet.EditorTools;
@@ -36,6 +37,11 @@ namespace Projet.Tests
                     $"Étape {step.id} : seule l'étape « gants » enfile les gants");
             Assert.AreEqual("Apply", scenario.Steps.Find(st => st.id == "gants").onComplete.GetPersistentMethodName(0));
 
+            // Hygiène : épingler avant les gants compte comme une erreur
+            var pinCounter = Object.FindObjectsByType<CounterStep>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .First(c => c.StepId == "epingler");
+            Assert.IsFalse(string.IsNullOrEmpty(pinCounter.EarlyMistakeMessage), "Épingler avant les gants doit être une erreur");
+
             // Tutoriel, fin de partie, sons
             Assert.IsNotNull(GameObject.Find("Coin_Tutoriel/Bouton_Vert"), "Bouton du tutoriel");
             Assert.IsNotNull(GameObject.Find("Coin_Tutoriel/Cube_Entrainement"), "Cube du tutoriel");
@@ -63,6 +69,46 @@ namespace Projet.Tests
             Assert.IsFalse(swap.openModel.activeSelf, "Le modèle ouvert doit être caché au départ");
             Assert.AreEqual(1, Object.FindAnyObjectByType<IncisionPath>(FindObjectsInactive.Include).onCompleted.GetPersistentEventCount(),
                 "La fin de l'incision doit ouvrir la grenouille");
+        }
+
+        [Test]
+        public void ConfortVR_DeplacementEtRotationContinusCoupes()
+        {
+            var origin = new GameObject("XR Origin");
+            try
+            {
+                var move = new GameObject("Move"); move.transform.SetParent(origin.transform);
+                var turn = new GameObject("Turn"); turn.transform.SetParent(origin.transform);
+                var left = new GameObject("Left Controller"); left.transform.SetParent(origin.transform);
+                var moveProvider = move.AddComponent<FakeDynamicMoveProvider>();
+                var smoothTurn = turn.AddComponent<ContinuousTurnProvider>();
+                var snapTurn = turn.AddComponent<SnapTurnProvider>();
+                var manager = left.AddComponent<ControllerInputActionManager>();
+
+                int changed = DissectionSceneBuilder.DisableContinuousLocomotion(origin);
+
+                Assert.IsFalse(moveProvider.enabled, "Déplacement continu (classe dérivée) coupé");
+                Assert.IsFalse(smoothTurn.enabled, "Rotation continue coupée");
+                Assert.IsTrue(snapTurn.enabled, "La rotation par crans reste");
+                Assert.IsFalse(manager.SmoothMotion, "Le stick gauche passe en téléportation");
+                Assert.IsFalse(manager.SmoothTurn);
+                Assert.AreEqual(4, changed);
+                Assert.AreEqual(0, DissectionSceneBuilder.DisableContinuousLocomotion(origin), "Deuxième passage : rien à changer");
+            }
+            finally { Object.DestroyImmediate(origin); }
+        }
+
+        // Faux composants nommés comme ceux de XRI / Starter Assets (le générateur les reconnaît par leur nom).
+        private class ContinuousMoveProvider : MonoBehaviour { }
+        private class FakeDynamicMoveProvider : ContinuousMoveProvider { }
+        private class ContinuousTurnProvider : MonoBehaviour { }
+        private class SnapTurnProvider : MonoBehaviour { }
+        private class ControllerInputActionManager : MonoBehaviour
+        {
+            [SerializeField] private bool m_SmoothMotionEnabled = true;
+            [SerializeField] private bool m_SmoothTurnEnabled = true;
+            public bool SmoothMotion => m_SmoothMotionEnabled;
+            public bool SmoothTurn => m_SmoothTurnEnabled;
         }
     }
 }

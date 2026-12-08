@@ -54,6 +54,40 @@ namespace Projet.Tests
             Assert.IsTrue(scene.ScenarioFinished);
         }
 
+        [UnityTest]
+        public IEnumerator Epingle_PoseeAvantLesGants_CompteUneErreurMaisResteComptee()
+        {
+            scene = new TestScene("gants", "epingler");
+            var counter = scene.Create("Compteur").AddComponent<CounterStep>();
+            counter.StepId = "epingler";
+            counter.Target = 1;
+            counter.EarlyMistakeMessage = "Mets tes gants !";
+            yield return null;
+
+            counter.Increment();
+            CollectionAssert.AreEqual(new[] { "Mets tes gants !" }, scene.Mistakes, "Épingler avant les gants = erreur");
+            Assert.AreEqual(1, scene.Evaluation.Mistakes);
+
+            scene.Scenario.TryCompleteStep("gants");
+            CollectionAssert.AreEqual(new[] { "gants", "epingler" }, scene.Completed, "L'épingle posée reste comptée");
+        }
+
+        [UnityTest]
+        public IEnumerator Epingle_PoseePendantSonEtape_PasDErreur()
+        {
+            scene = new TestScene("epingler", "suite");
+            var counter = scene.Create("Compteur").AddComponent<CounterStep>();
+            counter.StepId = "epingler";
+            counter.Target = 2;
+            counter.EarlyMistakeMessage = "Mets tes gants !";
+            yield return null;
+
+            counter.Increment();
+            counter.Increment();
+            Assert.IsEmpty(scene.Mistakes);
+            CollectionAssert.AreEqual(new[] { "epingler" }, scene.Completed);
+        }
+
         // --- Incision ----------------------------------------------------------------------
 
         private IncisionPath CreatePath(int points)

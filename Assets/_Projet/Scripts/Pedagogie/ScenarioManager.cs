@@ -34,6 +34,14 @@ namespace Projet.Pedagogie
         /// <summary>Vrai si l'étape en cours porte cet identifiant.</summary>
         public bool IsCurrent(string stepId) => CurrentStep != null && CurrentStep.id == stepId;
 
+        /// <summary>Vrai si l'étape existe et n'a pas encore commencé (elle vient après l'étape en cours).</summary>
+        public bool IsAhead(string stepId)
+        {
+            if (!IsRunning) return false;
+            int index = steps.FindIndex(s => s.id == stepId);
+            return index > currentIndex;
+        }
+
         /// <summary>Points maximum (étapes hors tutoriel).</summary>
         public int MaxScore
         {

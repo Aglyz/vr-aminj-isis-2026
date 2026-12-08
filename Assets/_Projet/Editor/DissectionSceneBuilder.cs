@@ -136,6 +136,7 @@ namespace Projet.EditorTools
             var pinCounter = frog.AddComponent<CounterStep>();
             pinCounter.StepId = "epingler";
             pinCounter.Target = 4;
+            pinCounter.EarlyMistakeMessage = "Hygiène d'abord : mets tes gants avant de toucher la grenouille !";
             for (int i = 0; i < 4; i++)
             {
                 var socketGo = new GameObject($"Emplacement_{legNames[i]}");
@@ -600,6 +601,55 @@ namespace Projet.EditorTools
             var origin = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
             origin.transform.position = Vector3.zero;
             origin.transform.rotation = Quaternion.identity;
+            DisableContinuousLocomotion(origin);
+        }
+
+        /// <summary>
+        /// Confort VR : coupe le déplacement et la rotation continus au stick du XR Origin des Starter Assets.
+        /// Restent la téléportation et la rotation par crans. Par nom de type pour ne pas dépendre des Samples.
+        /// Renvoie le nombre de réglages modifiés.
+        /// </summary>
+        public static int DisableContinuousLocomotion(GameObject origin)
+        {
+            int changed = 0;
+            foreach (MonoBehaviour component in origin.GetComponentsInChildren<MonoBehaviour>(true))
+            {
+                if (component == null) continue;
+                if (HasTypeNamed(component.GetType(), "ContinuousMoveProvider") || HasTypeNamed(component.GetType(), "ContinuousTurnProvider"))
+                {
+                    if (component.enabled) { component.enabled = false; changed++; }
+                }
+                else if (HasTypeNamed(component.GetType(), "ControllerInputActionManager"))
+                {
+                    changed += SetBoolField(component, "m_SmoothMotionEnabled", false);
+                    changed += SetBoolField(component, "m_SmoothTurnEnabled", false);
+                }
+                else continue;
+                EditorUtility.SetDirty(component);
+                if (PrefabUtility.IsPartOfPrefabInstance(component)) PrefabUtility.RecordPrefabInstancePropertyModifications(component);
+            }
+            return changed;
+        }
+
+        private static bool HasTypeNamed(System.Type type, string name)
+        {
+            for (; type != null; type = type.BaseType)
+                if (type.Name == name) return true;
+            return false;
+        }
+
+        private static int SetBoolField(object target, string fieldName, bool value)
+        {
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+            for (System.Type type = target.GetType(); type != null; type = type.BaseType)
+            {
+                System.Reflection.FieldInfo field = type.GetField(fieldName, flags);
+                if (field == null || field.FieldType != typeof(bool)) continue;
+                if ((bool)field.GetValue(target) == value) return 0;
+                field.SetValue(target, value);
+                return 1;
+            }
+            return 0;
         }
 
         private static Material Mat(string name, Color color)
