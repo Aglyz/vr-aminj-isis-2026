@@ -25,6 +25,20 @@ namespace Projet.Tests
             Assert.AreEqual(2, Object.FindObjectsByType<FlapOpener>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Rabats");
             Assert.IsNotNull(Object.FindAnyObjectByType<ScalpelTip>(), "Pointe du scalpel");
 
+            // Salle médicale : 4 murs, table au centre, lampe, instruments
+            Assert.IsNotNull(GameObject.Find("Salle_Medicale"), "Salle médicale");
+            Assert.AreEqual(4, GameObject.Find("Murs").transform.childCount, "Murs");
+            Assert.IsNotNull(GameObject.Find("Table_Dissection"), "Table de dissection");
+            Assert.IsNotNull(GameObject.Find("Lampe_Operatoire"), "Lampe opératoire");
+            Assert.IsNotNull(GameObject.Find("Plateau_Instruments"), "Plateau d'instruments");
+            foreach (string tool in new[] { "Scalpel", "Pince", "Ciseaux", "Gants" })
+                Assert.IsNotNull(GameObject.Find(tool)?.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>(), $"{tool} saisissable");
+
+            var table = GameObject.Find("Table_Dissection/Plateau_Inox").transform.position;
+            var frog = GameObject.Find("Grenouille").transform.position;
+            Assert.AreEqual(table.x, frog.x, 0.01f, "Grenouille centrée sur la table (x)");
+            Assert.AreEqual(table.z, frog.z, 0.01f, "Grenouille centrée sur la table (z)");
+
             var swap = Object.FindAnyObjectByType<ModelSwap>();
             Assert.IsTrue(swap.closedModel.activeSelf, "Le modèle fermé doit être visible au départ");
             Assert.IsFalse(swap.openModel.activeSelf, "Le modèle ouvert doit être caché au départ");
