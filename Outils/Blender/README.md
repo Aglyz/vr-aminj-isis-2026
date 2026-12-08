@@ -1,0 +1,36 @@
+# Modèles de la grenouille (générés par script)
+
+`generer_grenouille.py` fabrique les modèles low poly de la grenouille de dissection et les exporte en FBX
+dans `Assets/_Projet/Models/Grenouille/` : corps fermé, cavité ouverte, 4 pattes, 2 rabats de peau et
+6 organes (Coeur, Poumon_G, Poumon_D, Foie, Estomac, Intestin). Environ 9 500 triangles en tout, adapté au Quest.
+
+Les modèles sont 100 % générés par le script : aucune licence tierce.
+
+## Régénérer
+
+    pip install bpy                     # ou utiliser Blender 4.x / 5.x
+    python Outils/Blender/generer_grenouille.py --rendus rendus/
+    # ou : blender --background --python Outils/Blender/generer_grenouille.py -- --rendus rendus/
+
+`--rendus` est facultatif : il produit 3 images de contrôle (grenouille fermée, ouverte, organes).
+
+## Dans Unity
+
+Menu **Dissection > Appliquer les modèles de grenouille** sur la scène générée, ou
+`GrenouilleModeles.Appliquer(grenouille)` à la fin de `DissectionSceneBuilder`.
+Chaque objet garde son nom, sa position, ses scripts et son matériau ; seuls le maillage, l'échelle (remise à 1)
+et le collider (MeshCollider convexe) changent.
+
+Toutes les cotes du script sont dans le repère local Unity des objets du générateur de scène
+(mètres, Y en haut, +Z vers la tête, grenouille sur le dos, échelle x3).
+
+## Anatomie
+
+La grenouille est **sur le dos**, tête vers +Z : sa **gauche est en X positif** (à droite du joueur).
+Les suffixes `_G` / `_D` des fichiers désignent le côté de l'animal ; l'outil Unity choisit le bon modèle
+d'après la position en X, pas d'après le nom de l'objet.
+
+Disposition (fiches de dissection classiques et relecture SVT du projet) : cœur à 3 cavités (2 oreillettes,
+1 ventricule, bulbe artériel) entre les lobes du foie ; foie à 3 lobes (droit, gauche antérieur, gauche
+postérieur) ; poumons en retrait sur les côtés ; estomac en J à gauche ; duodénum, iléon enroulé puis gros
+intestin vers le cloaque. L'outil Unity place les organes à ces positions.

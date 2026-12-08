@@ -1,0 +1,255 @@
+using Projet.Interactions;
+using Projet.Pedagogie;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+
+namespace Projet.EditorTools
+{
+    /// <summary>
+    /// Remplace les primitives de la grenouille (générée par DissectionSceneBuilder) par les modèles
+    /// low poly de Assets/_Projet/Models/Grenouille, produits par Outils/Blender/generer_grenouille.py.
+    ///
+    /// Chaque objet garde son nom, sa position, ses scripts (OrganInfo, FlapOpener, XR...) et son matériau :
+    /// seuls le maillage, l'échelle (remise à 1, les cotes sont dans le modèle) et le collider changent.
+    /// Le collider d'origine (sphère ou boîte) devient un MeshCollider convexe qui épouse le modèle.
+    ///
+    /// Menu « Dissection > Appliquer les modèles de grenouille », ou GrenouilleModeles.Appliquer(grenouille)
+    /// à la fin de la génération de la scène.
+    /// </summary>
+    public static class GrenouilleModeles
+    {
+        public const string DossierModeles = "Assets/_Projet/Models/Grenouille";
+        private const string DossierMateriaux = "Assets/_Projet/Materials/Grenouille";
+
+        /// <summary>
+        /// Chemin de l'objet sous « Grenouille » -> nom du fichier FBX. Un nom qui finit par « _ » reçoit le suffixe
+        /// du côté de l'animal, déduit de la position en X et non du nom de l'objet : la grenouille est sur le dos,
+        /// tête vers +Z, donc sa GAUCHE (G) est en X positif et sa DROITE (D) en X négatif.
+        /// </summary>
+        public static readonly (string chemin, string modele)[] Pieces =
+        {
+            ("Modele_Ferme/Corps", "Corps"),
+            ("Modele_Ouvert/Cavite", "Cavite"),
+            ("Modele_Ouvert/Rabat_Gauche/Peau", "Rabat_"),
+            ("Modele_Ouvert/Rabat_Droit/Peau", "Rabat_"),
+            ("Patte_ArriereG", "Patte_Arriere_"),
+            ("Patte_ArriereD", "Patte_Arriere_"),
+            ("Patte_AvantG", "Patte_Avant_"),
+            ("Patte_AvantD", "Patte_Avant_"),
+            ("Modele_Ouvert/Coeur", "Coeur"),
+            ("Modele_Ouvert/Poumon_G", "Poumon_"),
+            ("Modele_Ouvert/Poumon_D", "Poumon_"),
+            ("Modele_Ouvert/Foie", "Foie"),
+            ("Modele_Ouvert/Estomac", "Estomac"),
+            ("Modele_Ouvert/Intestin", "Intestin"),
+        };
+
+        /// <summary>
+        /// Disposition anatomique des organes (repère Grenouille), identique à POSITIONS dans generer_grenouille.py.
+        /// Estomac à gauche de l'animal (X+), cœur entre les lobes du foie, poumons en retrait sur les côtés.
+        /// Pour les poumons, seul le signe de X d'origine est gardé.
+        /// </summary>
+        public static readonly (string organe, Vector3 position)[] Positions =
+        {
+            ("Coeur", new Vector3(0f, 0.04f, 0.078f)),
+            ("Foie", new Vector3(0f, 0.03f, 0.045f)),
+            ("Poumon_", new Vector3(0.044f, 0.022f, 0.09f)),
+            ("Estomac", new Vector3(0.034f, 0.027f, -0.012f)),
+            ("Intestin", new Vector3(-0.006f, 0.024f, -0.072f)),
+        };
+
+        /// <summary>
+        /// Point d'attache de chaque organe (repère de l'organe, côté gauche de l'animal pour le poumon) :
+        /// c'est là qu'il faut couper au scalpel ou aux ciseaux pour détacher l'organe.
+        /// </summary>
+        public static readonly (string organe, Vector3 point)[] PointsSection =
+        {
+            ("Coeur", new Vector3(0f, 0.009f, 0.018f)),        // bulbe artériel
+            ("Poumon_", new Vector3(-0.007f, 0.002f, 0.029f)), // bronche
+            ("Foie", new Vector3(0f, 0.006f, 0.0f)),           // pont entre les lobes
+            ("Estomac", new Vector3(-0.022f, 0.005f, 0.05f)),  // œsophage
+            ("Intestin", new Vector3(0f, 0.003f, -0.05f)),     // gros intestin, vers le cloaque
+        };
+
+        /// <summary>Nom du FBX pour une pièce : ajoute G ou D selon le côté de l'animal où elle se trouve.</summary>
+        public static string ModelePour(Transform piece, string modele)
+        {
+            if (!modele.EndsWith("_")) return modele;
+            float x = piece.localPosition.x;
+            if (piece.name == "Peau" && piece.parent != null) x = piece.parent.localPosition.x; // rabat : côté du pivot
+            return modele + (x >= 0f ? "G" : "D");
+        }
+
+        [MenuItem("Dissection/Appliquer les modèles de grenouille")]
+        public static void AppliquerDepuisMenu()
+        {
+            GameObject grenouille = GameObject.Find("Grenouille");
+            if (grenouille == null)
+            {
+                EditorUtility.DisplayDialog("Modèles de grenouille", "Aucun objet « Grenouille » dans la scène ouverte. Génère d'abord la scène prototype.", "OK");
+                return;
+            }
+            int n = Appliquer(grenouille);
+            EditorSceneManager.MarkSceneDirty(grenouille.scene);
+            Debug.Log($"[Grenouille] {n}/{Pieces.Length} modèles appliqués.");
+        }
+
+        /// <summary>Applique les modèles disponibles. Retourne le nombre de pièces remplacées.</summary>
+        public static int Appliquer(GameObject grenouille)
+        {
+            Material peau = null;
+            Transform corps = grenouille.transform.Find("Modele_Ferme/Corps");
+            if (corps != null && corps.TryGetComponent(out Renderer r)) peau = r.sharedMaterial;
+
+            int appliquees = 0;
+            foreach (var (chemin, modele) in Pieces)
+            {
+                Transform piece = grenouille.transform.Find(chemin);
+                if (piece == null) continue;
+                Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{DossierModeles}/{ModelePour(piece, modele)}.fbx");
+                if (mesh == null) continue;
+
+                var filtre = piece.GetComponent<MeshFilter>();
+                var rendu = piece.GetComponent<MeshRenderer>();
+                if (filtre == null || rendu == null) continue;
+
+                piece.localScale = Vector3.one;
+                PlacerOrgane(piece, modele);
+                RendreDetachable(piece, modele);
+                filtre.sharedMesh = mesh;
+                rendu.sharedMaterials = Materiaux(modele, rendu.sharedMaterial, peau, mesh.subMeshCount);
+                RemplacerCollider(piece.gameObject, mesh);
+                appliquees++;
+            }
+            AjouterLameAuxCiseaux();
+            return appliquees;
+        }
+
+        /// <summary>
+        /// Organe : l'interactable simple devient un XRGrabInteractable (OrganInfo l'identifie toujours à la saisie),
+        /// avec OrganeDetachable et un point d'attache à couper. Sans effet sur les autres pièces.
+        /// </summary>
+        private static void RendreDetachable(Transform piece, string modele)
+        {
+            if (piece.GetComponent<OrganInfo>() == null) return;
+            Vector3? point = null;
+            foreach (var (organe, p) in PointsSection)
+                if (organe == modele) point = p;
+            if (point == null) return;
+
+            GameObject go = piece.gameObject;
+            var simple = go.GetComponent<XRSimpleInteractable>();
+            if (simple != null) Object.DestroyImmediate(simple);
+            var body = go.GetComponent<Rigidbody>();
+            if (body == null) body = go.AddComponent<Rigidbody>();
+            body.mass = 0.05f;
+            body.isKinematic = true;
+            body.useGravity = false;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            if (go.GetComponent<XRGrabInteractable>() == null) go.AddComponent<XRGrabInteractable>();
+            var detachable = go.GetComponent<OrganeDetachable>();
+            if (detachable == null) detachable = go.AddComponent<OrganeDetachable>();
+
+            Transform ancien = piece.Find("Point_Section");
+            if (ancien != null) Object.DestroyImmediate(ancien.gameObject);
+            GameObject marque = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            marque.name = "Point_Section";
+            marque.transform.SetParent(piece, false);
+            Vector3 local = point.Value;
+            if (modele.EndsWith("_") && piece.localPosition.x < 0f) local.x = -local.x; // poumon droit : en miroir
+            marque.transform.localPosition = local;
+            marque.transform.localScale = Vector3.one * 0.009f;
+            marque.GetComponent<Renderer>().sharedMaterial = Mat("Point_Section", new Color(0.9f, 0.15f, 0.15f));
+            var sphere = (SphereCollider)marque.GetComponent<Collider>();
+            sphere.isTrigger = true;
+            sphere.radius = 1.2f; // un peu plus large que la marque : plus facile à couper en VR
+            marque.AddComponent<PointSection>().organe = detachable;
+            detachable.pointSection = marque;
+        }
+
+        /// <summary>Les ciseaux de la scène coupent aussi les points d'attache.</summary>
+        private static void AjouterLameAuxCiseaux()
+        {
+            GameObject ciseaux = GameObject.Find("Ciseaux");
+            if (ciseaux != null && ciseaux.GetComponent<LameCoupante>() == null) ciseaux.AddComponent<LameCoupante>();
+        }
+
+        private static void PlacerOrgane(Transform piece, string modele)
+        {
+            foreach (var (organe, position) in Positions)
+            {
+                if (organe != modele) continue;
+                Vector3 p = position;
+                if (modele.EndsWith("_") && piece.localPosition.x < 0f) p.x = -p.x;
+                piece.localPosition = p;
+            }
+        }
+
+        private static Material[] Materiaux(string modele, Material actuel, Material peau, int sousMaillages)
+        {
+            if (sousMaillages < 2) return new[] { actuel };
+            Material oeil = Mat("Oeil_Grenouille", new Color(0.3f, 0.2f, 0.06f));
+            switch (modele)
+            {
+                // Sous-maillages : 0 peau, 1 ventre (ou intérieur de la cavité), 2 yeux et bouche
+                case "Corps": return new[] { actuel, Mat("Ventre_Grenouille", new Color(0.86f, 0.85f, 0.66f)), oeil };
+                case "Cavite": return new[] { peau != null ? peau : actuel, actuel, oeil };
+                default: return new[] { actuel, actuel };
+            }
+        }
+
+        private static void RemplacerCollider(GameObject go, Mesh mesh)
+        {
+            var ancien = go.GetComponent<Collider>();
+            if (ancien == null) return; // corps, cavité, pattes : pas de collider (voulu par le générateur)
+            bool declencheur = ancien.isTrigger;
+            if (!(ancien is MeshCollider)) Object.DestroyImmediate(ancien);
+            var collider = go.GetComponent<MeshCollider>();
+            if (collider == null) collider = go.AddComponent<MeshCollider>();
+            collider.sharedMesh = mesh;
+            collider.convex = true;
+            collider.isTrigger = declencheur;
+        }
+
+        private static Material Mat(string nom, Color couleur)
+        {
+            if (!AssetDatabase.IsValidFolder(DossierMateriaux))
+            {
+                if (!AssetDatabase.IsValidFolder("Assets/_Projet/Materials")) AssetDatabase.CreateFolder("Assets/_Projet", "Materials");
+                AssetDatabase.CreateFolder("Assets/_Projet/Materials", "Grenouille");
+            }
+            string chemin = $"{DossierMateriaux}/{nom}.mat";
+            var existant = AssetDatabase.LoadAssetAtPath<Material>(chemin);
+            if (existant != null) return existant;
+
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) shader = Shader.Find("Standard");
+            var materiau = new Material(shader) { color = couleur, enableInstancing = true };
+            AssetDatabase.CreateAsset(materiau, chemin);
+            return materiau;
+        }
+    }
+
+    /// <summary>Réglages d'import des FBX de la grenouille : pas de matériaux, pas d'animation, échelle 1.</summary>
+    public class GrenouilleImport : AssetPostprocessor
+    {
+        private void OnPreprocessModel()
+        {
+            if (!assetPath.StartsWith(GrenouilleModeles.DossierModeles)) return;
+            var importeur = (ModelImporter)assetImporter;
+            importeur.globalScale = 1f;
+            importeur.useFileScale = true;
+            importeur.materialImportMode = ModelImporterMaterialImportMode.None;
+            importeur.importAnimation = false;
+            importeur.animationType = ModelImporterAnimationType.None;
+            importeur.importCameras = false;
+            importeur.importLights = false;
+            importeur.importBlendShapes = false;
+            importeur.isReadable = true; // MeshCollider convexe
+            importeur.meshCompression = ModelImporterMeshCompression.Off;
+            importeur.importNormals = ModelImporterNormals.Import;
+        }
+    }
+}

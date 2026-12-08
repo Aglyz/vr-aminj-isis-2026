@@ -1,0 +1,675 @@
+"""
+Génère par script les modèles 3D low poly de la grenouille de dissection et de ses organes,
+puis les exporte en FBX dans Assets/_Projet/Models/Grenouille/.
+
+Usage (Blender 4.x ou 5.x, sans interface) :
+    blender --background --python Outils/Blender/generer_grenouille.py
+ou avec le module Python bpy (pip install bpy) :
+    python Outils/Blender/generer_grenouille.py [--rendus DOSSIER]
+
+Toutes les cotes sont écrites dans le repère local Unity des objets de DissectionSceneBuilder.cs
+(mètres, Y vers le haut, +Z vers la tête, +X à droite de la table), à l'échelle x3 du jeu.
+Chaque pièce est centrée sur l'origine de l'objet Unity qu'elle remplace : Corps, Cavite,
+Patte_*, Peau des rabats, Coeur, Poumon_G, Poumon_D, Foie, Estomac, Intestin.
+
+La grenouille est sur le dos (face ventrale vers le haut), comme pour une vraie dissection.
+Style : stylisé, couleurs franches, non gore. Budget : environ 6 000 triangles en tout.
+"""
+
+import math
+import os
+import sys
+
+import bpy
+import bmesh
+
+RACINE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+SORTIE = os.path.join(RACINE, "Assets", "_Projet", "Models", "Grenouille")
+
+# Couleurs de rendu (les vrais matériaux restent ceux de la scène Unity)
+COULEURS = {
+    "Peau": (0.35, 0.6, 0.25),
+    "Ventre": (0.86, 0.85, 0.66),
+    "Oeil": (0.3, 0.2, 0.06),
+    "Cavite": (0.55, 0.3, 0.3),
+    "Coeur": (0.8, 0.1, 0.15),
+    "Poumon": (0.95, 0.6, 0.65),
+    "Foie": (0.45, 0.2, 0.12),
+    "Estomac": (0.9, 0.8, 0.6),
+    "Intestin": (0.95, 0.85, 0.45),
+}
+
+
+# ---------------------------------------------------------------------------------------------
+# Petite géométrie maison (repère Unity), sans dépendance externe
+# ---------------------------------------------------------------------------------------------
+
+def add(a, b): return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+def sub(a, b): return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
+def mul(a, s): return (a[0] * s, a[1] * s, a[2] * s)
+def dot(a, b): return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+def cross(a, b): return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+def norm(a):
+    l = math.sqrt(dot(a, a)) or 1.0
+    return (a[0] / l, a[1] / l, a[2] / l)
+def lerp(a, b, t): return a + (b - a) * t
+def smoothstep(e0, e1, x):
+    t = max(0.0, min(1.0, (x - e0) / (e1 - e0)))
+    return t * t * (3 - 2 * t)
+
+
+class Maillage:
+    """Sommets + faces (indices) + indice de matériau par face."""
+
+    def __init__(self):
+        self.v, self.f, self.m = [], [], []
+
+    def ajouter(self, autre, materiau=None):
+        base = len(self.v)
+        self.v += autre.v
+        for face, mat in zip(autre.f, autre.m):
+            self.f.append([i + base for i in face])
+            self.m.append(mat if materiau is None else materiau)
+        return self
+
+    def transformer(self, fn):
+        self.v = [fn(p) for p in self.v]
+        return self
+
+    def miroir_x(self):
+        self.v = [(-x, y, z) for x, y, z in self.v]
+        self.f = [list(reversed(face)) for face in self.f]
+        return self
+
+
+def sphere_uv(segments=12, anneaux=8, deform=None, materiau=0):
+    """Sphère unité (pôles sur ±Z, la tête) déformée par deform(ux, uy, uz) -> point."""
+    m = Maillage()
+    deform = deform or (lambda x, y, z: (x, y, z))
+    m.v.append(deform(0.0, 0.0, -1.0))
+    for i in range(1, anneaux):
+        phi = math.pi * i / anneaux
+        for j in range(segments):
+            th = 2 * math.pi * j / segments
+            m.v.append(deform(math.sin(phi) * math.cos(th), math.sin(phi) * math.sin(th), -math.cos(phi)))
+    m.v.append(deform(0.0, 0.0, 1.0))
+    haut = len(m.v) - 1
+    for j in range(segments):
+        m.f.append([0, 1 + (j + 1) % segments, 1 + j])
+    for i in range(anneaux - 2):
+        a, b = 1 + i * segments, 1 + (i + 1) * segments
+        for j in range(segments):
+            k = (j + 1) % segments
+            m.f.append([a + j, a + k, b + k, b + j])
+    der = 1 + (anneaux - 2) * segments
+    for j in range(segments):
+        m.f.append([der + j, der + (j + 1) % segments, haut])
+    m.m = [materiau] * len(m.f)
+    return m
+
+
+def ellipsoide(centre, rayons, segments=12, anneaux=8, bosses=0.0, graine=0, materiau=0):
+    def d(x, y, z):
+        k = 1.0
+        if bosses:
+            k += bosses * math.sin(5 * x + graine) * math.sin(4 * z + 2 * graine) * math.cos(3 * y)
+        return (centre[0] + x * rayons[0] * k, centre[1] + y * rayons[1] * k, centre[2] + z * rayons[2] * k)
+    return sphere_uv(segments, anneaux, d, materiau)
+
+
+def tube(points, rayons, cotes=8, aplatir=1.0, fermer=True, materiau=0):
+    """Tube le long d'une polyligne (transport parallèle du repère). rayons : un par point."""
+    m = Maillage()
+    n = len(points)
+    tangentes = []
+    for i in range(n):
+        a = points[max(i - 1, 0)]
+        b = points[min(i + 1, n - 1)]
+        tangentes.append(norm(sub(b, a)))
+    ref = (0.0, 1.0, 0.0) if abs(tangentes[0][1]) < 0.9 else (1.0, 0.0, 0.0)
+    normale = norm(cross(tangentes[0], ref))
+    for i in range(n):
+        t = tangentes[i]
+        normale = norm(sub(normale, mul(t, dot(normale, t))))
+        binorm = cross(t, normale)
+        for k in range(cotes):
+            a = 2 * math.pi * k / cotes
+            off = add(mul(normale, math.cos(a) * rayons[i]), mul(binorm, math.sin(a) * rayons[i]))
+            off = (off[0], off[1] * aplatir, off[2])
+            m.v.append(add(points[i], off))
+    for i in range(n - 1):
+        for k in range(cotes):
+            a, b = i * cotes + k, i * cotes + (k + 1) % cotes
+            m.f.append([a, b, b + cotes, a + cotes])
+    if fermer:
+        debut, fin = len(m.v), len(m.v) + 1
+        m.v.append(points[0])
+        m.v.append(points[-1])
+        der = (n - 1) * cotes
+        for k in range(cotes):
+            m.f.append([debut, (k + 1) % cotes, k])
+            m.f.append([fin, der + k, der + (k + 1) % cotes])
+    m.m = [materiau] * len(m.f)
+    return m
+
+
+def catmull(points, pas=4):
+    """Lisse une polyligne de contrôle (Catmull-Rom)."""
+    res = []
+    p = [points[0]] + points + [points[-1]]
+    for i in range(1, len(p) - 2):
+        for s in range(pas):
+            t = s / pas
+            t2, t3 = t * t, t * t * t
+            res.append(tuple(0.5 * (2 * p[i][c] + (-p[i - 1][c] + p[i + 1][c]) * t
+                                    + (2 * p[i - 1][c] - 5 * p[i][c] + 4 * p[i + 1][c] - p[i + 2][c]) * t2
+                                    + (-p[i - 1][c] + 3 * p[i][c] - 3 * p[i + 1][c] + p[i + 2][c]) * t3) for c in range(3)))
+    res.append(points[-1])
+    return res
+
+
+def plaque(contour, epaisseur, materiau=0):
+    """Plaque fine (palmure) : polygone convexe en éventail, extrudé vers le bas."""
+    m = Maillage()
+    n = len(contour)
+    m.v += contour
+    m.v += [(x, y - epaisseur, z) for x, y, z in contour]
+    m.f.append(list(range(n)))
+    m.f.append(list(reversed(range(n, 2 * n))))
+    for i in range(n):
+        j = (i + 1) % n
+        m.f.append([i, n + i, n + j, j])
+    m.m = [materiau] * len(m.f)
+    return m
+
+
+# ---------------------------------------------------------------------------------------------
+# Silhouette du corps (repère de l'objet Grenouille, centre du corps à l'origine)
+# ---------------------------------------------------------------------------------------------
+
+DEMI_LARGEUR, DEMI_HAUTEUR, DEMI_LONGUEUR = 0.085, 0.025, 0.15
+
+
+def largeur(uz):
+    """Facteur de largeur le long du corps : hanches arrondies, ventre large, léger cou,
+    tête large et plate, museau arrondi."""
+    cou = 0.07 * math.exp(-((uz - 0.42) / 0.1) ** 2)
+    return 0.92 - 0.08 * uz - 0.22 * uz * uz - cou
+
+
+def hauteur(uz):
+    """Ventre bombé, tête plus plate."""
+    return 1.0 - 0.25 * uz * uz - 0.15 * max(0.0, uz) ** 3
+
+
+def point_corps(ux, uy, uz):
+    y = uy * DEMI_HAUTEUR * hauteur(uz)
+    if uy < 0:
+        y *= 0.55  # dos aplati contre le plateau
+    return (ux * DEMI_LARGEUR * largeur(uz), y, uz * DEMI_LONGUEUR)
+
+
+def dessus_corps(x, z):
+    """Hauteur de la surface ventrale (le dessus) au point (x, z)."""
+    uz = z / DEMI_LONGUEUR
+    w = DEMI_LARGEUR * largeur(uz)
+    r = min(1.0, abs(x) / w)
+    return DEMI_HAUTEUR * hauteur(uz) * math.sqrt(max(0.0, 1 - r * r))
+
+
+SEGMENTS_CORPS, ANNEAUX_CORPS = 28, 16
+DEBUT_BOUCHE = 0.62  # la bouche fait le tour du museau à partir de uz = 0.62
+
+
+def yeux_et_bouche(m):
+    """Yeux globuleux (matériau 2) sous leurs paupières et tympans, sur les côtés de la tête.
+    Grenouille sur le dos : les yeux dépassent sur les côtés."""
+    for s in (1, -1):
+        uz = 0.7
+        x = s * DEMI_LARGEUR * largeur(uz) * 0.74
+        oeil = (x, -0.002, uz * DEMI_LONGUEUR)
+        m.ajouter(ellipsoide(oeil, (0.0085, 0.0085, 0.0095), 10, 7), materiau=2)
+        # paupière (couleur de peau) qui recouvre le dessus (côté dos) de l'œil
+        m.ajouter(ellipsoide(add(oeil, (s * -0.0015, -0.0028, -0.0008)), (0.009, 0.0062, 0.0102), 10, 6), materiau=0)
+        # tympan : disque à peine bombé derrière l'œil
+        tymp = (s * DEMI_LARGEUR * largeur(0.5) * 0.93, -0.002, 0.5 * DEMI_LONGUEUR)
+        m.ajouter(ellipsoide(tymp, (0.003, 0.0065, 0.0065), 8, 5), materiau=0)
+    return m
+
+
+def marquer_ventre_et_bouche(m, materiau_ventre):
+    """Ventre et gorge pâles : bande longitudinale qui suit les méridiens (bord net, sans escalier).
+    Bouche : une rangée de faces sombres le long du bord du museau (matériau 2)."""
+    seg = SEGMENTS_CORPS
+    for idx in range(len(m.f)):
+        face = m.f[idx]
+        if len(face) != 4:
+            continue
+        anneau = (face[0] - 1) // seg
+        j = (face[0] - 1) % seg
+        th = 2 * math.pi * (j + 0.5) / seg
+        uz = -math.cos(math.pi * (anneau + 1.5) / ANNEAUX_CORPS)
+        if materiau_ventre is not None and math.sin(th) > 0.6:
+            m.m[idx] = materiau_ventre
+        if uz > DEBUT_BOUCHE and j in (0, seg // 2 - 1):
+            m.m[idx] = 2
+    return m
+
+
+def corps():
+    """Modèle fermé : corps lisse, ventre et gorge pâles (matériau 1), yeux et bouche (matériau 2)."""
+    m = sphere_uv(SEGMENTS_CORPS, ANNEAUX_CORPS, point_corps)
+    marquer_ventre_et_bouche(m, 1)
+    return yeux_et_bouche(m)
+
+
+FOND_CAVITE = 0.012
+
+
+def cavite():
+    """Modèle ouvert : même silhouette, ventre creusé en cuvette (matériau 1 = intérieur)."""
+    def d(ux, uy, uz):
+        x, y, z = point_corps(ux, uy, uz)
+        if uy > 0:
+            r = math.sqrt(ux * ux + (uz * 1.05) ** 2)
+            poids = smoothstep(0.93, 0.7, r) * smoothstep(0.8, 0.62, uz)
+            y = lerp(y, FOND_CAVITE * (0.6 + 0.4 * r), poids)
+        return (x, y, z)
+
+    m = sphere_uv(SEGMENTS_CORPS, ANNEAUX_CORPS, d)
+    for idx, face in enumerate(m.f):
+        pts = [m.v[i] for i in face]
+        cy = sum(p[1] for p in pts) / len(pts)
+        cz = sum(p[2] for p in pts) / len(pts)
+        haut = all(p[1] > 0 for p in pts)
+        bas = max(p[1] for p in pts) < DEMI_HAUTEUR * 0.75
+        if haut and bas and cz / DEMI_LONGUEUR < 0.72 and cy < DEMI_HAUTEUR * 0.7:
+            m.m[idx] = 1
+    marquer_ventre_et_bouche(m, None)
+    return yeux_et_bouche(m)
+
+
+# Rabats : pivot de chaque rabat (repère Grenouille) et décalage de l'objet Peau (voir Flap())
+PIVOT_Y = 0.048
+Z_RABAT = (-0.13, 0.12)
+
+
+def rabat_x_positif():
+    """Peau du rabat en X+ (côté gauche de l'animal), épousant le ventre, dans le repère de son objet 'Peau'."""
+    origine = (0.085 - 0.0425, PIVOT_Y, 0.0)
+    nu, nv, ep = 6, 14, 0.003
+    m = Maillage()
+    dessus, dessous = [], []
+    for j in range(nv + 1):
+        z = lerp(Z_RABAT[0], Z_RABAT[1], j / nv)
+        w = DEMI_LARGEUR * largeur(z / DEMI_LONGUEUR)
+        for i in range(nu + 1):
+            x = (i / nu) * w * 0.97
+            y = dessus_corps(x, z) + 0.0015
+            dessus.append(sub((x, y, z), origine))
+            dessous.append(sub((x, y - ep, z), origine))
+    m.v = dessus + dessous
+    off = len(dessus)
+    l = nu + 1
+    for j in range(nv):
+        for i in range(nu):
+            a = j * l + i
+            m.f.append([a, a + l, a + l + 1, a + 1])
+            m.f.append([off + a, off + a + 1, off + a + l + 1, off + a + l])
+    bords = [(j * l, (j + 1) * l) for j in range(nv)] + [(j * l + nu, (j + 1) * l + nu) for j in range(nv)]
+    for k, (a, b) in enumerate(bords):
+        m.f.append([a, off + a, off + b, b] if k >= nv else [a, b, off + b, off + a])
+    for i in range(nu):
+        a, b = i, i + 1
+        m.f.append([a, b, off + b, off + a])
+        a, b = nv * l + i, nv * l + i + 1
+        m.f.append([a, off + a, off + b, b])
+    m.m = [0] * len(m.f)
+    return m
+
+
+# ---------------------------------------------------------------------------------------------
+# Pattes (dans le repère de chaque objet Patte_*, côté X+ = gauche de l'animal ; l'autre en miroir)
+# ---------------------------------------------------------------------------------------------
+
+def doigts(base, directions, longueur, rayon, palmure):
+    """Doigts fins avec pelote au bout ; palmure festonnée entre chaque paire de doigts."""
+    m = Maillage()
+    bouts = []
+    for d, l in directions:
+        d = norm(d)
+        lg = longueur * l
+        pts = [base, add(base, mul(d, lg * 0.5)), add(add(base, mul(d, lg)), (0, -0.001, 0))]
+        m.ajouter(tube(pts, [rayon, rayon * 0.8, rayon * 0.6], cotes=5))
+        m.ajouter(ellipsoide(pts[-1], (rayon * 1.25, rayon * 0.8, rayon * 1.25), 6, 4))
+        bouts.append((d, lg))
+    if palmure:
+        h = (0, 0.0008, 0)
+        for (d1, l1), (d2, l2) in zip(bouts, bouts[1:]):
+            a = add(add(base, mul(d1, l1 * 0.78)), h)
+            b = add(add(base, mul(d2, l2 * 0.78)), h)
+            milieu = norm(add(d1, d2))
+            c = add(add(base, mul(milieu, min(l1, l2) * 0.45)), h)  # feston entre les doigts
+            o = add(base, h)
+            m.ajouter(plaque([o, a, c], 0.0012))
+            m.ajouter(plaque([o, c, b], 0.0012))
+    return m
+
+
+def membre(ctrl, profil, cotes=8, aplatir=0.75, pas=5):
+    """Membre lisse : profil(t) donne le rayon le long du membre (t de 0 à 1)."""
+    chemin = catmull(ctrl, pas)
+    n = len(chemin) - 1
+    return tube(chemin, [profil(i / n) for i in range(n + 1)], cotes=cotes, aplatir=aplatir), chemin
+
+
+def patte_arriere():
+    """Patte arrière épinglée : cuisse musclée vers l'extérieur, jambe repliée vers l'arrière,
+    long pied (tarse) et 5 orteils palmés. Nettement plus longue que la patte avant."""
+    def profil(t):
+        if t < 0.45:   # cuisse : renflement musculaire
+            return 0.0145 + 0.004 * math.sin(math.pi * t / 0.45) - 0.006 * t
+        if t < 0.8:    # jambe : mollet puis fine cheville
+            u = (t - 0.45) / 0.35
+            return 0.0095 + 0.002 * math.sin(math.pi * u) - 0.0045 * u
+        return lerp(0.005, 0.0038, (t - 0.8) / 0.2)  # tarse
+    ctrl = [(-0.078, 0.004, 0.022), (-0.03, 0.008, 0.024), (0.03, 0.009, 0.012),   # hanche -> genou
+            (0.012, 0.008, -0.03), (-0.004, 0.006, -0.06),                        # jambe -> cheville
+            (0.004, 0.004, -0.09)]                                                 # tarse
+    m, chemin = membre(ctrl, profil, cotes=9)
+    pied = chemin[-1]
+    dirs = [((0.75, 0, -1), 0.6), ((0.4, 0, -1), 0.85), ((0.1, 0, -1), 1.0), ((-0.2, 0, -1), 0.8), ((-0.5, 0, -0.9), 0.55)]
+    m.ajouter(doigts(pied, dirs, 0.05, 0.0024, palmure=True))
+    return m
+
+
+def patte_avant():
+    """Patte avant : bras court, coude, avant-bras vers l'avant, 4 doigts non palmés."""
+    def profil(t):
+        if t < 0.5:
+            return 0.0095 + 0.0015 * math.sin(math.pi * t / 0.5) - 0.003 * t
+        return lerp(0.0075, 0.0045, (t - 0.5) / 0.5)
+    ctrl = [(-0.062, 0.004, -0.03), (-0.025, 0.007, -0.018), (0.008, 0.008, -0.008),  # épaule -> coude
+            (0.016, 0.007, 0.012), (0.02, 0.005, 0.03)]                               # avant-bras -> poignet
+    m, chemin = membre(ctrl, profil, cotes=8)
+    main = chemin[-1]
+    dirs = [((0.9, 0, 0.5), 0.6), ((0.4, 0, 1), 0.95), ((-0.05, 0, 1), 1.0), ((-0.5, 0, 0.8), 0.7)]
+    m.ajouter(doigts(main, dirs, 0.026, 0.0021, palmure=False))
+    return m
+
+
+# ---------------------------------------------------------------------------------------------
+# Organes (chacun centré sur l'origine de son objet Unity)
+# ---------------------------------------------------------------------------------------------
+
+# Disposition anatomique (repère Grenouille). La grenouille est sur le dos, tête vers +Z :
+# la GAUCHE de l'animal est donc en X POSITIF (à droite du joueur), sa droite en X négatif.
+# Sources : fiches de dissection (Biology Corner / LibreTexts, Carolina) et relecture SVT du projet.
+#  - Cœur : sur la ligne médiane, en avant, niché entre les lobes du foie.
+#  - Foie : le plus gros organe, 3 lobes (droit, gauche antérieur, gauche postérieur), brun-rouge.
+#  - Poumons : 2 sacs spongieux, en avant et sur les côtés, plus profonds (sous le foie et le cœur).
+#  - Estomac : à GAUCHE de l'animal, en J, sort de sous le lobe gauche du foie.
+#  - Intestin : duodénum droit, iléon enroulé (tenu par le mésentère), gros intestin plus large
+#    qui descend vers le cloaque, sur la ligne médiane à l'arrière.
+POSITIONS = {
+    "Coeur": (0.0, 0.04, 0.078),
+    "Foie": (0.0, 0.03, 0.045),
+    "Poumon": (0.044, 0.022, 0.09),      # signe de X selon le côté (+ gauche, - droite)
+    "Estomac": (0.034, 0.027, -0.012),
+    "Intestin": (-0.006, 0.024, -0.072),
+}
+
+
+def coeur():
+    """Cœur à 3 cavités : 2 oreillettes en avant, 1 ventricule triangulaire pointant vers l'arrière,
+    bulbe artériel (conus arteriosus) qui part du ventricule et se divise en deux troncs."""
+    m = Maillage()
+
+    def ventricule(ux, uy, uz):
+        k = 1.0 + 0.6 * uz if uz < 0 else 1.0 - 0.15 * uz  # cône arrondi, pointe vers l'arrière
+        return (ux * 0.012 * k, uy * 0.009 * k, -0.005 + uz * 0.014)
+    m.ajouter(sphere_uv(12, 8, ventricule))
+    m.ajouter(ellipsoide((0.0075, 0.0, 0.009), (0.0078, 0.0065, 0.0065), 10, 6))   # oreillette gauche
+    m.ajouter(ellipsoide((-0.0075, 0.0, 0.009), (0.0078, 0.0065, 0.0065), 10, 6))  # oreillette droite
+    bulbe = catmull([(-0.002, 0.006, 0.0), (-0.003, 0.009, 0.007), (0.0, 0.009, 0.014)], 3)
+    m.ajouter(tube(bulbe, [0.0036 - 0.0002 * i for i in range(len(bulbe))], cotes=7))
+    for s in (1, -1):  # troncs artériels gauche et droit
+        m.ajouter(tube(catmull([(0.0, 0.009, 0.014), (0.006 * s, 0.008, 0.019), (0.011 * s, 0.006, 0.021)], 2),
+                       [0.0025, 0.0023, 0.0021, 0.002, 0.0019], cotes=6))
+    return m
+
+
+def poumon_gauche():
+    """Sac spongieux, plus large à l'arrière, s'affinant vers la bronche (vers la tête et le centre)."""
+    def d(ux, uy, uz):
+        k = 1.0 + 0.08 * math.sin(7 * ux + 1) * math.sin(6 * uz) + 0.06 * math.cos(8 * uy + 3 * uz)
+        pointe = 1.0 - 0.35 * max(0.0, uz)
+        return (ux * 0.017 * k * pointe, uy * 0.0095 * k * pointe, uz * 0.025 * k)
+    m = sphere_uv(14, 10, d)
+    m.ajouter(tube([(-0.002, 0.0, 0.022), (-0.007, 0.001, 0.029)], [0.0025, 0.002], cotes=6))
+    return m
+
+
+def foie():
+    """3 lobes brun-rouge. Le lobe droit (X-) et les deux lobes gauches (X+) encadrent le cœur."""
+    m = Maillage()
+    m.ajouter(ellipsoide((-0.027, 0.0, 0.006), (0.024, 0.0085, 0.03), 12, 7, bosses=0.04, graine=1))   # droit
+    m.ajouter(ellipsoide((0.027, 0.0, 0.012), (0.024, 0.0085, 0.026), 12, 7, bosses=0.04, graine=2))   # gauche antérieur
+    m.ajouter(ellipsoide((0.032, -0.003, -0.022), (0.018, 0.0075, 0.02), 10, 6, bosses=0.04, graine=3))  # gauche postérieur
+    m.ajouter(ellipsoide((0.0, -0.002, 0.0), (0.016, 0.006, 0.014), 8, 5))                                # pont médian
+    return m
+
+
+def estomac():
+    """Estomac en J, à gauche de l'animal : part de l'œsophage (près du centre, sous le cœur),
+    descend le long du flanc gauche puis revient vers le centre jusqu'au pylore."""
+    ctrl = [(-0.022, 0.003, 0.05), (-0.01, 0.002, 0.035), (0.004, 0.0, 0.015), (0.006, 0.0, -0.008),
+            (-0.002, 0.0, -0.026), (-0.016, 0.0, -0.032)]
+    chemin = catmull(ctrl, 4)
+    n = len(chemin)
+    r = [0.0045 + 0.0085 * math.sin(math.pi * min(1.0, 0.15 + i / (n * 0.85))) for i in range(n)]
+    r[-1] = 0.004
+    return tube(chemin, r, cotes=10, aplatir=0.75)
+
+
+def intestin():
+    """Duodénum (droit) depuis le pylore, iléon enroulé, puis gros intestin plus large vers le cloaque.
+    L'origine (0, 0, 0) est au centre de l'iléon ; le pylore est en (0.024, 0, 0.028)."""
+    m = Maillage()
+    duodenum = [(0.024, 0.002, 0.028), (0.012, 0.003, 0.03), (-0.006, 0.003, 0.028), (-0.024, 0.002, 0.024)]
+    ileon = [(-0.034, 0.002, 0.018)]
+    rangs = [0.016, 0.004, -0.008]
+    for k, z in enumerate(rangs):
+        xs = (-0.028, 0.026) if k % 2 == 0 else (0.026, -0.028)
+        ileon += [(xs[0], 0.003 * (k % 2), z), (0.0, 0.005, z + 0.0015 * (-1) ** k), (xs[1], 0.003 * ((k + 1) % 2), z)]
+    ileon.append((-0.03, 0.002, -0.018))
+    chemin = catmull(duodenum[:-1] + [duodenum[-1]] + ileon, 3)
+    m.ajouter(tube(chemin, [0.0055 + 0.0006 * math.sin(i * 1.7) for i in range(len(chemin))], cotes=8, aplatir=0.8))
+    gros = catmull([(-0.03, 0.002, -0.018), (-0.014, 0.002, -0.026), (-0.002, 0.001, -0.036), (0.0, 0.0, -0.05)], 3)
+    m.ajouter(tube(gros, [lerp(0.006, 0.0095, min(1, i / 4)) for i in range(len(gros))], cotes=9, aplatir=0.8))
+    return m
+
+
+# ---------------------------------------------------------------------------------------------
+# Blender : création des objets, export FBX, rendus de contrôle
+# ---------------------------------------------------------------------------------------------
+
+def vers_blender(p):
+    """Repère Unity -> Blender pour l'export FBX (avant -Z, haut Y, transformation appliquée).
+    Unity inverse X à l'import : (x, y, z) Unity == (-x, -z, y) Blender."""
+    return (-p[0], -p[2], p[1])
+
+
+def materiau(nom):
+    mat = bpy.data.materials.get(nom)
+    if mat is None:
+        mat = bpy.data.materials.new(nom)
+        c = COULEURS.get(nom, (0.7, 0.7, 0.7))
+        mat.diffuse_color = (*c, 1.0)
+        mat.use_nodes = True
+        bsdf = mat.node_tree.nodes.get("Principled BSDF")
+        if bsdf:
+            bsdf.inputs["Base Color"].default_value = (*c, 1.0)
+            bsdf.inputs["Roughness"].default_value = 0.55
+    return mat
+
+
+def creer_objet(nom, maillage, materiaux):
+    me = bpy.data.meshes.new(nom)
+    me.from_pydata([vers_blender(p) for p in maillage.v], [], maillage.f)
+    for i, poly in enumerate(me.polygons):
+        poly.material_index = maillage.m[i]
+    me.validate()
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    for poly in me.polygons:
+        poly.use_smooth = True
+    ob = bpy.data.objects.new(nom, me)
+    for nom_mat in materiaux:
+        ob.data.materials.append(materiau(nom_mat))
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def triangles(ob):
+    return sum(len(p.vertices) - 2 for p in ob.data.polygons)
+
+
+def exporter(ob):
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    chemin = os.path.join(SORTIE, ob.name + ".fbx")
+    bpy.ops.export_scene.fbx(
+        filepath=chemin, use_selection=True, object_types={"MESH"},
+        apply_scale_options="FBX_SCALE_UNITS", axis_forward="-Z", axis_up="Y",
+        bake_space_transform=True, use_mesh_modifiers=True, mesh_smooth_type="FACE",
+        add_leaf_bones=False, bake_anim=False, path_mode="STRIP", embed_textures=False)
+    return chemin
+
+
+def construire():
+    """Retourne {nom: (maillage, matériaux, position de l'objet dans le repère Grenouille)}.
+    Suffixe _G / _D = côté GAUCHE / DROIT DE L'ANIMAL (sur le dos : gauche en X+, droite en X-)."""
+    px, py, pz = POSITIONS["Poumon"]
+    return {
+        "Corps": (corps(), ["Peau", "Ventre", "Oeil"], (0, 0, 0)),
+        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil"], (0, 0, 0)),
+        "Rabat_G": (rabat_x_positif(), ["Peau"], (0.0425, PIVOT_Y, 0)),
+        "Rabat_D": (rabat_x_positif().miroir_x(), ["Peau"], (-0.0425, PIVOT_Y, 0)),
+        "Patte_Arriere_G": (patte_arriere(), ["Peau"], (0.12, 0.005, -0.13)),
+        "Patte_Arriere_D": (patte_arriere().miroir_x(), ["Peau"], (-0.12, 0.005, -0.13)),
+        "Patte_Avant_G": (patte_avant(), ["Peau"], (0.1, 0.005, 0.12)),
+        "Patte_Avant_D": (patte_avant().miroir_x(), ["Peau"], (-0.1, 0.005, 0.12)),
+        "Coeur": (coeur(), ["Coeur"], POSITIONS["Coeur"]),
+        "Poumon_G": (poumon_gauche(), ["Poumon"], (px, py, pz)),
+        "Poumon_D": (poumon_gauche().miroir_x(), ["Poumon"], (-px, py, pz)),
+        "Foie": (foie(), ["Foie"], POSITIONS["Foie"]),
+        "Estomac": (estomac(), ["Estomac"], POSITIONS["Estomac"]),
+        "Intestin": (intestin(), ["Intestin"], POSITIONS["Intestin"]),
+    }
+
+
+def vider_scene():
+    for ob in list(bpy.data.objects):
+        bpy.data.objects.remove(ob, do_unlink=True)
+    for me in list(bpy.data.meshes):
+        bpy.data.meshes.remove(me)
+
+
+def rendus(dossier, objets, positions):
+    """Rendus de contrôle : grenouille fermée, grenouille ouverte, organes."""
+    os.makedirs(dossier, exist_ok=True)
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples = 24
+    sc.cycles.device = "CPU"
+    sc.render.resolution_x, sc.render.resolution_y = 1000, 750
+    sc.render.film_transparent = False
+    monde = bpy.data.worlds.new("Monde")
+    monde.use_nodes = True
+    monde.node_tree.nodes["Background"].inputs[0].default_value = (0.82, 0.85, 0.9, 1)
+    monde.node_tree.nodes["Background"].inputs[1].default_value = 0.9
+    sc.world = monde
+
+    soleil = bpy.data.objects.new("Soleil", bpy.data.lights.new("Soleil", "SUN"))
+    soleil.data.energy = 3.5
+    soleil.rotation_euler = (math.radians(35), math.radians(-20), math.radians(30))
+    sc.collection.objects.link(soleil)
+
+    # Plateau
+    bpy.ops.mesh.primitive_plane_add(size=1.2, location=(0, 0, -0.016))
+    plateau = bpy.context.active_object
+    plateau.data.materials.append(materiau("Inox"))
+    plateau.active_material.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.75, 0.77, 0.8, 1)
+
+    cam = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
+    cam.data.lens = 50
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+
+    for nom, ob in objets.items():
+        ob.location = vers_blender(positions[nom])
+
+    def vue(fichier, visibles, oeil, cible):
+        for nom, ob in objets.items():
+            ob.hide_render = nom not in visibles
+        cam.location = vers_blender(oeil)
+        direction = sub(vers_blender(cible), vers_blender(oeil))
+        cam.rotation_euler = _visee(direction)
+        sc.render.filepath = os.path.join(dossier, fichier)
+        bpy.ops.render.render(write_still=True)
+
+    pattes = ["Patte_Arriere_G", "Patte_Arriere_D", "Patte_Avant_G", "Patte_Avant_D"]
+    organes = ["Coeur", "Poumon_G", "Poumon_D", "Foie", "Estomac", "Intestin"]
+    vue("1_fermee.png", ["Corps"] + pattes, (0.0, 0.42, -0.42), (0, 0, 0.0))
+    vue("0_tete.png", ["Corps"] + pattes, (0.2, 0.12, 0.3), (0, 0, 0.07))
+    # Rabats ouverts : rotation autour de leur pivot (comme FlapOpener)
+    for nom, signe in (("Rabat_G", -1), ("Rabat_D", 1)):
+        ob = objets[nom]
+        pivot = (0.085 if signe < 0 else -0.085, PIVOT_Y, 0)
+        ang = math.radians(110 * signe)
+        lx, ly = positions[nom][0] - pivot[0], positions[nom][1] - pivot[1]
+        # Rotation Unity autour de +Z == rotation Blender autour de +Y du même angle
+        nx = lx * math.cos(ang) - ly * math.sin(ang)
+        ny = lx * math.sin(ang) + ly * math.cos(ang)
+        ob.location = vers_blender((pivot[0] + nx, pivot[1] + ny, 0))
+        ob.rotation_euler = (0, ang, 0)
+    vue("2_ouverte.png", ["Cavite", "Rabat_G", "Rabat_D"] + pattes + organes, (0.0, 0.42, -0.36), (0, 0, 0.0))
+    vue("3_organes.png", ["Cavite"] + organes, (0.0, 0.3, -0.17), (0, 0.02, 0.0))
+
+
+def _visee(direction):
+    from mathutils import Vector
+    return Vector(direction).to_track_quat("-Z", "Y").to_euler()
+
+
+def main():
+    args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:]
+    dossier_rendus = args[args.index("--rendus") + 1] if "--rendus" in args else None
+
+    vider_scene()
+    os.makedirs(SORTIE, exist_ok=True)
+    pieces = construire()
+    objets, positions, total = {}, {}, 0
+    for nom, (maillage, mats, pos) in pieces.items():
+        ob = creer_objet(nom, maillage, mats)
+        objets[nom] = ob
+        positions[nom] = pos
+        exporter(ob)
+        n = triangles(ob)
+        total += n
+        print(f"{nom:16s} {n:5d} triangles")
+    print(f"{'Total':16s} {total:5d} triangles -> {SORTIE}")
+
+    if dossier_rendus:
+        rendus(dossier_rendus, objets, positions)
+
+
+if __name__ == "__main__":
+    main()
