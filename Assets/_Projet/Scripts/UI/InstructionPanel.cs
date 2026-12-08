@@ -12,16 +12,17 @@ namespace Projet.UI
     /// </summary>
     public class InstructionPanel : MonoBehaviour
     {
-        [SerializeField] private TMP_Text titleText;
-        [SerializeField] private TMP_Text instructionText;
-        [SerializeField] private TMP_Text feedbackText;
-        [SerializeField] private TMP_Text progressText;
+        public TMP_Text titleText;
+        public TMP_Text instructionText;
+        public TMP_Text feedbackText;
+        public TMP_Text progressText;
 
         [Tooltip("Optionnel : pour afficher le score en fin de scénario.")]
-        [SerializeField] private EvaluationManager evaluation;
+        public EvaluationManager evaluation;
 
         [SerializeField] private Color errorColor = new Color(1f, 0.45f, 0.35f);
         [SerializeField] private Color successColor = new Color(0.45f, 1f, 0.55f);
+        [SerializeField] private Color infoColor = Color.white;
         [SerializeField] private float feedbackDuration = 4f;
 
         private Coroutine feedbackRoutine;
@@ -32,6 +33,7 @@ namespace Projet.UI
             GameEvents.StepCompleted += OnStepCompleted;
             GameEvents.MistakeMade += OnMistake;
             GameEvents.ScenarioCompleted += OnScenarioCompleted;
+            GameEvents.InfoShown += OnInfo;
         }
 
         private void OnDisable()
@@ -40,6 +42,7 @@ namespace Projet.UI
             GameEvents.StepCompleted -= OnStepCompleted;
             GameEvents.MistakeMade -= OnMistake;
             GameEvents.ScenarioCompleted -= OnScenarioCompleted;
+            GameEvents.InfoShown -= OnInfo;
         }
 
         private void OnStepStarted(int index, ScenarioStep step)
@@ -53,6 +56,8 @@ namespace Projet.UI
         private void OnStepCompleted(int index, ScenarioStep step) => ShowFeedback("Bravo !", successColor);
 
         private void OnMistake(string remediation) => ShowFeedback(remediation, errorColor);
+
+        private void OnInfo(string title, string body) => ShowFeedback($"<b>{title}</b>\n{body}", infoColor);
 
         private void OnScenarioCompleted()
         {

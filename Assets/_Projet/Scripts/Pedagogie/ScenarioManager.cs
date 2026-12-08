@@ -26,6 +26,16 @@ namespace Projet.Pedagogie
         public int CurrentIndex => currentIndex;
         public int StepCount => steps.Count;
         public bool IsRunning => CurrentStep != null;
+        public bool IsFinished => steps.Count > 0 && currentIndex >= steps.Count;
+
+        /// <summary>Liste des étapes (modifiable par l'outil de génération de scène et les tests).</summary>
+        public List<ScenarioStep> Steps => steps;
+
+        /// <summary>Vrai si l'étape en cours porte cet identifiant.</summary>
+        public bool IsCurrent(string stepId) => CurrentStep != null && CurrentStep.id == stepId;
+
+        /// <summary>Raccourci : vrai si un ScenarioManager existe et que l'étape en cours porte cet identifiant.</summary>
+        public static bool IsCurrentStep(string stepId) => Instance != null && Instance.IsCurrent(stepId);
 
         private void Awake()
         {

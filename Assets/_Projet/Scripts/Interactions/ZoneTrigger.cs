@@ -17,8 +17,8 @@ namespace Projet.Interactions
         [Tooltip("Ne se déclenche qu'une seule fois.")]
         [SerializeField] private bool triggerOnce = true;
 
-        public UnityEvent onEnter;
-        public UnityEvent onExit;
+        public UnityEvent onEnter = new UnityEvent();
+        public UnityEvent onExit = new UnityEvent();
 
         private bool triggered;
 

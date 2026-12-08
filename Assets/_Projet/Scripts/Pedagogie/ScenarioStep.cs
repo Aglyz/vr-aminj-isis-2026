@@ -29,9 +29,9 @@ namespace Projet.Pedagogie
         public int points = 10;
 
         [Tooltip("Appelé au début de l'étape (activer un objet, jouer un son, surligner une cible...).")]
-        public UnityEvent onStart;
+        public UnityEvent onStart = new UnityEvent();
 
         [Tooltip("Appelé quand l'étape est validée.")]
-        public UnityEvent onComplete;
+        public UnityEvent onComplete = new UnityEvent();
     }
 }

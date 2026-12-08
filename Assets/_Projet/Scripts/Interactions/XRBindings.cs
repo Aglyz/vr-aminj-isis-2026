@@ -1,0 +1,54 @@
+using System;
+using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
+
+namespace Projet.Interactions
+{
+    /// <summary>
+    /// Branche du code sur les événements du XR Interaction Toolkit (3.x) sans passer par l'Inspector.
+    /// Seul fichier du projet qui dépend directement des classes XRI : si une version change l'API,
+    /// c'est ici qu'il faut corriger.
+    /// </summary>
+    public static class XRBindings
+    {
+        /// <summary>
+        /// Appelle onSelect quand l'objet est saisi / sélectionné.
+        /// Sur un interactable, l'argument est l'objet qui sélectionne (main, rayon).
+        /// Sur un interactor (ex. socket), l'argument est l'objet sélectionné (ex. épingle posée).
+        /// </summary>
+        public static bool BindSelect(GameObject go, Action<GameObject> onSelect, Action<GameObject> onDeselect = null)
+        {
+            var interactable = go.GetComponent<XRBaseInteractable>();
+            if (interactable != null)
+            {
+                interactable.selectEntered.AddListener(args => onSelect?.Invoke(args.interactorObject.transform.gameObject));
+                if (onDeselect != null)
+                    interactable.selectExited.AddListener(args => onDeselect(args.interactorObject.transform.gameObject));
+                return true;
+            }
+
+            var interactor = go.GetComponent<XRBaseInteractor>();
+            if (interactor != null)
+            {
+                interactor.selectEntered.AddListener(args => onSelect?.Invoke(args.interactableObject.transform.gameObject));
+                if (onDeselect != null)
+                    interactor.selectExited.AddListener(args => onDeselect(args.interactableObject.transform.gameObject));
+                return true;
+            }
+
+            Debug.LogWarning($"[XRBindings] Aucun interactable ni interactor XR sur {go.name}.", go);
+            return false;
+        }
+
+        /// <summary>Appelle onEnter / onExit quand un rayon ou une main survole l'objet.</summary>
+        public static bool BindHover(GameObject go, Action onEnter, Action onExit)
+        {
+            var interactable = go.GetComponent<XRBaseInteractable>();
+            if (interactable == null) return false;
+            interactable.hoverEntered.AddListener(_ => onEnter?.Invoke());
+            interactable.hoverExited.AddListener(_ => onExit?.Invoke());
+            return true;
+        }
+    }
+}

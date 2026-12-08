@@ -1,0 +1,244 @@
+using System.Collections;
+using NUnit.Framework;
+using Projet.Core;
+using Projet.Interactions;
+using Projet.Pedagogie;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace Projet.Tests
+{
+    public class InteractionTests
+    {
+        private TestScene scene;
+
+        [TearDown] public void TearDown() => scene.Dispose();
+
+        // --- Épingles ----------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator Compteur_ActionsFaitesEnAvance_ValidentQuandLEtapeCommence()
+        {
+            scene = new TestScene("gants", "epingler");
+            var counter = scene.Create("Compteur").AddComponent<CounterStep>();
+            counter.StepId = "epingler";
+            counter.Target = 2;
+            yield return null;
+
+            counter.Increment();
+            counter.Increment();
+            Assert.AreEqual("gants", scene.Scenario.CurrentStep.id, "Ne doit pas sauter l'étape gants");
+
+            scene.Scenario.TryCompleteStep("gants");
+            CollectionAssert.AreEqual(new[] { "gants", "epingler" }, scene.Completed);
+        }
+
+        [UnityTest]
+        public IEnumerator EmplacementEpingle_NeCompteQueLesEpingles()
+        {
+            scene = new TestScene("epingler");
+            var counter = scene.Create("Compteur").AddComponent<CounterStep>();
+            counter.StepId = "epingler";
+            counter.Target = 1;
+            var socket = scene.Create("Emplacement").AddComponent<PinSocket>();
+            socket.counter = counter;
+            GameObject scalpel = scene.Create("Scalpel");
+            GameObject pin = scene.Create("Epingle");
+            pin.AddComponent<Pin>();
+            yield return null;
+
+            socket.OnPinPlaced(scalpel);
+            Assert.AreEqual(0, counter.Count);
+            socket.OnPinPlaced(pin);
+            Assert.AreEqual(1, counter.Count);
+            Assert.IsTrue(scene.ScenarioFinished);
+        }
+
+        // --- Incision ----------------------------------------------------------------------
+
+        private IncisionPath CreatePath(int points)
+        {
+            GameObject root = scene.Create("Ligne");
+            for (int i = 0; i < points; i++)
+            {
+                var point = new GameObject($"Point_{i}");
+                point.transform.SetParent(root.transform);
+                point.transform.localPosition = new Vector3(0, 0, i * 0.1f);
+                var sphere = point.AddComponent<SphereCollider>();
+                sphere.isTrigger = true;
+                sphere.radius = 0.02f;
+                point.AddComponent<IncisionCheckpoint>();
+            }
+            var path = root.AddComponent<IncisionPath>();
+            path.StepId = "incision";
+            return path;
+        }
+
+        [UnityTest]
+        public IEnumerator Incision_DansLOrdre_TermineEtAppelleOnCompleted()
+        {
+            scene = new TestScene("incision");
+            IncisionPath path = CreatePath(3);
+            bool called = false;
+            path.onCompleted.AddListener(() => called = true);
+            yield return null;
+
+            path.Touch(0);
+            path.Touch(0); // retoucher un point déjà fait ne change rien
+            path.Touch(1);
+            path.Touch(2);
+            Assert.IsTrue(path.IsCompleted);
+            Assert.IsTrue(called);
+            Assert.AreEqual(0, scene.Mistakes.Count);
+            Assert.IsTrue(scene.ScenarioFinished);
+        }
+
+        [UnityTest]
+        public IEnumerator Incision_SauterUnPoint_EstUneErreur()
+        {
+            scene = new TestScene("incision");
+            IncisionPath path = CreatePath(3);
+            yield return null;
+
+            path.Touch(0);
+            path.Touch(2);
+            Assert.AreEqual(1, path.NextIndex);
+            Assert.AreEqual(1, scene.Mistakes.Count);
+        }
+
+        [UnityTest]
+        public IEnumerator Incision_AvantSonEtape_EstUneErreurSansProgresser()
+        {
+            scene = new TestScene("epingler", "incision");
+            IncisionPath path = CreatePath(3);
+            yield return null;
+
+            path.Touch(0);
+            Assert.AreEqual(0, path.NextIndex);
+            Assert.AreEqual(1, scene.Mistakes.Count);
+            Assert.AreEqual("aide-epingler", scene.Mistakes[0]);
+        }
+
+        [UnityTest]
+        public IEnumerator Incision_PhysiqueReelle_LaPointeDuScalpelFaitAvancerLaLigne()
+        {
+            scene = new TestScene("incision");
+            IncisionPath path = CreatePath(2);
+            yield return null;
+
+            GameObject tip = scene.Create("Pointe");
+            tip.transform.position = new Vector3(0, 1, 0); // loin
+            tip.AddComponent<SphereCollider>().radius = 0.01f;
+            tip.GetComponent<SphereCollider>().isTrigger = true;
+            tip.AddComponent<Rigidbody>().isKinematic = true;
+            tip.AddComponent<ScalpelTip>();
+            yield return new WaitForFixedUpdate();
+
+            tip.transform.position = Vector3.zero; // sur le point 0
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(1, path.NextIndex, "Le trigger du point 0 aurait dû détecter la pointe");
+        }
+
+        // --- Rabats ------------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator Rabat_SOuvre_TourneEtCompte()
+        {
+            scene = new TestScene("rabats");
+            var counter = scene.Create("Compteur").AddComponent<CounterStep>();
+            counter.StepId = "rabats";
+            counter.Target = 1;
+            var flap = scene.Create("Rabat").AddComponent<FlapOpener>();
+            flap.counter = counter;
+            flap.duration = 0.1f;
+            flap.openAngle = 90f;
+            yield return null;
+
+            flap.Open();
+            yield return new WaitForSeconds(0.3f);
+            Assert.IsTrue(flap.IsOpen);
+            Assert.AreEqual(90f, Quaternion.Angle(Quaternion.identity, flap.transform.localRotation), 0.5f);
+            Assert.IsTrue(scene.ScenarioFinished);
+        }
+
+        [UnityTest]
+        public IEnumerator Rabat_AuMauvaisMoment_EstUneErreur()
+        {
+            scene = new TestScene("incision", "rabats");
+            var flap = scene.Create("Rabat").AddComponent<FlapOpener>();
+            yield return null;
+
+            flap.Open();
+            yield return new WaitForSeconds(0.1f);
+            Assert.IsFalse(flap.IsOpen);
+            Assert.AreEqual(1, scene.Mistakes.Count);
+        }
+
+        // --- Organes -----------------------------------------------------------------------
+
+        private OrganInfo Organ(string name)
+        {
+            var info = scene.Create(name).AddComponent<OrganInfo>();
+            info.organName = name;
+            return info;
+        }
+
+        [UnityTest]
+        public IEnumerator Organes_LesDoublonsComptentUneFois_EtLEtapeSeValideALaFin()
+        {
+            scene = new TestScene("identifier");
+            var step = scene.Create("Identification").AddComponent<OrganIdentificationStep>();
+            step.RequiredOrgans.Clear();
+            step.RequiredOrgans.AddRange(new[] { "Cœur", "Poumons" });
+
+            OrganInfo coeur = Organ("Cœur");
+            OrganInfo poumonG = Organ("Poumons");
+            OrganInfo poumonD = Organ("Poumons");
+            yield return null;
+
+            poumonG.Identify();
+            poumonD.Identify();
+            Assert.AreEqual(1, step.FoundCount);
+            Assert.IsFalse(scene.ScenarioFinished);
+            coeur.Identify();
+            Assert.IsTrue(scene.ScenarioFinished);
+        }
+
+        [UnityTest]
+        public IEnumerator Organe_Survol_AfficheSaFiche()
+        {
+            scene = new TestScene("identifier");
+            var info = scene.Create("Foie").AddComponent<OrganInfo>();
+            info.organName = "Foie";
+            string shown = null;
+            GameEvents.InfoShown += (title, body) => shown = title;
+            yield return null;
+
+            info.SetHover(true);
+            Assert.AreEqual("Foie", shown);
+            Assert.IsTrue(info.IsHighlighted);
+        }
+
+        // --- Gants -------------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator Gants_EtapeValideeALaSaisie_EtGantsCaches()
+        {
+            scene = new TestScene("gants", "epingler");
+            GameObject gloves = scene.Create("Gants");
+            var action = gloves.AddComponent<StepAction>();
+            action.StepId = "gants";
+            var swap = scene.Create("Swap").AddComponent<GloveSwap>();
+            swap.glovesOnTable = gloves;
+            swap.handRenderers = new Renderer[0];
+            yield return null;
+            scene.Scenario.Steps[0].onComplete.AddListener(swap.Apply);
+
+            action.Validate();
+            Assert.AreEqual("epingler", scene.Scenario.CurrentStep.id);
+            Assert.IsTrue(swap.Applied);
+            Assert.IsFalse(gloves.activeSelf);
+        }
+    }
+}

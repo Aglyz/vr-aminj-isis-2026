@@ -22,6 +22,17 @@ namespace Projet.Interactions
         [TextArea(1, 3)]
         [SerializeField] private string mistakeMessage;
 
+        [Tooltip("Si coché, Validate() est appelé automatiquement quand l'objet est saisi (XR Grab / Simple Interactable).")]
+        [SerializeField] private bool validateOnSelect;
+
+        public string StepId { get => stepId; set => stepId = value; }
+        public bool ValidateOnSelect { get => validateOnSelect; set => validateOnSelect = value; }
+
+        private void Start()
+        {
+            if (validateOnSelect) XRBindings.BindSelect(gameObject, _ => Validate());
+        }
+
         /// <summary>Valide l'étape si c'est la bonne, sinon signale une erreur.</summary>
         public void Validate()
         {

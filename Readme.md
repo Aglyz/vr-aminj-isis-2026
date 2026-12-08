@@ -61,10 +61,13 @@ Assets/_Projet/
 ├── Scenes/        une scène par niveau + scène Managers (voir §4)
 ├── Prefabs/       objets réutilisables (outils, PNJ, panneaux UI...)
 ├── Scripts/
-│   ├── Core/          GameEvents (bus d'événements), AudioFeedback
-│   ├── Pedagogie/     ScenarioManager, ScenarioStep, EvaluationManager
-│   ├── Interactions/  StepAction, ZoneTrigger
+│   ├── Core/          GameEvents (bus d'événements), AudioFeedback, GloveSwap
+│   ├── Pedagogie/     ScenarioManager, ScenarioStep, EvaluationManager, OrganInfo, OrganIdentificationStep
+│   ├── Interactions/  StepAction, ZoneTrigger, CounterStep, Pin, PinSocket, ScalpelTip,
+│   │                  IncisionCheckpoint, IncisionPath, ModelSwap, FlapOpener, XRBindings
 │   └── UI/            InstructionPanel
+├── Editor/        DissectionSceneBuilder (menu « Dissection »)
+├── Tests/         PlayMode/ et EditMode/ (Unity Test Runner)
 ├── Materials/  Models/  Textures/  Animations/
 ├── Audio/Musique/  Audio/SFX/
 └── UI/
@@ -97,7 +100,40 @@ Les scripts suivent l'approche du cours (événements / pattern Observateur, pro
    *XR Grab Interactable → Interactable Events → Select Entered → +* → glisser l'objet → `StepAction.Validate`.
 5. Pour « poser un objet au bon endroit » : un **XR Socket Interactor** (événement *Select Entered*) ou un **ZoneTrigger**, relié à `StepAction.Validate`.
 
-## 5. Travailler à plusieurs sans casser le projet
+## 5. Prototype : dissection de grenouille
+
+Une fois le projet ouvert dans Unity (avec les Starter Assets de XR Interaction Toolkit importés) :
+
+1. Menu **Dissection → Créer la scène prototype**.
+   La scène `Assets/_Projet/Scenes/Dissection_Proto.unity` est générée avec des formes simples à remplacer
+   par les vrais modèles : paillasse, grenouille agrandie ×3, gants, 4 épingles, scalpel, 6 organes,
+   2 rabats de peau, panneau de consignes et les 5 étapes du scénario déjà branchées.
+2. **Play** avec le casque (Quest Link) ou le **XR Device Simulator**.
+
+| Étape (id) | Ce que fait le joueur | Script |
+|---|---|---|
+| `gants` | Attrape les gants bleus | `StepAction` (validation à la saisie) + `GloveSwap` |
+| `epingler` | Pose les 4 épingles sur les pattes | `Pin`, `PinSocket` (XR Socket Interactor), `CounterStep` |
+| `incision-peau` | Passe la pointe du scalpel sur les 6 points rouges dans l'ordre | `ScalpelTip`, `IncisionCheckpoint`, `IncisionPath`, puis `ModelSwap` |
+| `rabats` | Sélectionne les 2 rabats de peau, qui s'ouvrent | `FlapOpener`, `CounterStep` |
+| `identifier` | Survole un organe (fiche affichée) puis le sélectionne, pour les 5 organes | `OrganInfo`, `OrganIdentificationStep` |
+
+Pour remplacer une forme par un vrai modèle : glisser le modèle comme enfant de l'objet, désactiver le
+`MeshRenderer` de la forme, et garder ses composants (collider, scripts XR).
+
+Toutes les liaisons avec le XR Interaction Toolkit 3.x passent par `Scripts/Interactions/XRBindings.cs`.
+
+## 6. Tests automatiques
+
+**Window → General → Test Runner** :
+- **PlayMode** (13 tests) : déroulé du scénario, score et erreurs, compteur d'épingles, incision dans l'ordre / point sauté /
+  mauvais moment, incision par la vraie physique (trigger), rabats, organes, gants.
+- **EditMode** (1 test) : la scène générée contient toutes les pièces et le bon scénario.
+
+Ces tests vérifient la logique. Le ressenti VR (prise en main, hauteur de la table, lisibilité, FPS) se teste
+au casque : voir la checklist de test dans le plan.
+
+## 7. Travailler à plusieurs sans casser le projet
 
 - **Une scène = une personne à la fois.** Les conflits Git sur les `.unity` sont quasi impossibles à fusionner.
   Travaillez dans des **prefabs** ou dans votre propre scène de test (`Scenes/Test_Prenom.unity`), puis intégrez.
@@ -106,7 +142,7 @@ Les scripts suivent l'approche du cours (événements / pattern Observateur, pro
 - Ne jamais versionner `Library/` (déjà dans `.gitignore`).
 - Toujours commit les fichiers `.meta` avec leurs assets.
 
-## 6. Rappels VR du cours
+## 8. Rappels VR du cours
 
 - ≥ 90 FPS, low poly, pas d'effets stroboscopiques, pas de vide, pas de déplacement brusque (cinétose).
 - Déplacement : room scale, téléportation, joystick (proposer la téléportation par défaut).
