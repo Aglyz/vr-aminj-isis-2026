@@ -21,6 +21,18 @@ namespace Projet.Pedagogie
 
         private int currentIndex = -1;
 
+        /// <summary>
+        /// Mode examen demandé pour la prochaine partie (survit au rechargement de la scène par les boutons de fin).
+        /// En examen : pas de tutoriel, pas de surbrillance ni de point qui pulse, record séparé.
+        /// </summary>
+        public static bool ExamModeNextRun;
+
+        /// <summary>Vrai si la partie en cours est en mode examen.</summary>
+        public bool ExamMode { get; private set; }
+
+        /// <summary>Raccourci : vrai si une partie en mode examen est en cours.</summary>
+        public static bool InExam => Instance != null && Instance.ExamMode;
+
         public ScenarioStep CurrentStep =>
             currentIndex >= 0 && currentIndex < steps.Count ? steps[currentIndex] : null;
         public int CurrentIndex => currentIndex;
@@ -103,6 +115,7 @@ namespace Projet.Pedagogie
         public void StartScenario()
         {
             currentIndex = -1;
+            ExamMode = ExamModeNextRun;
             GameEvents.RaiseScenarioStarted();
             GoToNextStep();
         }
@@ -147,6 +160,8 @@ namespace Projet.Pedagogie
         private void GoToNextStep()
         {
             currentIndex++;
+            // En examen, le tutoriel est sauté : on va droit à la dissection.
+            while (ExamMode && currentIndex < steps.Count && steps[currentIndex].isTutorial) currentIndex++;
             if (currentIndex >= steps.Count)
             {
                 currentIndex = steps.Count;

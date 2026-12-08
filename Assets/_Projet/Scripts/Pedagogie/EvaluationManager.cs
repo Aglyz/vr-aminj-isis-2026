@@ -53,10 +53,13 @@ namespace Projet.Pedagogie
         public string recordKey = "Dissection_Record";
 
         /// <summary>Meilleur score enregistré (-1 si aucune partie terminée).</summary>
-        public int BestScore => PlayerPrefs.GetInt(recordKey + "_Score", -1);
+        public int BestScore => PlayerPrefs.GetInt(RecordKey + "_Score", -1);
+
+        // Le mode examen a son propre record.
+        private string RecordKey => ScenarioManager.InExam ? recordKey + "_Examen" : recordKey;
 
         /// <summary>Meilleur temps (en secondes) pour le meilleur score.</summary>
-        public float BestTime => PlayerPrefs.GetFloat(recordKey + "_Temps", 0f);
+        public float BestTime => PlayerPrefs.GetFloat(RecordKey + "_Temps", 0f);
 
         /// <summary>Vrai si la partie qui vient de finir bat le record (meilleur score, ou même score plus vite).</summary>
         public bool NewRecord { get; private set; }
@@ -64,8 +67,11 @@ namespace Projet.Pedagogie
         /// <summary>Efface le record (bouton prof, tests).</summary>
         public void ClearRecord()
         {
-            PlayerPrefs.DeleteKey(recordKey + "_Score");
-            PlayerPrefs.DeleteKey(recordKey + "_Temps");
+            foreach (string key in new[] { recordKey, recordKey + "_Examen" })
+            {
+                PlayerPrefs.DeleteKey(key + "_Score");
+                PlayerPrefs.DeleteKey(key + "_Temps");
+            }
         }
 
         private void SaveRecordIfBetter()
@@ -73,8 +79,8 @@ namespace Projet.Pedagogie
             int best = BestScore;
             NewRecord = best < 0 || Score > best || (Score == best && ElapsedTime < BestTime);
             if (!NewRecord) return;
-            PlayerPrefs.SetInt(recordKey + "_Score", Score);
-            PlayerPrefs.SetFloat(recordKey + "_Temps", ElapsedTime);
+            PlayerPrefs.SetInt(RecordKey + "_Score", Score);
+            PlayerPrefs.SetFloat(RecordKey + "_Temps", ElapsedTime);
             PlayerPrefs.Save();
         }
 
@@ -152,7 +158,8 @@ namespace Projet.Pedagogie
             int minutes = Mathf.FloorToInt(ElapsedTime / 60f);
             int seconds = Mathf.FloorToInt(ElapsedTime % 60f);
             string stars = new string('★', Stars) + new string('☆', 3 - Stars);
-            return $"{stars}  {Grade}\nScore : {Score} / {(ScenarioManager.Instance != null ? ScenarioManager.Instance.MaxScore : 0)} ({Percent:0} %)\nErreurs : {Mistakes}\nTemps : {minutes:00}:{seconds:00}\n{GetRecordLine()}\n{GetStepReview()}";
+            string mode = ScenarioManager.InExam ? "  (examen)" : string.Empty;
+            return $"{stars}  {Grade}{mode}\nScore : {Score} / {(ScenarioManager.Instance != null ? ScenarioManager.Instance.MaxScore : 0)} ({Percent:0} %)\nErreurs : {Mistakes}\nTemps : {minutes:00}:{seconds:00}\n{GetRecordLine()}\n{GetStepReview()}";
         }
 
         /// <summary>Ligne du record pour l'écran de fin.</summary>

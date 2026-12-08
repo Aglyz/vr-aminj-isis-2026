@@ -52,7 +52,7 @@ namespace Projet.UI
             if (progressText != null && ScenarioManager.Instance != null)
             {
                 ScenarioManager.Instance.GetProgress(index, out bool tutorial, out int number, out int total);
-                progressText.text = $"{(tutorial ? "Tutoriel" : "Étape")} {number} / {total}";
+                progressText.text = $"{(ScenarioManager.InExam ? "Examen – " : "")}{(tutorial ? "Tutoriel" : "Étape")} {number} / {total}";
             }
         }
 

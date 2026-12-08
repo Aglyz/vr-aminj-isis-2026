@@ -585,12 +585,22 @@ namespace Projet.EditorTools
         private static void CreateRestartButton()
         {
             var holder = new GameObject("Fin_De_Partie");
-            var button = new GameObject("Bouton_Recommencer");
-            button.transform.SetParent(holder.transform, false);
-            button.transform.position = new Vector3(0.75f, 1.2f, 1.05f);
-            Prim(PrimitiveType.Cube, "Plaque", button.transform, Vector3.zero, new Vector3(0.3f, 0.12f, 0.03f), Mat("Bouton_Orange", new Color(0.95f, 0.55f, 0.15f)), local: true);
+            var buttons = new GameObject("Boutons");
+            buttons.transform.SetParent(holder.transform, false);
+            EndButton(buttons.transform, "Bouton_Recommencer", "Recommencer", new Vector3(0.75f, 1.2f, 1.05f), Mat("Bouton_Orange", new Color(0.95f, 0.55f, 0.15f)), false);
+            // Mode examen : rejouer sans tutoriel ni aide visuelle, avec son propre record
+            EndButton(buttons.transform, "Bouton_Examen", "Mode examen", new Vector3(0.75f, 1.05f, 1.05f), Mat("Bouton_Examen_Violet", new Color(0.6f, 0.45f, 0.95f)), true);
+            holder.AddComponent<ShowWhenFinished>().target = buttons;
+        }
+
+        private static void EndButton(Transform parent, string name, string caption, Vector3 position, Material material, bool exam)
+        {
+            var button = new GameObject(name);
+            button.transform.SetParent(parent, false);
+            button.transform.position = position;
+            Prim(PrimitiveType.Cube, "Plaque", button.transform, Vector3.zero, new Vector3(0.3f, 0.12f, 0.03f), material, local: true);
             button.AddComponent<XRSimpleInteractable>();
-            button.AddComponent<RestartButton>();
+            button.AddComponent<RestartButton>().examMode = exam;
             var label = new GameObject("Texte", typeof(RectTransform), typeof(Canvas));
             label.transform.SetParent(button.transform, false);
             label.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
@@ -598,10 +608,9 @@ namespace Projet.EditorTools
             rect.sizeDelta = new Vector2(300, 120);
             rect.localPosition = new Vector3(0, 0, -0.02f);
             rect.localScale = Vector3.one * 0.001f;
-            var text = Text(label.transform, "Recommencer", 0f, 1f, 40, TextAlignmentOptions.Center); // 48 coupait le mot en deux
-            text.text = "Recommencer";
+            var text = Text(label.transform, caption, 0f, 1f, 40, TextAlignmentOptions.Center); // 48 coupait « Recommencer » en deux
+            text.text = caption;
             text.color = Color.black;
-            holder.AddComponent<ShowWhenFinished>().target = button;
         }
 
         private static void PointLight(Transform parent, string name, Vector3 position, float intensity, float range)

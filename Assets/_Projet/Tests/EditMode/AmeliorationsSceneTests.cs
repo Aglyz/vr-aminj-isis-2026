@@ -79,5 +79,18 @@ namespace Projet.Tests
             Assert.IsNotNull(card.root);
             Assert.IsEmpty(card.GetComponentsInChildren<Collider>(true), "La fiche ne doit bloquer ni le rayon ni le scalpel");
         }
+
+        // Itération 7
+        [Test]
+        public void Iter07_DeuxBoutonsDeFin_RecommencerEtExamen()
+        {
+            BuildScene();
+            var buttons = Object.FindObjectsByType<RestartButton>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.AreEqual(2, buttons.Length);
+            Assert.AreEqual(1, System.Array.FindAll(buttons, b => b.examMode).Length, "Un seul bouton « Mode examen »");
+            var show = Object.FindAnyObjectByType<Projet.Core.ShowWhenFinished>();
+            foreach (var b in buttons)
+                Assert.IsTrue(b.transform.IsChildOf(show.target.transform), $"{b.name} apparaît en fin de partie");
+        }
     }
 }

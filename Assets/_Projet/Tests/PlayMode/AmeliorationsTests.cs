@@ -219,5 +219,45 @@ namespace Projet.Tests
             organ.SetHover(false);
             Assert.IsFalse(card.IsVisible);
         }
+
+        // Itération 7 : mode examen (sans tutoriel ni aide visuelle, record séparé)
+        [UnityTest]
+        public IEnumerator Iter07_ModeExamen_SansTutorielNiSurbrillance_RecordSepare()
+        {
+            scene = new TestScene("tuto", "a", "b");
+            scene.Scenario.Steps[0].isTutorial = true;
+            scene.Evaluation.recordKey = "Test_Record";
+            scene.Evaluation.ClearRecord();
+            ScenarioManager.ExamModeNextRun = true;
+
+            GameObject tool = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            tool.transform.SetParent(scene.Create("Outils").transform);
+            var highlight = tool.AddComponent<StepHighlight>();
+            highlight.stepIds.Add("a");
+            GameObject corner = scene.Create("Coin_Tutoriel");
+            corner.AddComponent<Projet.Core.HideAfterStep>().stepId = "tuto";
+            try
+            {
+                yield return null;
+                Assert.IsTrue(scene.Scenario.ExamMode);
+                Assert.AreEqual("a", scene.Scenario.CurrentStep.id, "Le tutoriel est sauté");
+                Assert.IsFalse(highlight.IsHighlighted, "Pas de surbrillance en examen");
+                Assert.IsFalse(corner.activeSelf, "Coin tutoriel caché");
+
+                scene.Scenario.TryCompleteStep("a");
+                scene.Scenario.TryCompleteStep("b");
+                Assert.IsTrue(scene.ScenarioFinished);
+                StringAssert.Contains("(examen)", scene.Evaluation.GetSummary());
+                Assert.AreEqual(20, scene.Evaluation.BestScore);
+
+                ScenarioManager.ExamModeNextRun = false;
+                scene.Scenario.StartScenario();
+                Assert.AreEqual("tuto", scene.Scenario.CurrentStep.id, "Mode normal : tutoriel");
+                Assert.AreEqual(-1, scene.Evaluation.BestScore, "Le record normal est séparé de celui de l'examen");
+                scene.Scenario.TryCompleteStep("tuto");
+                Assert.IsTrue(highlight.IsHighlighted, "Surbrillance de retour en mode normal");
+            }
+            finally { scene.Evaluation.ClearRecord(); }
+        }
     }
 }
