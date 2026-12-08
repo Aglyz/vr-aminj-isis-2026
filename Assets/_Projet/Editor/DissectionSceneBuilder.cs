@@ -525,7 +525,7 @@ namespace Projet.EditorTools
             rect.sizeDelta = new Vector2(300, 120);
             rect.localPosition = new Vector3(0, 0, -0.02f);
             rect.localScale = Vector3.one * 0.001f;
-            var text = Text(label.transform, "Recommencer", 0f, 1f, 48, TextAlignmentOptions.Center);
+            var text = Text(label.transform, "Recommencer", 0f, 1f, 40, TextAlignmentOptions.Center); // 48 coupait le mot en deux
             text.text = "Recommencer";
             text.color = Color.black;
             holder.AddComponent<ShowWhenFinished>().target = button;
