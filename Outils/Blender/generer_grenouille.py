@@ -29,7 +29,8 @@ SORTIE = os.path.join(RACINE, "Assets", "_Projet", "Models", "Grenouille")
 # Couleurs de rendu (les vrais matériaux restent ceux de la scène Unity)
 COULEURS = {
     "Peau": (0.35, 0.6, 0.25),
-    "Ventre": (0.7, 0.78, 0.48),
+    "Ventre": (0.86, 0.85, 0.66),
+    "Oeil": (0.3, 0.2, 0.06),
     "Cavite": (0.55, 0.3, 0.3),
     "Coeur": (0.8, 0.1, 0.15),
     "Poumon": (0.95, 0.6, 0.65),
@@ -190,12 +191,15 @@ DEMI_LARGEUR, DEMI_HAUTEUR, DEMI_LONGUEUR = 0.085, 0.025, 0.15
 
 
 def largeur(uz):
-    """Facteur de largeur le long du corps : arrière arrondi, ventre large, museau étroit."""
-    return 0.95 - 0.15 * uz - 0.45 * uz * uz
+    """Facteur de largeur le long du corps : hanches arrondies, ventre large, léger cou,
+    tête large et plate, museau arrondi."""
+    cou = 0.07 * math.exp(-((uz - 0.42) / 0.1) ** 2)
+    return 0.92 - 0.08 * uz - 0.22 * uz * uz - cou
 
 
 def hauteur(uz):
-    return 1.0 - 0.3 * uz * uz
+    """Ventre bombé, tête plus plate."""
+    return 1.0 - 0.25 * uz * uz - 0.15 * max(0.0, uz) ** 3
 
 
 def point_corps(ux, uy, uz):
@@ -213,18 +217,50 @@ def dessus_corps(x, z):
     return DEMI_HAUTEUR * hauteur(uz) * math.sqrt(max(0.0, 1 - r * r))
 
 
-def corps():
-    """Modèle fermé : corps lisse, ventre pâle au milieu (matériau 1)."""
-    m = sphere_uv(20, 12, point_corps)
-    # Ventre : faces du dessus proches de l'axe -> matériau 1
-    for idx, face in enumerate(m.f):
-        cx = sum(m.v[i][0] for i in face) / len(face)
-        cy = sum(m.v[i][1] for i in face) / len(face)
-        cz = sum(m.v[i][2] for i in face) / len(face)
-        uz = cz / DEMI_LONGUEUR
-        if cy > DEMI_HAUTEUR * hauteur(uz) * 0.6 and uz < 0.72:
-            m.m[idx] = 1
+SEGMENTS_CORPS, ANNEAUX_CORPS = 28, 16
+DEBUT_BOUCHE = 0.62  # la bouche fait le tour du museau à partir de uz = 0.62
+
+
+def yeux_et_bouche(m):
+    """Yeux globuleux (matériau 2) sous leurs paupières et tympans, sur les côtés de la tête.
+    Grenouille sur le dos : les yeux dépassent sur les côtés."""
+    for s in (1, -1):
+        uz = 0.7
+        x = s * DEMI_LARGEUR * largeur(uz) * 0.74
+        oeil = (x, -0.002, uz * DEMI_LONGUEUR)
+        m.ajouter(ellipsoide(oeil, (0.0085, 0.0085, 0.0095), 10, 7), materiau=2)
+        # paupière (couleur de peau) qui recouvre le dessus (côté dos) de l'œil
+        m.ajouter(ellipsoide(add(oeil, (s * -0.0015, -0.0028, -0.0008)), (0.009, 0.0062, 0.0102), 10, 6), materiau=0)
+        # tympan : disque à peine bombé derrière l'œil
+        tymp = (s * DEMI_LARGEUR * largeur(0.5) * 0.93, -0.002, 0.5 * DEMI_LONGUEUR)
+        m.ajouter(ellipsoide(tymp, (0.003, 0.0065, 0.0065), 8, 5), materiau=0)
     return m
+
+
+def marquer_ventre_et_bouche(m, materiau_ventre):
+    """Ventre et gorge pâles : bande longitudinale qui suit les méridiens (bord net, sans escalier).
+    Bouche : une rangée de faces sombres le long du bord du museau (matériau 2)."""
+    seg = SEGMENTS_CORPS
+    for idx in range(len(m.f)):
+        face = m.f[idx]
+        if len(face) != 4:
+            continue
+        anneau = (face[0] - 1) // seg
+        j = (face[0] - 1) % seg
+        th = 2 * math.pi * (j + 0.5) / seg
+        uz = -math.cos(math.pi * (anneau + 1.5) / ANNEAUX_CORPS)
+        if materiau_ventre is not None and math.sin(th) > 0.6:
+            m.m[idx] = materiau_ventre
+        if uz > DEBUT_BOUCHE and j in (0, seg // 2 - 1):
+            m.m[idx] = 2
+    return m
+
+
+def corps():
+    """Modèle fermé : corps lisse, ventre et gorge pâles (matériau 1), yeux et bouche (matériau 2)."""
+    m = sphere_uv(SEGMENTS_CORPS, ANNEAUX_CORPS, point_corps)
+    marquer_ventre_et_bouche(m, 1)
+    return yeux_et_bouche(m)
 
 
 FOND_CAVITE = 0.012
@@ -240,7 +276,7 @@ def cavite():
             y = lerp(y, FOND_CAVITE * (0.6 + 0.4 * r), poids)
         return (x, y, z)
 
-    m = sphere_uv(20, 12, d)
+    m = sphere_uv(SEGMENTS_CORPS, ANNEAUX_CORPS, d)
     for idx, face in enumerate(m.f):
         pts = [m.v[i] for i in face]
         cy = sum(p[1] for p in pts) / len(pts)
@@ -249,7 +285,8 @@ def cavite():
         bas = max(p[1] for p in pts) < DEMI_HAUTEUR * 0.75
         if haut and bas and cz / DEMI_LONGUEUR < 0.72 and cy < DEMI_HAUTEUR * 0.7:
             m.m[idx] = 1
-    return m
+    marquer_ventre_et_bouche(m, None)
+    return yeux_et_bouche(m)
 
 
 # Rabats : pivot de chaque rabat (repère Grenouille) et décalage de l'objet Peau (voir Flap())
@@ -296,40 +333,68 @@ def rabat_x_positif():
 # ---------------------------------------------------------------------------------------------
 
 def doigts(base, directions, longueur, rayon, palmure):
+    """Doigts fins avec pelote au bout ; palmure festonnée entre chaque paire de doigts."""
     m = Maillage()
     bouts = []
-    for d in directions:
+    for d, l in directions:
         d = norm(d)
-        p1 = add(base, mul(d, longueur * 0.55))
-        p2 = add(base, mul(d, longueur))
-        m.ajouter(tube([base, p1, p2], [rayon, rayon * 0.85, rayon * 0.6], cotes=5))
-        m.ajouter(ellipsoide(p2, (rayon * 1.3, rayon * 0.9, rayon * 1.3), 6, 4))
-        bouts.append(add(base, mul(d, longueur * 0.8)))
+        lg = longueur * l
+        pts = [base, add(base, mul(d, lg * 0.5)), add(add(base, mul(d, lg)), (0, -0.001, 0))]
+        m.ajouter(tube(pts, [rayon, rayon * 0.8, rayon * 0.6], cotes=5))
+        m.ajouter(ellipsoide(pts[-1], (rayon * 1.25, rayon * 0.8, rayon * 1.25), 6, 4))
+        bouts.append((d, lg))
     if palmure:
-        contour = [add(base, (0, 0.0012, 0))] + [add(b, (0, 0.0012, 0)) for b in bouts]
-        m.ajouter(plaque(contour, 0.0016))
+        h = (0, 0.0008, 0)
+        for (d1, l1), (d2, l2) in zip(bouts, bouts[1:]):
+            a = add(add(base, mul(d1, l1 * 0.78)), h)
+            b = add(add(base, mul(d2, l2 * 0.78)), h)
+            milieu = norm(add(d1, d2))
+            c = add(add(base, mul(milieu, min(l1, l2) * 0.45)), h)  # feston entre les doigts
+            o = add(base, h)
+            m.ajouter(plaque([o, a, c], 0.0012))
+            m.ajouter(plaque([o, c, b], 0.0012))
     return m
 
 
+def membre(ctrl, profil, cotes=8, aplatir=0.75, pas=5):
+    """Membre lisse : profil(t) donne le rayon le long du membre (t de 0 à 1)."""
+    chemin = catmull(ctrl, pas)
+    n = len(chemin) - 1
+    return tube(chemin, [profil(i / n) for i in range(n + 1)], cotes=cotes, aplatir=aplatir), chemin
+
+
 def patte_arriere():
-    ctrl = [(-0.075, 0.004, 0.035), (-0.03, 0.007, 0.02), (0.005, 0.007, 0.0), (0.02, 0.006, -0.03), (0.03, 0.004, -0.055)]
-    chemin = catmull(ctrl, 3)
-    r = [lerp(0.016, 0.006, i / (len(chemin) - 1)) for i in range(len(chemin))]
-    m = tube(chemin, r, cotes=8, aplatir=0.6)
-    cheville = chemin[-1]
-    dirs = [(0.6, 0, -1), (0.3, 0, -1), (0.0, 0, -1), (-0.3, 0, -1), (-0.55, 0, -0.9)]
-    m.ajouter(doigts(cheville, dirs, 0.04, 0.0028, palmure=True))
+    """Patte arrière épinglée : cuisse musclée vers l'extérieur, jambe repliée vers l'arrière,
+    long pied (tarse) et 5 orteils palmés. Nettement plus longue que la patte avant."""
+    def profil(t):
+        if t < 0.45:   # cuisse : renflement musculaire
+            return 0.0145 + 0.004 * math.sin(math.pi * t / 0.45) - 0.006 * t
+        if t < 0.8:    # jambe : mollet puis fine cheville
+            u = (t - 0.45) / 0.35
+            return 0.0095 + 0.002 * math.sin(math.pi * u) - 0.0045 * u
+        return lerp(0.005, 0.0038, (t - 0.8) / 0.2)  # tarse
+    ctrl = [(-0.078, 0.004, 0.022), (-0.03, 0.008, 0.024), (0.03, 0.009, 0.012),   # hanche -> genou
+            (0.012, 0.008, -0.03), (-0.004, 0.006, -0.06),                        # jambe -> cheville
+            (0.004, 0.004, -0.09)]                                                 # tarse
+    m, chemin = membre(ctrl, profil, cotes=9)
+    pied = chemin[-1]
+    dirs = [((0.75, 0, -1), 0.6), ((0.4, 0, -1), 0.85), ((0.1, 0, -1), 1.0), ((-0.2, 0, -1), 0.8), ((-0.5, 0, -0.9), 0.55)]
+    m.ajouter(doigts(pied, dirs, 0.05, 0.0024, palmure=True))
     return m
 
 
 def patte_avant():
-    ctrl = [(-0.07, 0.004, -0.035), (-0.035, 0.007, -0.012), (0.0, 0.007, 0.0), (0.02, 0.005, 0.022)]
-    chemin = catmull(ctrl, 3)
-    r = [lerp(0.011, 0.0055, i / (len(chemin) - 1)) for i in range(len(chemin))]
-    m = tube(chemin, r, cotes=7, aplatir=0.7)
-    poignet = chemin[-1]
-    dirs = [(0.8, 0, 0.6), (0.35, 0, 1), (-0.1, 0, 1), (-0.5, 0, 0.8)]
-    m.ajouter(doigts(poignet, dirs, 0.022, 0.0022, palmure=False))
+    """Patte avant : bras court, coude, avant-bras vers l'avant, 4 doigts non palmés."""
+    def profil(t):
+        if t < 0.5:
+            return 0.0095 + 0.0015 * math.sin(math.pi * t / 0.5) - 0.003 * t
+        return lerp(0.0075, 0.0045, (t - 0.5) / 0.5)
+    ctrl = [(-0.062, 0.004, -0.03), (-0.025, 0.007, -0.018), (0.008, 0.008, -0.008),  # épaule -> coude
+            (0.016, 0.007, 0.012), (0.02, 0.005, 0.03)]                               # avant-bras -> poignet
+    m, chemin = membre(ctrl, profil, cotes=8)
+    main = chemin[-1]
+    dirs = [((0.9, 0, 0.5), 0.6), ((0.4, 0, 1), 0.95), ((-0.05, 0, 1), 1.0), ((-0.5, 0, 0.8), 0.7)]
+    m.ajouter(doigts(main, dirs, 0.026, 0.0021, palmure=False))
     return m
 
 
@@ -493,8 +558,8 @@ def construire():
     Suffixe _G / _D = côté GAUCHE / DROIT DE L'ANIMAL (sur le dos : gauche en X+, droite en X-)."""
     px, py, pz = POSITIONS["Poumon"]
     return {
-        "Corps": (corps(), ["Peau", "Ventre"], (0, 0, 0)),
-        "Cavite": (cavite(), ["Peau", "Cavite"], (0, 0, 0)),
+        "Corps": (corps(), ["Peau", "Ventre", "Oeil"], (0, 0, 0)),
+        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil"], (0, 0, 0)),
         "Rabat_G": (rabat_x_positif(), ["Peau"], (0.0425, PIVOT_Y, 0)),
         "Rabat_D": (rabat_x_positif().miroir_x(), ["Peau"], (-0.0425, PIVOT_Y, 0)),
         "Patte_Arriere_G": (patte_arriere(), ["Peau"], (0.12, 0.005, -0.13)),
@@ -563,6 +628,7 @@ def rendus(dossier, objets, positions):
     pattes = ["Patte_Arriere_G", "Patte_Arriere_D", "Patte_Avant_G", "Patte_Avant_D"]
     organes = ["Coeur", "Poumon_G", "Poumon_D", "Foie", "Estomac", "Intestin"]
     vue("1_fermee.png", ["Corps"] + pattes, (0.0, 0.42, -0.42), (0, 0, 0.0))
+    vue("0_tete.png", ["Corps"] + pattes, (0.2, 0.12, 0.3), (0, 0, 0.07))
     # Rabats ouverts : rotation autour de leur pivot (comme FlapOpener)
     for nom, signe in (("Rabat_G", -1), ("Rabat_D", 1)):
         ob = objets[nom]

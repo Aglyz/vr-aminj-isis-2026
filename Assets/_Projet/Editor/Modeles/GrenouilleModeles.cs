@@ -123,10 +123,12 @@ namespace Projet.EditorTools
         private static Material[] Materiaux(string modele, Material actuel, Material peau, int sousMaillages)
         {
             if (sousMaillages < 2) return new[] { actuel };
+            Material oeil = Mat("Oeil_Grenouille", new Color(0.3f, 0.2f, 0.06f));
             switch (modele)
             {
-                case "Corps": return new[] { actuel, Mat("Ventre_Grenouille", new Color(0.7f, 0.78f, 0.48f)) };
-                case "Cavite": return new[] { peau != null ? peau : actuel, actuel };
+                // Sous-maillages : 0 peau, 1 ventre (ou intérieur de la cavité), 2 yeux et bouche
+                case "Corps": return new[] { actuel, Mat("Ventre_Grenouille", new Color(0.86f, 0.85f, 0.66f)), oeil };
+                case "Cavite": return new[] { peau != null ? peau : actuel, actuel, oeil };
                 default: return new[] { actuel, actuel };
             }
         }

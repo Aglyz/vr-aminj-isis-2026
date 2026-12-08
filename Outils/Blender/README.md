@@ -2,7 +2,7 @@
 
 `generer_grenouille.py` fabrique les modèles low poly de la grenouille de dissection et les exporte en FBX
 dans `Assets/_Projet/Models/Grenouille/` : corps fermé, cavité ouverte, 4 pattes, 2 rabats de peau et
-6 organes (Coeur, Poumon_G, Poumon_D, Foie, Estomac, Intestin). Environ 6 500 triangles en tout, adapté au Quest.
+6 organes (Coeur, Poumon_G, Poumon_D, Foie, Estomac, Intestin). Environ 9 500 triangles en tout, adapté au Quest.
 
 Les modèles sont 100 % générés par le script : aucune licence tierce.
 
