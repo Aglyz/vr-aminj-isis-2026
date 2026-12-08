@@ -45,3 +45,7 @@ crashlytics-build.properties
 /[Aa]ssets/[Ss]treamingAssets/aa/*
 .DS_Store
 Thumbs.db
+
+# Résultats de tests et journaux Unity en ligne de commande
+/*.xml
+/*.log
