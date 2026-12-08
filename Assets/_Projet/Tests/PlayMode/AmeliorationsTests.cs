@@ -43,5 +43,35 @@ namespace Projet.Tests
             scene.Scenario.TryCompleteStep("b");
             Assert.AreEqual(ScenarioStep.DefaultSuccess, panel.feedbackText.text, "Sans message : « Bravo ! »");
         }
+
+        // Itération 2 : bilan des erreurs par étape à la fin
+        [UnityTest]
+        public IEnumerator Iter02_BilanDesErreursParEtape()
+        {
+            scene = new TestScene("tuto", "a", "b", "c");
+            scene.Scenario.Steps[0].isTutorial = true;
+            scene.Scenario.Steps[1].title = "Fixer";
+            scene.Scenario.Steps[3].title = "Incision";
+            yield return null;
+
+            scene.Scenario.TryCompleteStep("x"); // tutoriel : non compté
+            scene.Scenario.TryCompleteStep("tuto");
+            scene.Scenario.TryCompleteStep("x");
+            scene.Scenario.TryCompleteStep("a");
+            scene.Scenario.TryCompleteStep("b");
+            scene.Scenario.TryCompleteStep("x");
+            scene.Scenario.TryCompleteStep("x");
+            scene.Scenario.TryCompleteStep("c");
+
+            Assert.AreEqual(0, scene.Evaluation.MistakesForStep("tuto"));
+            Assert.AreEqual(1, scene.Evaluation.MistakesForStep("a"));
+            Assert.AreEqual(0, scene.Evaluation.MistakesForStep("b"));
+            Assert.AreEqual(2, scene.Evaluation.MistakesForStep("c"));
+            Assert.AreEqual("À revoir : Fixer (1 erreur), Incision (2 erreurs)", scene.Evaluation.GetStepReview());
+            StringAssert.Contains("À revoir", scene.Evaluation.GetSummary());
+
+            scene.Scenario.StartScenario();
+            Assert.AreEqual("Sans faute à toutes les étapes !", scene.Evaluation.GetStepReview(), "Remis à zéro en recommençant");
+        }
     }
 }

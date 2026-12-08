@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Text;
 using Projet.Core;
 using UnityEngine;
 
@@ -38,6 +40,13 @@ namespace Projet.Pedagogie
         /// <summary>Mention affichée en fin de partie.</summary>
         public string Grade => Percent >= 90f ? "Excellent" : Percent >= passPercent ? "Réussi" : Percent >= 50f ? "À revoir" : "Insuffisant";
 
+        // Erreurs par étape (id → nombre), dans l'ordre où elles sont faites : sert au bilan de fin.
+        private readonly Dictionary<string, int> mistakesByStep = new Dictionary<string, int>();
+        private readonly List<ScenarioStep> stepsWithMistakes = new List<ScenarioStep>();
+
+        /// <summary>Nombre d'erreurs commises pendant l'étape portant cet identifiant.</summary>
+        public int MistakesForStep(string stepId) => mistakesByStep.TryGetValue(stepId, out int n) ? n : 0;
+
         private float startTime;
         private float endTime;
         private bool finished;
@@ -65,6 +74,8 @@ namespace Projet.Pedagogie
         {
             Score = 0;
             Mistakes = 0;
+            mistakesByStep.Clear();
+            stepsWithMistakes.Clear();
             finished = false;
             started = false;
         }
@@ -86,6 +97,12 @@ namespace Projet.Pedagogie
         {
             if (ScenarioManager.Instance != null && ScenarioManager.Instance.InTutorial) return; // on a le droit de se tromper en tutoriel
             Mistakes++;
+            ScenarioStep step = ScenarioManager.Instance != null ? ScenarioManager.Instance.CurrentStep : null;
+            if (step != null)
+            {
+                if (!mistakesByStep.ContainsKey(step.id)) { mistakesByStep[step.id] = 0; stepsWithMistakes.Add(step); }
+                mistakesByStep[step.id]++;
+            }
             Score = Mathf.Max(0, Score - penaltyPerMistake);
         }
 
@@ -102,7 +119,22 @@ namespace Projet.Pedagogie
             int minutes = Mathf.FloorToInt(ElapsedTime / 60f);
             int seconds = Mathf.FloorToInt(ElapsedTime % 60f);
             string stars = new string('★', Stars) + new string('☆', 3 - Stars);
-            return $"{stars}  {Grade}\nScore : {Score} / {(ScenarioManager.Instance != null ? ScenarioManager.Instance.MaxScore : 0)} ({Percent:0} %)\nErreurs : {Mistakes}\nTemps : {minutes:00}:{seconds:00}";
+            return $"{stars}  {Grade}\nScore : {Score} / {(ScenarioManager.Instance != null ? ScenarioManager.Instance.MaxScore : 0)} ({Percent:0} %)\nErreurs : {Mistakes}\nTemps : {minutes:00}:{seconds:00}\n{GetStepReview()}";
+        }
+
+        /// <summary>Bilan par étape : les étapes à revoir avec leur nombre d'erreurs, ou « Sans faute ».</summary>
+        public string GetStepReview()
+        {
+            if (stepsWithMistakes.Count == 0) return "Sans faute à toutes les étapes !";
+            var text = new StringBuilder("À revoir : ");
+            for (int i = 0; i < stepsWithMistakes.Count; i++)
+            {
+                ScenarioStep step = stepsWithMistakes[i];
+                int n = mistakesByStep[step.id];
+                if (i > 0) text.Append(", ");
+                text.Append($"{step.title} ({n} erreur{(n > 1 ? "s" : "")})");
+            }
+            return text.ToString();
         }
     }
 }
