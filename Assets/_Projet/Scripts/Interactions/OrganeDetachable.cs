@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using Projet.Pedagogie;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
@@ -10,8 +11,10 @@ namespace Projet.Interactions
     /// Organe qu'on peut détacher puis saisir, un par un.
     ///
     /// Tant qu'il est attaché : il ne bouge pas. Le saisir (grip) l'identifie seulement (OrganInfo),
-    /// comme avant. Couper son point d'attache (PointSection) avec le scalpel ou les ciseaux le libère :
-    /// il suit alors la main, et retombe sur la table quand on le lâche.
+    /// et il reprend sa place exacte au lâcher, même si la grenouille a bougé entre-temps.
+    /// Couper son point d'attache (PointSection) avec le scalpel ou les ciseaux le libère, à partir de
+    /// l'étape « etapeDecoupe » : il suit alors la main, et retombe quand on le lâche. S'il est perdu
+    /// (tombé par terre ou trop loin), il revient à sa place dans la grenouille.
     ///
     /// À mettre sur l'organe avec un XRGrabInteractable et un Rigidbody.
     /// </summary>
@@ -21,26 +24,41 @@ namespace Projet.Interactions
         /// <summary>Un organe vient d'être détaché.</summary>
         public static event Action<OrganeDetachable> Detache;
 
-        [Tooltip("Point d'attache à couper (enfant avec un PointSection). Désactivé une fois coupé.")]
+        [Tooltip("Point d'attache à couper (objet avec un PointSection). Désactivé une fois coupé.")]
         public GameObject pointSection;
+
+        [Tooltip("Étape à partir de laquelle on peut couper (évite une découpe par accident pendant l'incision).")]
+        public string etapeDecoupe = "identifier";
+
+        [Tooltip("En dessous de cette hauteur (m), l'organe lâché est considéré comme perdu.")]
+        public float hauteurMin = 0.5f;
+        [Tooltip("Au-delà de cette distance de sa place (m), l'organe lâché est considéré comme perdu.")]
+        public float distanceMax = 1.5f;
+        [Tooltip("Temps (s) avant que l'organe perdu revienne à sa place.")]
+        public float delaiRetour = 2f;
 
         public UnityEvent onDetache = new UnityEvent();
 
         public bool EstDetache { get; private set; }
+        public int Retours { get; private set; }
 
         private Rigidbody body;
         private XRGrabInteractable grab;
+        private Transform parentInitial;
+        private Vector3 positionInitiale;
+        private Quaternion rotationInitiale;
+        private float perduDepuis = -1f;
 
         private void Awake()
         {
             body = GetComponent<Rigidbody>();
             grab = GetComponent<XRGrabInteractable>();
-            body.isKinematic = true;
-            body.useGravity = false;
+            parentInitial = transform.parent;
+            positionInitiale = transform.localPosition;
+            rotationInitiale = transform.localRotation;
+            Fixer();
             if (grab != null)
             {
-                grab.trackPosition = false;   // attaché : la saisie ne déplace pas l'organe
-                grab.trackRotation = false;
                 grab.throwOnDetach = false;
                 grab.movementType = XRBaseInteractable.MovementType.Kinematic;
             }
@@ -48,7 +66,17 @@ namespace Projet.Interactions
 
         private void Start()
         {
-            if (grab != null) grab.selectExited.AddListener(_ => { if (EstDetache) StartCoroutine(ReposerApresLacher()); });
+            if (grab != null) grab.selectExited.AddListener(_ => StartCoroutine(ApresLacher()));
+        }
+
+        /// <summary>Vrai si le scénario permet de couper maintenant (ou s'il n'y a pas de scénario).</summary>
+        public bool PeutEtreCoupe
+        {
+            get
+            {
+                ScenarioManager manager = ScenarioManager.Instance;
+                return manager == null || string.IsNullOrEmpty(etapeDecoupe) || !manager.IsAhead(etapeDecoupe);
+            }
         }
 
         /// <summary>Coupe le point d'attache : l'organe devient libre et suit la main quand on le saisit.</summary>
@@ -67,14 +95,66 @@ namespace Projet.Interactions
             Core.GameEvents.RaiseInfo("Organe détaché", "Saisis-le pour le sortir et l'observer.");
         }
 
-        // XRI remet le Rigidbody dans son état d'avant la saisie (cinématique) au lâcher :
-        // on attend un pas de physique avant de rendre la gravité, pour que l'organe retombe sur la table.
-        private IEnumerator ReposerApresLacher()
+        /// <summary>Remet l'organe à sa place dans la grenouille, immobile (reste détaché).</summary>
+        public void RemettreEnPlace()
+        {
+            perduDepuis = -1f;
+            Fixer();
+            if (EstDetache && grab != null) { grab.trackPosition = true; grab.trackRotation = true; }
+            transform.SetParent(parentInitial, false);
+            transform.localPosition = positionInitiale;
+            transform.localRotation = rotationInitiale;
+        }
+
+        private void Fixer()
+        {
+            body.collisionDetectionMode = CollisionDetectionMode.Discrete; // le continu n'existe pas en cinématique
+            body.isKinematic = true;
+            body.useGravity = false;
+            if (grab != null && !EstDetache)
+            {
+                grab.trackPosition = false; // attaché : la saisie identifie sans déplacer
+                grab.trackRotation = false;
+            }
+        }
+
+        // XRI remet le Rigidbody dans son état d'avant la saisie au lâcher : on attend un pas de physique.
+        private IEnumerator ApresLacher()
         {
             yield return new WaitForFixedUpdate();
             if (grab != null && grab.isSelected) yield break;
-            body.isKinematic = false;
+            if (!EstDetache)
+            {
+                // Attaché : XRI a pu le sortir de la grenouille pendant la saisie ; il reprend sa place exacte.
+                RemettreEnPlace();
+                yield break;
+            }
+            // Détaché : il ne suit plus la grenouille, et retombe (sur la cavité, la planche ou la table).
+            transform.SetParent(null, true);
+            if (body.isKinematic) body.isKinematic = false;
             body.useGravity = true;
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+        }
+
+        private void Update()
+        {
+            if (!EstDetache || body.isKinematic || (grab != null && grab.isSelected) || !EstPerdu())
+            {
+                perduDepuis = -1f;
+                return;
+            }
+            if (perduDepuis < 0f) perduDepuis = Time.time;
+            else if (Time.time - perduDepuis >= delaiRetour)
+            {
+                Retours++;
+                RemettreEnPlace();
+            }
+        }
+
+        private bool EstPerdu()
+        {
+            Vector3 maison = parentInitial != null ? parentInitial.TransformPoint(positionInitiale) : positionInitiale;
+            return transform.position.y < hauteurMin || Vector3.Distance(transform.position, maison) > distanceMax;
         }
 
         /// <summary>Retire les abonnés (tests automatiques).</summary>
