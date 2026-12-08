@@ -105,16 +105,18 @@ namespace Projet.EditorTools
 
             Organ(open.transform, "Coeur", "Cœur", "Pompe le sang dans tout le corps. Chez la grenouille, il a 3 cavités.", "Système circulatoire",
                 new Vector3(0, 0.03f, 0.08f), Vector3.one * 0.035f, new Color(0.8f, 0.1f, 0.15f));
-            Organ(open.transform, "Poumon_G", "Poumons", "Échanges de gaz : le sang y prend le dioxygène de l'air.", "Système respiratoire",
+            Organ(open.transform, "Poumon_G", "Poumons", "Échanges de gaz : le sang y prend le dioxygène de l'air. La grenouille respire aussi par sa peau, qui doit rester humide.", "Système respiratoire",
                 new Vector3(-0.045f, 0.028f, 0.075f), new Vector3(0.04f, 0.022f, 0.055f), new Color(0.95f, 0.6f, 0.65f));
-            Organ(open.transform, "Poumon_D", "Poumons", "Échanges de gaz : le sang y prend le dioxygène de l'air.", "Système respiratoire",
+            Organ(open.transform, "Poumon_D", "Poumons", "Échanges de gaz : le sang y prend le dioxygène de l'air. La grenouille respire aussi par sa peau, qui doit rester humide.", "Système respiratoire",
                 new Vector3(0.045f, 0.028f, 0.075f), new Vector3(0.04f, 0.022f, 0.055f), new Color(0.95f, 0.6f, 0.65f));
-            Organ(open.transform, "Foie", "Foie", "Fabrique la bile, stocke des réserves et filtre le sang.", "Système digestif",
+            Organ(open.transform, "Foie", "Foie", "Le plus gros organe, en plusieurs lobes. Produit la bile (stockée dans la vésicule biliaire), stocke des réserves et élimine des déchets.", "Système digestif",
                 new Vector3(0, 0.034f, 0.025f), new Vector3(0.11f, 0.02f, 0.06f), new Color(0.45f, 0.2f, 0.12f));
+            // Grenouille sur le dos, tête vers le fond : son côté gauche est à droite du joueur (+x),
+            // donc l'estomac est à droite et l'intestin passe à gauche.
             Organ(open.transform, "Estomac", "Estomac", "Commence la digestion des proies avalées.", "Système digestif",
-                new Vector3(-0.035f, 0.03f, -0.03f), new Vector3(0.04f, 0.024f, 0.07f), new Color(0.9f, 0.8f, 0.6f));
-            Organ(open.transform, "Intestin", "Intestin", "Termine la digestion et absorbe les nutriments.", "Système digestif",
-                new Vector3(0.025f, 0.028f, -0.075f), new Vector3(0.08f, 0.02f, 0.07f), new Color(0.95f, 0.85f, 0.45f));
+                new Vector3(0.035f, 0.03f, -0.03f), new Vector3(0.04f, 0.024f, 0.07f), new Color(0.9f, 0.8f, 0.6f));
+            Organ(open.transform, "Intestin", "Intestin", "Termine la digestion et absorbe les nutriments. Il aboutit au cloaque, sortie commune des voies digestive, urinaire et reproductrice.", "Système digestif",
+                new Vector3(-0.025f, 0.028f, -0.075f), new Vector3(0.08f, 0.02f, 0.07f), new Color(0.95f, 0.85f, 0.45f));
 
             var flapCounterGo = new GameObject("Compteur_Rabats");
             flapCounterGo.transform.SetParent(open.transform, false);
@@ -437,7 +439,7 @@ namespace Projet.EditorTools
             spot.type = LightType.Spot;
             spot.spotAngle = 55f;
             spot.range = 3f;
-            spot.intensity = 3f;
+            spot.intensity = 1.6f; // 3 rendait la grenouille presque blanche
             spot.color = new Color(1f, 0.98f, 0.93f);
 
             foreach (Transform child in tableRoot.GetComponentsInChildren<Transform>()) child.gameObject.isStatic = true;

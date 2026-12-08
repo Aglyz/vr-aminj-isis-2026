@@ -42,12 +42,19 @@ namespace Projet.Interactions
             return false;
         }
 
-        /// <summary>Fait vibrer toutes les manettes. Renvoie le nombre de manettes qui ont vibré.</summary>
+        /// <summary>
+        /// Fait vibrer toutes les manettes. Renvoie le nombre de manettes sollicitées (actives).
+        /// SendHapticImpulse renvoie false sans casque branché : on compte donc les demandes, pas les réussites.
+        /// </summary>
         public static int PulseControllers(float amplitude, float duration)
         {
             int count = 0;
             foreach (HapticImpulsePlayer player in UnityEngine.Object.FindObjectsByType<HapticImpulsePlayer>(FindObjectsSortMode.None))
-                if (player.SendHapticImpulse(amplitude, duration)) count++;
+            {
+                if (!player.isActiveAndEnabled) continue;
+                player.SendHapticImpulse(amplitude, duration);
+                count++;
+            }
             return count;
         }
 
