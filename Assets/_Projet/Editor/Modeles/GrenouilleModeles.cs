@@ -1,6 +1,9 @@
+using Projet.Interactions;
+using Projet.Pedagogie;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 namespace Projet.EditorTools
 {
@@ -57,6 +60,19 @@ namespace Projet.EditorTools
             ("Intestin", new Vector3(-0.006f, 0.024f, -0.072f)),
         };
 
+        /// <summary>
+        /// Point d'attache de chaque organe (repère de l'organe, côté gauche de l'animal pour le poumon) :
+        /// c'est là qu'il faut couper au scalpel ou aux ciseaux pour détacher l'organe.
+        /// </summary>
+        public static readonly (string organe, Vector3 point)[] PointsSection =
+        {
+            ("Coeur", new Vector3(0f, 0.009f, 0.018f)),        // bulbe artériel
+            ("Poumon_", new Vector3(-0.007f, 0.002f, 0.029f)), // bronche
+            ("Foie", new Vector3(0f, 0.006f, 0.0f)),           // pont entre les lobes
+            ("Estomac", new Vector3(-0.022f, 0.005f, 0.05f)),  // œsophage
+            ("Intestin", new Vector3(0f, 0.003f, -0.05f)),     // gros intestin, vers le cloaque
+        };
+
         /// <summary>Nom du FBX pour une pièce : ajoute G ou D selon le côté de l'animal où elle se trouve.</summary>
         public static string ModelePour(Transform piece, string modele)
         {
@@ -101,12 +117,63 @@ namespace Projet.EditorTools
 
                 piece.localScale = Vector3.one;
                 PlacerOrgane(piece, modele);
+                RendreDetachable(piece, modele);
                 filtre.sharedMesh = mesh;
                 rendu.sharedMaterials = Materiaux(modele, rendu.sharedMaterial, peau, mesh.subMeshCount);
                 RemplacerCollider(piece.gameObject, mesh);
                 appliquees++;
             }
+            AjouterLameAuxCiseaux();
             return appliquees;
+        }
+
+        /// <summary>
+        /// Organe : l'interactable simple devient un XRGrabInteractable (OrganInfo l'identifie toujours à la saisie),
+        /// avec OrganeDetachable et un point d'attache à couper. Sans effet sur les autres pièces.
+        /// </summary>
+        private static void RendreDetachable(Transform piece, string modele)
+        {
+            if (piece.GetComponent<OrganInfo>() == null) return;
+            Vector3? point = null;
+            foreach (var (organe, p) in PointsSection)
+                if (organe == modele) point = p;
+            if (point == null) return;
+
+            GameObject go = piece.gameObject;
+            var simple = go.GetComponent<XRSimpleInteractable>();
+            if (simple != null) Object.DestroyImmediate(simple);
+            var body = go.GetComponent<Rigidbody>();
+            if (body == null) body = go.AddComponent<Rigidbody>();
+            body.mass = 0.05f;
+            body.isKinematic = true;
+            body.useGravity = false;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            if (go.GetComponent<XRGrabInteractable>() == null) go.AddComponent<XRGrabInteractable>();
+            var detachable = go.GetComponent<OrganeDetachable>();
+            if (detachable == null) detachable = go.AddComponent<OrganeDetachable>();
+
+            Transform ancien = piece.Find("Point_Section");
+            if (ancien != null) Object.DestroyImmediate(ancien.gameObject);
+            GameObject marque = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            marque.name = "Point_Section";
+            marque.transform.SetParent(piece, false);
+            Vector3 local = point.Value;
+            if (modele.EndsWith("_") && piece.localPosition.x < 0f) local.x = -local.x; // poumon droit : en miroir
+            marque.transform.localPosition = local;
+            marque.transform.localScale = Vector3.one * 0.009f;
+            marque.GetComponent<Renderer>().sharedMaterial = Mat("Point_Section", new Color(0.9f, 0.15f, 0.15f));
+            var sphere = (SphereCollider)marque.GetComponent<Collider>();
+            sphere.isTrigger = true;
+            sphere.radius = 1.2f; // un peu plus large que la marque : plus facile à couper en VR
+            marque.AddComponent<PointSection>().organe = detachable;
+            detachable.pointSection = marque;
+        }
+
+        /// <summary>Les ciseaux de la scène coupent aussi les points d'attache.</summary>
+        private static void AjouterLameAuxCiseaux()
+        {
+            GameObject ciseaux = GameObject.Find("Ciseaux");
+            if (ciseaux != null && ciseaux.GetComponent<LameCoupante>() == null) ciseaux.AddComponent<LameCoupante>();
         }
 
         private static void PlacerOrgane(Transform piece, string modele)

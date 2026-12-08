@@ -33,6 +33,13 @@ namespace Projet.Tests
                 Assert.IsNotNull(collider, $"{organe.name} reste sélectionnable");
                 Assert.IsTrue(collider.convex);
                 Assert.AreEqual(Vector3.one, organe.transform.localScale);
+                Assert.IsNull(organe.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRSimpleInteractable>(), $"{organe.name} : plus d'interactable simple");
+                Assert.IsNotNull(organe.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>(), $"{organe.name} saisissable");
+                var detachable = organe.GetComponent<Projet.Interactions.OrganeDetachable>();
+                Assert.IsNotNull(detachable, $"{organe.name} détachable");
+                Assert.IsNotNull(detachable.pointSection, $"{organe.name} : point d'attache");
+                Assert.IsTrue(detachable.pointSection.GetComponent<Collider>().isTrigger);
+                Assert.IsNotNull(detachable.pointSection.GetComponent<Projet.Interactions.PointSection>());
                 Bounds b = collider.sharedMesh.bounds;
                 Assert.Less(b.size.magnitude, 0.2f, $"{organe.name} : taille plausible (unités en mètres)");
                 Assert.Greater(b.size.magnitude, 0.02f, $"{organe.name} : taille plausible (unités en mètres)");
@@ -48,6 +55,10 @@ namespace Projet.Tests
                 string attendu = poumon.localPosition.x >= 0f ? "Poumon_G" : "Poumon_D";
                 Assert.AreEqual(attendu, poumon.GetComponent<MeshFilter>().sharedMesh.name, $"Modèle du bon côté pour {nom}");
             }
+
+            Assert.IsNotNull(GameObject.Find("Ciseaux").GetComponent<Projet.Interactions.LameCoupante>(), "Les ciseaux coupent");
+            Assert.AreEqual(1, GrenouilleModeles.Appliquer(grenouille) / GrenouilleModeles.Pieces.Length, "Réappliquer ne casse rien");
+            Assert.AreEqual(1, ouvert.Find("Coeur").GetComponentsInChildren<Projet.Interactions.PointSection>(true).Length, "Un seul point d'attache après 2 applications");
 
             Mesh corps = grenouille.transform.Find("Modele_Ferme/Corps").GetComponent<MeshFilter>().sharedMesh;
             Assert.AreEqual(0.17f, corps.bounds.size.x, 0.02f, "Largeur du corps");
