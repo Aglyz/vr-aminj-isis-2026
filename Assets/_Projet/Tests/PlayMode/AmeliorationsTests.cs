@@ -95,5 +95,41 @@ namespace Projet.Tests
             // Jaune et bleu diffèrent nettement en luminosité (lisible même sans voir les couleurs)
             Assert.Greater(IncisionCheckpoint.TodoColor.grayscale - IncisionCheckpoint.DoneColor.grayscale, 0.3f);
         }
+
+        // Itération 4 : record gardé entre les parties
+        [UnityTest]
+        public IEnumerator Iter04_Record_BattuPuisAffiche()
+        {
+            scene = new TestScene("a", "b");
+            scene.Evaluation.recordKey = "Test_Record";
+            scene.Evaluation.ClearRecord();
+            try
+            {
+                yield return null;
+                scene.Scenario.TryCompleteStep("a");
+                scene.Scenario.TryCompleteStep("x"); // -2
+                scene.Scenario.TryCompleteStep("b");
+                Assert.IsTrue(scene.Evaluation.NewRecord, "Première partie = record");
+                Assert.AreEqual(18, scene.Evaluation.BestScore);
+                StringAssert.Contains("Nouveau record", scene.Evaluation.GetSummary());
+
+                scene.Scenario.StartScenario();
+                Assert.IsFalse(scene.Evaluation.NewRecord);
+                scene.Scenario.TryCompleteStep("a");
+                scene.Scenario.TryCompleteStep("x");
+                scene.Scenario.TryCompleteStep("x"); // -4 : moins bien
+                scene.Scenario.TryCompleteStep("b");
+                Assert.IsFalse(scene.Evaluation.NewRecord);
+                Assert.AreEqual(18, scene.Evaluation.BestScore, "Le record reste");
+                StringAssert.Contains("Record à battre : 18 pts", scene.Evaluation.GetSummary());
+
+                scene.Scenario.StartScenario();
+                scene.Scenario.TryCompleteStep("a");
+                scene.Scenario.TryCompleteStep("b"); // 20 : meilleur
+                Assert.IsTrue(scene.Evaluation.NewRecord);
+                Assert.AreEqual(20, scene.Evaluation.BestScore);
+            }
+            finally { scene.Evaluation.ClearRecord(); }
+        }
     }
 }

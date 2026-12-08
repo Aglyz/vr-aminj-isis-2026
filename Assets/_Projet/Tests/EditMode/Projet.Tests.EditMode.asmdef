@@ -5,6 +5,7 @@
         "Projet.Runtime",
         "Projet.Editor",
         "Unity.XR.Interaction.Toolkit",
+        "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

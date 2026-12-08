@@ -47,6 +47,37 @@ namespace Projet.Pedagogie
         /// <summary>Nombre d'erreurs commises pendant l'étape portant cet identifiant.</summary>
         public int MistakesForStep(string stepId) => mistakesByStep.TryGetValue(stepId, out int n) ? n : 0;
 
+        // --- Record (meilleure partie), gardé entre les sessions --------------------------------
+
+        [Tooltip("Clé PlayerPrefs du record (les tests utilisent une autre clé).")]
+        public string recordKey = "Dissection_Record";
+
+        /// <summary>Meilleur score enregistré (-1 si aucune partie terminée).</summary>
+        public int BestScore => PlayerPrefs.GetInt(recordKey + "_Score", -1);
+
+        /// <summary>Meilleur temps (en secondes) pour le meilleur score.</summary>
+        public float BestTime => PlayerPrefs.GetFloat(recordKey + "_Temps", 0f);
+
+        /// <summary>Vrai si la partie qui vient de finir bat le record (meilleur score, ou même score plus vite).</summary>
+        public bool NewRecord { get; private set; }
+
+        /// <summary>Efface le record (bouton prof, tests).</summary>
+        public void ClearRecord()
+        {
+            PlayerPrefs.DeleteKey(recordKey + "_Score");
+            PlayerPrefs.DeleteKey(recordKey + "_Temps");
+        }
+
+        private void SaveRecordIfBetter()
+        {
+            int best = BestScore;
+            NewRecord = best < 0 || Score > best || (Score == best && ElapsedTime < BestTime);
+            if (!NewRecord) return;
+            PlayerPrefs.SetInt(recordKey + "_Score", Score);
+            PlayerPrefs.SetFloat(recordKey + "_Temps", ElapsedTime);
+            PlayerPrefs.Save();
+        }
+
         private float startTime;
         private float endTime;
         private bool finished;
@@ -74,6 +105,7 @@ namespace Projet.Pedagogie
         {
             Score = 0;
             Mistakes = 0;
+            NewRecord = false;
             mistakesByStep.Clear();
             stepsWithMistakes.Clear();
             finished = false;
@@ -110,6 +142,7 @@ namespace Projet.Pedagogie
         {
             finished = true;
             endTime = Time.time;
+            SaveRecordIfBetter();
             Debug.Log($"[Evaluation] Score : {Score} ({Percent:0} %, {Grade}) | Erreurs : {Mistakes} | Temps : {ElapsedTime:0}s");
         }
 
@@ -119,7 +152,16 @@ namespace Projet.Pedagogie
             int minutes = Mathf.FloorToInt(ElapsedTime / 60f);
             int seconds = Mathf.FloorToInt(ElapsedTime % 60f);
             string stars = new string('★', Stars) + new string('☆', 3 - Stars);
-            return $"{stars}  {Grade}\nScore : {Score} / {(ScenarioManager.Instance != null ? ScenarioManager.Instance.MaxScore : 0)} ({Percent:0} %)\nErreurs : {Mistakes}\nTemps : {minutes:00}:{seconds:00}\n{GetStepReview()}";
+            return $"{stars}  {Grade}\nScore : {Score} / {(ScenarioManager.Instance != null ? ScenarioManager.Instance.MaxScore : 0)} ({Percent:0} %)\nErreurs : {Mistakes}\nTemps : {minutes:00}:{seconds:00}\n{GetRecordLine()}\n{GetStepReview()}";
+        }
+
+        /// <summary>Ligne du record pour l'écran de fin.</summary>
+        public string GetRecordLine()
+        {
+            if (NewRecord) return "Nouveau record !";
+            int best = BestScore;
+            if (best < 0) return string.Empty;
+            return $"Record à battre : {best} pts en {Mathf.FloorToInt(BestTime / 60f):00}:{Mathf.FloorToInt(BestTime % 60f):00}";
         }
 
         /// <summary>Bilan par étape : les étapes à revoir avec leur nombre d'erreurs, ou « Sans faute ».</summary>

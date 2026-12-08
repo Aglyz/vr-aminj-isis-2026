@@ -37,5 +37,18 @@ namespace Projet.Tests
             StringAssert.Contains("jaunes", incision.instruction);
             StringAssert.DoesNotContain("rouge", incision.instruction + incision.hint);
         }
+
+        // Itération 4 : le bilan de fin, plus long, ne déborde pas du panneau
+        [Test]
+        public void Iter04_TextesDuPanneau_RetrecissentAuLieuDeDeborder()
+        {
+            BuildScene();
+            var panel = Object.FindAnyObjectByType<Projet.UI.InstructionPanel>();
+            foreach (var text in new[] { panel.titleText, panel.instructionText, panel.feedbackText, panel.progressText })
+            {
+                Assert.IsTrue(text.enableAutoSizing, text.name);
+                Assert.Less(text.fontSizeMin, text.fontSizeMax, text.name);
+            }
+        }
     }
 }

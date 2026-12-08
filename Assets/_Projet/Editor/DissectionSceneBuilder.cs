@@ -394,6 +394,10 @@ namespace Projet.EditorTools
             Stretch(go.GetComponent<RectTransform>(), yMin, yMax);
             var text = go.GetComponent<TextMeshProUGUI>();
             text.fontSize = size;
+            // Le bilan de fin (score, record, étapes à revoir) est plus long qu'une consigne : le texte rétrécit au lieu de déborder.
+            text.enableAutoSizing = true;
+            text.fontSizeMax = size;
+            text.fontSizeMin = Mathf.Round(size * 0.55f);
             text.alignment = alignment;
             text.color = Color.white;
             text.text = string.Empty;
