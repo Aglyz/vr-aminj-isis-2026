@@ -3,6 +3,7 @@
     "rootNamespace": "Projet",
     "references": [
         "Unity.TextMeshPro",
+        "Unity.InputSystem",
         "Unity.XR.Interaction.Toolkit"
     ],
     "includePlatforms": [],

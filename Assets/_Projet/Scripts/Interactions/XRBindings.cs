@@ -58,6 +58,43 @@ namespace Projet.Interactions
             return count;
         }
 
+        /// <summary>Appelle onActivate quand on appuie sur la gâchette en visant / tenant l'objet.</summary>
+        public static bool BindActivate(GameObject go, Action onActivate)
+        {
+            var interactable = go.GetComponent<XRBaseInteractable>();
+            if (interactable == null) return false;
+            interactable.activated.AddListener(_ => onActivate?.Invoke());
+            return true;
+        }
+
+        /// <summary>Vrai si l'interactable est sélectionné par n'importe quoi (main, rayon ou socket).</summary>
+        public static bool IsHeldOrPlaced(GameObject go)
+        {
+            var interactable = go.GetComponent<XRBaseInteractable>();
+            return interactable != null && interactable.isSelected;
+        }
+
+        /// <summary>Vrai si cet objet est un socket (emplacement) et pas une main ou un rayon.</summary>
+        public static bool IsSocket(GameObject go) => go != null && go.GetComponent<XRSocketInteractor>() != null;
+
+        /// <summary>
+        /// Vrai si l'objet est sélectionné en ce moment : interactable tenu par une main ou un rayon (pas un socket),
+        /// ou socket qui contient un objet.
+        /// </summary>
+        public static bool IsSelectedNow(GameObject go)
+        {
+            var interactable = go.GetComponent<XRBaseInteractable>();
+            if (interactable != null)
+            {
+                if (!interactable.isSelected) return false;
+                foreach (var interactor in interactable.interactorsSelecting)
+                    if (!(interactor is XRSocketInteractor)) return true;
+                return false;
+            }
+            var socket = go.GetComponent<XRSocketInteractor>();
+            return socket != null && socket.hasSelection;
+        }
+
         /// <summary>Appelle onEnter / onExit quand un rayon ou une main survole l'objet.</summary>
         public static bool BindHover(GameObject go, Action onEnter, Action onExit)
         {

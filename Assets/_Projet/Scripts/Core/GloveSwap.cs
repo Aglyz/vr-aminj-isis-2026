@@ -3,7 +3,8 @@ using UnityEngine;
 namespace Projet.Core
 {
     /// <summary>
-    /// Met les gants : change le matériau des mains virtuelles et cache les gants posés sur la table.
+    /// Met les gants : change le matériau des mains virtuelles (PlayerHands ou modèles nommés « Hand »)
+    /// et cache les gants posés sur la table.
     /// À appeler depuis l'événement onComplete de l'étape « gants ».
     /// </summary>
     public class GloveSwap : MonoBehaviour
@@ -22,7 +23,12 @@ namespace Projet.Core
                 handRenderers = FindHandRenderers();
 
             if (gloveMaterial != null)
+            {
                 foreach (Renderer r in handRenderers) r.sharedMaterial = gloveMaterial;
+                // Mains virtuelles (PlayerHands) : retient aussi le matériau pour les mains créées plus tard.
+                foreach (PlayerHands hands in FindObjectsByType<PlayerHands>(FindObjectsSortMode.None))
+                    hands.SetMaterial(gloveMaterial);
+            }
 
             if (glovesOnTable != null) glovesOnTable.SetActive(false);
             Applied = true;

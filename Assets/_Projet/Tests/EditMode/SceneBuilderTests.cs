@@ -54,12 +54,34 @@ namespace Projet.Tests
             Assert.IsFalse(frogGrab.throwOnDetach);
             Assert.IsTrue(frogGrab.useDynamicAttach, "Tenue à l'endroit saisi, sans glisser vers le centre");
 
+            // Test « joueur novice » : seul le cube va dans le cercle, seules les épingles dans les pattes,
+            // objets perdus récupérables, sol où se téléporter
+            var cubeGrab = GameObject.Find("Coin_Tutoriel/Cube_Entrainement").GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+            var circle = GameObject.Find("Coin_Tutoriel/Emplacement_Cube").GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactors.XRSocketInteractor>();
+            var glovesGrab = GameObject.Find("Gants").GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+            var scalpelGrab = GameObject.Find("Scalpel").GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+            Assert.AreNotEqual(0, circle.interactionLayers.value & cubeGrab.interactionLayers.value, "Le cercle accepte le cube");
+            Assert.AreEqual(0, circle.interactionLayers.value & glovesGrab.interactionLayers.value, "Le cercle refuse les gants");
+            Assert.AreEqual(0, circle.interactionLayers.value & scalpelGrab.interactionLayers.value, "Le cercle refuse le scalpel");
+            var pinGrab = Object.FindObjectsByType<Pin>(FindObjectsInactive.Include, FindObjectsSortMode.None)[0].GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+            foreach (var pinSocket in Object.FindObjectsByType<PinSocket>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                int mask = pinSocket.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactors.XRSocketInteractor>().interactionLayers.value;
+                Assert.AreNotEqual(0, mask & pinGrab.interactionLayers.value, "Les pattes acceptent les épingles");
+                Assert.AreEqual(0, mask & scalpelGrab.interactionLayers.value, "Les pattes refusent le scalpel");
+                Assert.AreEqual(0, mask & cubeGrab.interactionLayers.value, "Les pattes refusent le cube");
+            }
+            foreach (string lost in new[] { "Coin_Tutoriel/Cube_Entrainement", "Gants", "Scalpel" })
+                Assert.IsNotNull(GameObject.Find(lost).GetComponent<Reapparition>(), $"{lost} réapparaît s'il est perdu");
+            Assert.IsNotNull(GameObject.Find("Sol").GetComponent<UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationArea>(), "Sol : zone de téléportation");
+
             // Tutoriel, fin de partie, sons
             Assert.IsNotNull(GameObject.Find("Coin_Tutoriel/Bouton_Vert"), "Bouton du tutoriel");
             Assert.IsNotNull(GameObject.Find("Coin_Tutoriel/Cube_Entrainement"), "Cube du tutoriel");
             Assert.IsNotNull(Object.FindAnyObjectByType<ShowWhenFinished>().target, "Bouton Recommencer relié");
             Assert.IsNotNull(Object.FindAnyObjectByType<Projet.Core.MusicPlayer>(), "Musique");
             Assert.IsNotNull(Object.FindAnyObjectByType<Projet.Core.Haptics>(), "Vibrations");
+            Assert.IsNotNull(Object.FindAnyObjectByType<PlayerHands>()?.skinMaterial, "Mains virtuelles avec matériau de peau");
             Assert.GreaterOrEqual(Object.FindObjectsByType<StepHighlight>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, 10, "Objets mis en évidence");
 
             // Salle médicale : 4 murs, table au centre, lampe, instruments

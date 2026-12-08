@@ -92,6 +92,9 @@ namespace Projet.EditorTools
             Prim(PrimitiveType.Cube, "Plinthe_Entree", floor, new Vector3(0, 0.05f, WallEntryZ + 0.015f), new Vector3(5.9f, 0.1f, 0.03f), skirting);
             Prim(PrimitiveType.Cube, "Plinthe_Gauche", floor, new Vector3(WallLeftX + 0.015f, 0.05f, RoomCenterZ), new Vector3(0.03f, 0.1f, 5.9f), skirting);
             Prim(PrimitiveType.Cube, "Plinthe_Droite", floor, new Vector3(WallRightX - 0.015f, 0.05f, RoomCenterZ), new Vector3(0.03f, 0.1f, 5.9f), skirting);
+            // Le groupe « Sol » devient la zone de téléportation : pas de collider sur les plinthes (on ne s'y téléporte pas).
+            foreach (string side in new[] { "Fond", "Entree", "Gauche", "Droite" })
+                NoCollider(floor.Find($"Plinthe_{side}").gameObject);
 
             // Tapis antifatigue là où se tient le joueur : confort du poste debout, et repère visuel au sol.
             Prim(PrimitiveType.Cube, "Tapis_Antifatigue", floor, new Vector3(0, 0.006f, -0.05f), new Vector3(0.9f, 0.012f, 0.55f), Mat("Tapis_Noir", new Color(0.18f, 0.2f, 0.23f)));

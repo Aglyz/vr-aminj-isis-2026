@@ -26,7 +26,14 @@ namespace Projet.EditorTools
         private const string MaterialFolder = "Assets/_Projet/Materials/Proto";
 
         // Facteur d'agrandissement de la grenouille (maquette pédagogique, voir le plan).
-        private const float FrogScale = 1f; // les dimensions ci-dessous sont déjà à l'échelle x3
+        private const float FrogScale = 1f;
+
+        // Calques d'interaction XRI (bits) : un emplacement n'accepte que les objets de son calque.
+        // Les objets gardent aussi « Default » (bit 0) pour rester saisissables à la main.
+        public const int LayerDefault = 1 << 0;
+        public const int LayerTutorial = 1 << 1;   // cube d'entraînement <-> cercle vert
+        public const int LayerPin = 1 << 2;        // épingles <-> emplacements des pattes
+        public const int LayerTeleport = 1 << 31;  // calque « Teleport » réservé par XRI 3 // les dimensions ci-dessous sont déjà à l'échelle x3
 
         [MenuItem("Dissection/Créer la scène prototype")]
         public static void CreateFromMenu()
@@ -50,6 +57,7 @@ namespace Projet.EditorTools
 
             CreateXROrigin();
             CreateMedicalRoom();
+            AddTeleportFloor();
 
             // --- Managers ---------------------------------------------------------------
             var managers = new GameObject("Managers");
@@ -61,6 +69,8 @@ namespace Projet.EditorTools
             var music = new GameObject("Musique", typeof(AudioSource));
             music.AddComponent<MusicPlayer>();
             var gloveSwap = managers.AddComponent<GloveSwap>();
+            // Mains virtuelles à la place des manettes (les gants changent leur matériau à l'étape Hygiène).
+            managers.AddComponent<PlayerHands>().skinMaterial = Mat("Peau_Main", new Color(0.88f, 0.72f, 0.6f));
             gloveSwap.gloveMaterial = Mat("Gant_Latex", new Color(0.35f, 0.6f, 1f));
 
             // --- Table de dissection au centre de la salle -------------------------------------
@@ -146,7 +156,7 @@ namespace Projet.EditorTools
                 var sphere = socketGo.AddComponent<SphereCollider>();
                 sphere.isTrigger = true;
                 sphere.radius = 0.04f;
-                socketGo.AddComponent<XRSocketInteractor>();
+                socketGo.AddComponent<XRSocketInteractor>().interactionLayers = LayerPin;
                 socketGo.AddComponent<PinSocket>().counter = pinCounter;
             }
 
@@ -156,7 +166,7 @@ namespace Projet.EditorTools
             for (int i = 0; i < 4; i++)
             {
                 GameObject pin = Prim(PrimitiveType.Cylinder, $"Epingle_{i + 1}", null, new Vector3(0.34f + i * 0.035f, 0.86f, 0.70f), new Vector3(0.012f, 0.035f, 0.012f), metal);
-                Grabbable(pin);
+                Grabbable(pin, LayerDefault | LayerPin);
                 pin.AddComponent<Pin>();
                 Highlight(pin, "epingler");
             }
@@ -212,7 +222,7 @@ namespace Projet.EditorTools
             tutoButton.isTutorial = true;
             scenario.Steps.Add(tutoButton);
             ScenarioStep tutoGrab = Step("tuto-saisir", "Tutoriel : attraper",
-                "Même bouton de saisie, mais de près : attrape le cube bleu avec la main, puis pose-le dans le cercle vert.",
+                "Même bouton de saisie, mais de près : attrape le cube orange avec la main, puis pose-le dans le cercle vert.",
                 "Approche ta main du cube, serre le bouton de saisie, déplace le cube au-dessus du cercle vert et relâche.");
             tutoGrab.isTutorial = true;
             scenario.Steps.Add(tutoGrab);
@@ -296,13 +306,25 @@ namespace Projet.EditorTools
             frog.AddComponent<FrogHolder>();
         }
 
-        private static void Grabbable(GameObject go)
+        /// <summary>Objet saisissable indispensable : ne traverse pas le sol (ContinuousDynamic) et revient à sa place s'il est perdu.</summary>
+        private static void Grabbable(GameObject go, int layers = LayerDefault)
         {
             var body = go.GetComponent<Rigidbody>();
             if (body == null) body = go.AddComponent<Rigidbody>();
             body.mass = 0.1f;
             body.interpolation = RigidbodyInterpolation.Interpolate;
-            go.AddComponent<XRGrabInteractable>();
+            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            go.AddComponent<XRGrabInteractable>().interactionLayers = layers;
+            go.AddComponent<Reapparition>();
+        }
+
+        /// <summary>Le stick passe en téléportation (confort) : le sol de la salle doit être une zone de téléportation.</summary>
+        private static void AddTeleportFloor()
+        {
+            GameObject floor = GameObject.Find("Sol");
+            if (floor == null) { Debug.LogWarning("[Dissection] Sol introuvable : pas de zone de téléportation."); return; }
+            var area = floor.AddComponent<UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationArea>();
+            area.interactionLayers = LayerTeleport;
         }
 
         private static void Organ(Transform parent, string objectName, string organName, string function, string system, Vector3 position, Vector3 scale, Color color)
@@ -469,8 +491,8 @@ namespace Projet.EditorTools
             Highlight(button, "tuto-bouton");
 
             // Cube à attraper et cercle où le poser (socket)
-            GameObject cube = Prim(PrimitiveType.Cube, "Cube_Entrainement", corner.transform, new Vector3(0.12f, 0.91f, 0.12f), Vector3.one * 0.06f, Mat("Cube_Bleu", new Color(0.2f, 0.45f, 0.9f)));
-            Grabbable(cube);
+            GameObject cube = Prim(PrimitiveType.Cube, "Cube_Entrainement", corner.transform, new Vector3(0.12f, 0.91f, 0.12f), Vector3.one * 0.06f, Mat("Cube_Orange", new Color(0.95f, 0.5f, 0.1f))); // orange : à ne pas confondre avec les gants bleus
+            Grabbable(cube, LayerDefault | LayerTutorial);
             Highlight(cube, "tuto-saisir");
             GameObject target = Prim(PrimitiveType.Cylinder, "Cercle_Vert", corner.transform, new Vector3(0.05f, 0.877f, -0.12f), new Vector3(0.14f, 0.003f, 0.14f), Mat("Cercle_Vert", new Color(0.3f, 0.9f, 0.4f)));
             NoCollider(target);
@@ -480,7 +502,7 @@ namespace Projet.EditorTools
             var sphere = socketGo.AddComponent<SphereCollider>();
             sphere.isTrigger = true;
             sphere.radius = 0.07f;
-            socketGo.AddComponent<XRSocketInteractor>();
+            socketGo.AddComponent<XRSocketInteractor>().interactionLayers = LayerTutorial; // seul le cube s'y pose
             var socketAction = socketGo.AddComponent<StepAction>();
             socketAction.StepId = "tuto-saisir";
             socketAction.ValidateOnSelect = true;

@@ -39,6 +39,23 @@ namespace Projet.Tests
         }
 
         [UnityTest]
+        public IEnumerator Tutoriel_MauvaiseAction_RameneALEntrainementSansGronder()
+        {
+            scene = new TestScene("tuto", "gants");
+            scene.Scenario.Steps[0].isTutorial = true;
+            yield return null;
+
+            scene.Scenario.RegisterMistake("Hygiène d'abord : mets tes gants !");
+            Assert.AreEqual(1, scene.Mistakes.Count);
+            StringAssert.StartsWith("Pas encore ! Termine d'abord l'entraînement.", scene.Mistakes[0]);
+            StringAssert.Contains("aide-tuto", scene.Mistakes[0], "Rappelle quoi faire");
+
+            scene.Scenario.TryCompleteStep("tuto");
+            scene.Scenario.RegisterMistake("Hygiène d'abord : mets tes gants !");
+            Assert.AreEqual("Hygiène d'abord : mets tes gants !", scene.Mistakes[1], "Hors tutoriel : message normal");
+        }
+
+        [UnityTest]
         public IEnumerator Progression_TutorielEtDissectionComptesSeparement()
         {
             scene = new TestScene("t1", "t2", "a", "b", "c");
