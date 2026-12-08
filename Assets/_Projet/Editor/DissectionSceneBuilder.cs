@@ -61,6 +61,8 @@ namespace Projet.EditorTools
             var music = new GameObject("Musique", typeof(AudioSource));
             music.AddComponent<MusicPlayer>();
             var gloveSwap = managers.AddComponent<GloveSwap>();
+            // Mains virtuelles à la place des manettes (les gants changent leur matériau à l'étape Hygiène).
+            managers.AddComponent<PlayerHands>().skinMaterial = Mat("Peau_Main", new Color(0.88f, 0.72f, 0.6f));
             gloveSwap.gloveMaterial = Mat("Gant_Latex", new Color(0.35f, 0.6f, 1f));
 
             // --- Table de dissection au centre de la salle -------------------------------------
