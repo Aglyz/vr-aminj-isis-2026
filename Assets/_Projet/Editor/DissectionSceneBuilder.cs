@@ -294,6 +294,7 @@ namespace Projet.EditorTools
             grab.trackPosition = true;
             grab.trackRotation = true;
             grab.throwOnDetach = false;
+            grab.useDynamicAttach = true; // reste tenue à l'endroit saisi (sinon elle se cale par son centre dans la main)
             frog.AddComponent<FrogHolder>();
         }
 
