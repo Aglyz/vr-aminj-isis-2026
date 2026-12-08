@@ -175,5 +175,49 @@ namespace Projet.Tests
             Assert.IsTrue(scene.ScenarioFinished);
             Assert.IsEmpty(scene.Mistakes);
         }
+
+        // Itération 6 : fiche organe flottante au-dessus de l'organe survolé
+        [UnityTest]
+        public IEnumerator Iter06_FicheFlottante_AuDessusDeLOrganeSurvole()
+        {
+            scene = new TestScene("identifier");
+            GameObject heart = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            heart.transform.SetParent(scene.Create("Grenouille").transform);
+            heart.transform.position = new Vector3(0f, 1f, 0.5f);
+            heart.transform.localScale = Vector3.one * 0.1f;
+            var organ = heart.AddComponent<OrganInfo>();
+            organ.organName = "Cœur";
+            organ.function = "Pompe le sang.";
+            GameObject liver = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            liver.transform.SetParent(heart.transform.parent);
+            var other = liver.AddComponent<OrganInfo>();
+
+            GameObject cardGo = scene.Create("Fiche");
+            cardGo.SetActive(false);
+            var card = cardGo.AddComponent<FicheOrganeFlottante>();
+            GameObject textGo = scene.Create("Texte");
+            textGo.transform.SetParent(cardGo.transform);
+            card.text = textGo.AddComponent<TextMeshPro>();
+            GameObject viewer = scene.Create("Joueur");
+            viewer.transform.position = new Vector3(0f, 1.6f, 0f);
+            card.viewer = viewer.transform;
+            cardGo.SetActive(true);
+            yield return null;
+            Assert.IsFalse(card.IsVisible, "Cachée au départ");
+
+            organ.SetHover(true);
+            yield return null;
+            Assert.IsTrue(card.IsVisible);
+            Assert.AreEqual(organ, card.Current);
+            StringAssert.Contains("Cœur", card.text.text);
+            Assert.Greater(cardGo.transform.position.y, 1.05f, "Au-dessus du haut de l'organe");
+            Assert.Less(cardGo.transform.position.y, 1.2f, "Mais tout près");
+            Assert.Greater(Vector3.Dot(cardGo.transform.forward, cardGo.transform.position - viewer.transform.position), 0f, "Lisible de face par le joueur");
+
+            other.SetHover(false); // un autre organe qu'on quitte ne cache pas la fiche
+            Assert.IsTrue(card.IsVisible);
+            organ.SetHover(false);
+            Assert.IsFalse(card.IsVisible);
+        }
     }
 }

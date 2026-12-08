@@ -216,6 +216,7 @@ namespace Projet.EditorTools
 
             // --- Panneau de consignes -------------------------------------------------------
             CreatePanel(evaluation);
+            CreateFloatingOrganCard();
 
             // --- Scénario ----------------------------------------------------------------------
             scenario.Steps.Clear();
@@ -485,6 +486,33 @@ namespace Projet.EditorTools
             Prim(PrimitiveType.Cylinder, "Anneau_1", scissors.transform, new Vector3(-0.015f, 0, -0.035f), new Vector3(0.025f, 0.004f, 0.025f), ring, local: true);
             Prim(PrimitiveType.Cylinder, "Anneau_2", scissors.transform, new Vector3(0.015f, 0, -0.035f), new Vector3(0.025f, 0.004f, 0.025f), ring, local: true);
             Grabbable(scissors);
+        }
+
+        /// <summary>Fiche organe qui flotte au-dessus de l'organe survolé (texte 3D sur un fond sombre).</summary>
+        private static void CreateFloatingOrganCard()
+        {
+            var card = new GameObject("Fiche_Organe_Flottante");
+            var fiche = card.AddComponent<FicheOrganeFlottante>();
+            var content = new GameObject("Contenu");
+            content.transform.SetParent(card.transform, false);
+            GameObject background = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            background.name = "Fond";
+            Object.DestroyImmediate(background.GetComponent<Collider>()); // ne bloque ni rayon ni scalpel
+            background.transform.SetParent(content.transform, false);
+            background.transform.localPosition = new Vector3(0f, 0f, 0.002f);
+            background.transform.localScale = new Vector3(0.3f, 0.12f, 1f);
+            background.GetComponent<Renderer>().sharedMaterial = Mat("Fond_Fiche", new Color(0.08f, 0.1f, 0.14f));
+            var textGo = new GameObject("Texte", typeof(RectTransform), typeof(TextMeshPro));
+            textGo.transform.SetParent(content.transform, false);
+            var text = textGo.GetComponent<TextMeshPro>();
+            text.rectTransform.sizeDelta = new Vector2(0.28f, 0.11f);
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 0.08f;
+            text.fontSizeMax = 0.3f;
+            text.alignment = TextAlignmentOptions.Center;
+            text.color = Color.white;
+            fiche.text = text;
+            fiche.root = content;
         }
 
         /// <summary>

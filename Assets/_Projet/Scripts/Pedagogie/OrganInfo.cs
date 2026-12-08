@@ -15,6 +15,9 @@ namespace Projet.Pedagogie
         /// <summary>Un organe vient d'être identifié par le joueur.</summary>
         public static event Action<OrganInfo> Identified;
 
+        /// <summary>Le rayon (ou la main) commence ou arrête de survoler un organe (organe, survolé ?).</summary>
+        public static event Action<OrganInfo, bool> Hovered;
+
         public string organName = "Organe";
         [TextArea(2, 4)] public string function = "Fonction de l'organe.";
         public string system = "Système";
@@ -45,6 +48,7 @@ namespace Projet.Pedagogie
         {
             IsHighlighted = hovered;
             foreach (Renderer r in renderers) r.SetPropertyBlock(hovered ? highlightBlock : emptyBlock);
+            Hovered?.Invoke(this, hovered);
             if (hovered) GameEvents.RaiseInfo(organName, $"{function}\n<size=80%>{system}</size>");
         }
 
@@ -54,6 +58,6 @@ namespace Projet.Pedagogie
         }
 
         /// <summary>Retire les abonnés (tests automatiques).</summary>
-        public static void ClearListeners() => Identified = null;
+        public static void ClearListeners() { Identified = null; Hovered = null; }
     }
 }

@@ -67,5 +67,17 @@ namespace Projet.Tests
             Assert.Contains("ranger", collector.GetComponent<StepHighlight>().stepIds);
             Assert.Contains("ranger", GameObject.Find("Scalpel").GetComponent<StepHighlight>().stepIds);
         }
+
+        // Itération 6
+        [Test]
+        public void Iter06_FicheOrganeFlottante_PresenteEtSansCollider()
+        {
+            BuildScene();
+            var card = Object.FindAnyObjectByType<Projet.UI.FicheOrganeFlottante>();
+            Assert.IsNotNull(card, "Fiche flottante manquante");
+            Assert.IsNotNull(card.text);
+            Assert.IsNotNull(card.root);
+            Assert.IsEmpty(card.GetComponentsInChildren<Collider>(true), "La fiche ne doit bloquer ni le rayon ni le scalpel");
+        }
     }
 }
