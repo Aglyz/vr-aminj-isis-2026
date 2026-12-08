@@ -88,6 +88,41 @@ namespace Projet.Tests
             CollectionAssert.AreEqual(new[] { "epingler" }, scene.Completed);
         }
 
+        // --- Tenir la grenouille d'une main --------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator Grenouille_TenueEtLachee_RevientSurLaPlanche()
+        {
+            scene = new TestScene("gants", "incision-peau");
+            GameObject frog = scene.Create("Grenouille");
+            frog.transform.position = new Vector3(0f, 0.85f, 0.55f);
+            var holder = frog.AddComponent<FrogHolder>();
+            holder.returnDuration = 0.1f;
+            yield return null;
+            scene.Scenario.TryCompleteStep("gants");
+
+            holder.OnGrab();
+            Assert.IsTrue(holder.Held);
+            frog.transform.position = new Vector3(0.2f, 1.2f, 0.3f); // la main soulève la grenouille
+            Assert.IsEmpty(scene.Mistakes, "Tenir la grenouille gants mis n'est pas une erreur");
+
+            holder.OnRelease();
+            Assert.IsFalse(holder.Held);
+            yield return new WaitForSeconds(0.2f);
+            Assert.AreEqual(0f, Vector3.Distance(frog.transform.position, new Vector3(0f, 0.85f, 0.55f)), 0.001f, "Revenue sur la planche");
+        }
+
+        [UnityTest]
+        public IEnumerator Grenouille_TenueAvantLesGants_FauteDHygiene()
+        {
+            scene = new TestScene("gants", "incision-peau");
+            var holder = scene.Create("Grenouille").AddComponent<FrogHolder>();
+            yield return null;
+
+            holder.OnGrab();
+            Assert.AreEqual(1, scene.Mistakes.Count, "Toucher la grenouille sans gants = erreur");
+        }
+
         // --- Incision ----------------------------------------------------------------------
 
         private IncisionPath CreatePath(int points)
@@ -172,6 +207,31 @@ namespace Projet.Tests
             yield return new WaitForFixedUpdate();
             yield return new WaitForFixedUpdate();
             Assert.AreEqual(1, path.NextIndex, "Le trigger du point 0 aurait dû détecter la pointe");
+        }
+
+        [UnityTest]
+        public IEnumerator Incision_PhysiqueGrenouilleTenueEnMain_LaPointeCoupeToujours()
+        {
+            scene = new TestScene("incision");
+            IncisionPath path = CreatePath(2);
+            // La grenouille tenue : Rigidbody cinématique sur la racine, déplacée par la main
+            Transform frog = path.transform.parent != null ? path.transform.parent : path.transform;
+            frog.gameObject.AddComponent<Rigidbody>().isKinematic = true;
+            yield return null;
+            frog.position = new Vector3(0.3f, 1.2f, 0.4f);
+
+            GameObject tip = scene.Create("Pointe");
+            tip.transform.position = new Vector3(0, 3, 0); // loin
+            tip.AddComponent<SphereCollider>().radius = 0.01f;
+            tip.GetComponent<SphereCollider>().isTrigger = true;
+            tip.AddComponent<Rigidbody>().isKinematic = true;
+            tip.AddComponent<ScalpelTip>();
+            yield return new WaitForFixedUpdate();
+
+            tip.transform.position = path.transform.GetChild(0).position; // sur le point 0, là où la main a mis la grenouille
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(1, path.NextIndex, "La pointe doit couper aussi quand la grenouille est tenue en main");
         }
 
         // --- Rabats ------------------------------------------------------------------------

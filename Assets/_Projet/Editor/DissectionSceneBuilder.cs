@@ -133,6 +133,7 @@ namespace Projet.EditorTools
             swap.closedModel = closed;
             swap.openModel = open;
             UnityEventTools.AddPersistentListener(incision.onCompleted, swap.Swap);
+            MakeFrogHoldable(frog);
 
             // Épingles : 4 emplacements sur les pattes, 4 épingles sur le plateau
             var pinCounter = frog.AddComponent<CounterStep>();
@@ -221,7 +222,7 @@ namespace Projet.EditorTools
                 "Les gants bleus sont posés à gauche de la planche."));
             scenario.Steps.Add(Step("epingler", "Fixer la grenouille", "Plante une épingle dans chacune des 4 pattes.",
                 "Prends les épingles sur le plateau à droite et pose-les sur les pattes."));
-            scenario.Steps.Add(Step("incision-peau", "Incision", "Prends le scalpel sur le plateau et passe sa pointe sur les points rouges, du bas vers le haut.",
+            scenario.Steps.Add(Step("incision-peau", "Incision", "Prends le scalpel sur le plateau et passe sa pointe sur les points rouges, du bas vers le haut. Tu peux tenir la grenouille par la tête de l'autre main.",
                 "Suis les points rouges dans l'ordre, en partant du plus proche de toi."));
             scenario.Steps.Add(Step("rabats", "Ouverture", "Écarte les deux rabats de peau : vise chaque rabat et serre le bouton de saisie.",
                 "Il faut ouvrir les deux rabats, à gauche et à droite."));
@@ -261,6 +262,39 @@ namespace Projet.EditorTools
         {
             var collider = go.GetComponent<Collider>();
             if (collider != null) Object.DestroyImmediate(collider);
+        }
+
+        /// <summary>
+        /// Tenir la grenouille d'une main et couper de l'autre : deux zones de prise (tête et pattes arrière),
+        /// en dehors de la ligne d'incision et des organes. Seules ces zones déclenchent la saisie de la grenouille.
+        /// </summary>
+        private static void MakeFrogHoldable(GameObject frog)
+        {
+            var body = frog.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+
+            var grab = frog.AddComponent<XRGrabInteractable>();
+            grab.colliders.Clear();
+            string[] names = { "Prise_Tete", "Prise_Pattes" };
+            float[] depths = { 0.17f, -0.17f };
+            for (int i = 0; i < names.Length; i++)
+            {
+                float z = depths[i];
+                var zone = new GameObject(names[i]);
+                zone.transform.SetParent(frog.transform, false);
+                zone.transform.localPosition = new Vector3(0f, 0.02f, z);
+                var box = zone.AddComponent<BoxCollider>();
+                box.isTrigger = true; // ne bloque ni le scalpel ni les épingles
+                box.size = new Vector3(0.26f, 0.06f, 0.07f);
+                grab.colliders.Add(box);
+            }
+            grab.movementType = XRBaseInteractable.MovementType.Kinematic;
+            grab.trackPosition = true;
+            grab.trackRotation = true;
+            grab.throwOnDetach = false;
+            frog.AddComponent<FrogHolder>();
         }
 
         private static void Grabbable(GameObject go)

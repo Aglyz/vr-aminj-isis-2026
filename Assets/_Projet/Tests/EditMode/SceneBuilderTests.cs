@@ -42,6 +42,17 @@ namespace Projet.Tests
                 .First(c => c.StepId == "epingler");
             Assert.IsFalse(string.IsNullOrEmpty(pinCounter.EarlyMistakeMessage), "Épingler avant les gants doit être une erreur");
 
+            // Tenir la grenouille d'une main : saisie uniquement par les zones de prise (tête, pattes arrière)
+            var frogGo = GameObject.Find("Grenouille");
+            Assert.IsNotNull(frogGo.GetComponent<FrogHolder>(), "Grenouille saisissable d'une main");
+            var frogGrab = frogGo.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+            Assert.IsNotNull(frogGrab);
+            Assert.IsTrue(frogGo.GetComponent<Rigidbody>().isKinematic, "La grenouille ne tombe pas");
+            Assert.AreEqual(2, frogGrab.colliders.Count, "Seulement les 2 zones de prise (sinon elle vole la saisie des organes)");
+            foreach (var c in frogGrab.colliders)
+                Assert.IsTrue(c.isTrigger && (c.name == "Prise_Tete" || c.name == "Prise_Pattes"), c.name);
+            Assert.IsFalse(frogGrab.throwOnDetach);
+
             // Tutoriel, fin de partie, sons
             Assert.IsNotNull(GameObject.Find("Coin_Tutoriel/Bouton_Vert"), "Bouton du tutoriel");
             Assert.IsNotNull(GameObject.Find("Coin_Tutoriel/Cube_Entrainement"), "Cube du tutoriel");
