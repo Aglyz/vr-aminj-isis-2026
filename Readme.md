@@ -126,12 +126,22 @@ Toutes les liaisons avec le XR Interaction Toolkit 3.x passent par `Scripts/Inte
 ## 6. Tests automatiques
 
 **Window → General → Test Runner** :
-- **PlayMode** (13 tests) : déroulé du scénario, score et erreurs, compteur d'épingles, incision dans l'ordre / point sauté /
+- **PlayMode** (14 tests) : déroulé du scénario, score et erreurs, compteur d'épingles, incision dans l'ordre / point sauté /
   mauvais moment, incision par la vraie physique (trigger), rabats, organes, gants.
 - **EditMode** (1 test) : la scène générée contient toutes les pièces et le bon scénario.
 
 Ces tests vérifient la logique. Le ressenti VR (prise en main, hauteur de la table, lisibilité, FPS) se teste
-au casque : voir la checklist de test dans le plan.
+au casque, avec la checklist ci-dessous.
+
+**Checklist de test au casque (à chaque étape ajoutée) :**
+- [ ] La console Unity est vide (aucune erreur rouge) à l'ouverture et pendant le Play.
+- [ ] Les 14 + 1 tests du Test Runner sont verts.
+- [ ] Gants, épingles et scalpel s'attrapent sans traverser la table.
+- [ ] Les épingles s'aimantent sur les pattes, l'étape passe à 4/4.
+- [ ] L'incision avance point par point ; sauter un point affiche l'aide.
+- [ ] La grenouille s'ouvre, les rabats pivotent, les organes s'illuminent au survol.
+- [ ] Le panneau est lisible sans plisser les yeux, à environ 1 m.
+- [ ] Au moins 72 FPS sur Quest (OVR Metrics Tool ou Profiler), 90 sur PC.
 
 ## 7. Travailler à plusieurs sans casser le projet
 
