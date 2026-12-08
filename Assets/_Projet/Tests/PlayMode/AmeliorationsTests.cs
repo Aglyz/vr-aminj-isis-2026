@@ -131,5 +131,49 @@ namespace Projet.Tests
             }
             finally { scene.Evaluation.ClearRecord(); }
         }
+
+        // Itération 5 : la lame du scalpel entre dans le collecteur → étape « ranger » validée (vraie physique)
+        [UnityTest]
+        public IEnumerator Iter05_LameDansLeCollecteur_ValideRanger_SeulementAuBonMoment()
+        {
+            scene = new TestScene("identifier", "ranger");
+            GameObject deposit = scene.Create("Depot");
+            deposit.transform.position = new Vector3(10f, 0f, 0f);
+            var box = deposit.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = Vector3.one * 0.15f;
+            var depot = deposit.AddComponent<DepotCollecteur>();
+
+            GameObject scalpel = scene.Create("Scalpel");
+            scalpel.transform.position = new Vector3(10f, 1f, 0f);
+            var body = scalpel.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            GameObject tip = scene.Create("Pointe");
+            tip.transform.SetParent(scalpel.transform, false);
+            var sphere = tip.AddComponent<SphereCollider>();
+            sphere.isTrigger = true;
+            sphere.radius = 0.008f;
+            tip.AddComponent<ScalpelTip>();
+            yield return null;
+
+            // Trop tôt : rien ne se passe, pas d'erreur
+            body.MovePosition(deposit.transform.position);
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.IsFalse(depot.Depose);
+            Assert.IsEmpty(scene.Mistakes);
+
+            body.MovePosition(new Vector3(10f, 1f, 0f));
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            scene.Scenario.TryCompleteStep("identifier");
+
+            body.MovePosition(deposit.transform.position);
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.IsTrue(depot.Depose);
+            Assert.IsTrue(scene.ScenarioFinished);
+            Assert.IsEmpty(scene.Mistakes);
+        }
     }
 }

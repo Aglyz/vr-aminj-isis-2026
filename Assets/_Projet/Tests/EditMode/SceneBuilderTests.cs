@@ -17,7 +17,7 @@ namespace Projet.Tests
 
             var scenario = Object.FindAnyObjectByType<ScenarioManager>();
             Assert.IsNotNull(scenario, "ScenarioManager manquant");
-            CollectionAssert.AreEqual(new[] { "tuto-bouton", "tuto-saisir", "gants", "epingler", "incision-peau", "rabats", "identifier" },
+            CollectionAssert.AreEqual(new[] { "tuto-bouton", "tuto-saisir", "gants", "epingler", "incision-peau", "rabats", "identifier", "ranger" },
                 scenario.Steps.ConvertAll(s => s.id));
 
             Assert.AreEqual(6, Object.FindObjectsByType<IncisionCheckpoint>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Points d'incision");
@@ -29,7 +29,7 @@ namespace Projet.Tests
 
             Assert.IsTrue(scenario.Steps[0].isTutorial && scenario.Steps[1].isTutorial, "Les 2 premières étapes sont le tutoriel");
             Assert.IsFalse(scenario.Steps[2].isTutorial, "La dissection n'est pas du tutoriel");
-            Assert.AreEqual(50, scenario.MaxScore, "5 étapes notées x 10 points");
+            Assert.AreEqual(60, scenario.MaxScore, "6 étapes notées x 10 points");
 
             // Les gants ne disparaissent qu'à la fin de l'étape « gants », jamais pendant le tutoriel
             foreach (var step in scenario.Steps)

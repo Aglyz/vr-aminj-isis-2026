@@ -196,6 +196,8 @@ namespace Projet.EditorTools
             tip.AddComponent<ScalpelTip>();
             Grabbable(scalpel);
             Highlight(scalpel, "incision-peau");
+            scalpel.GetComponent<StepHighlight>().stepIds.Add("ranger");
+            CreateSharpsDeposit();
 
             CreateForceps(metal);
             CreateScissors(metal);
@@ -237,6 +239,8 @@ namespace Projet.EditorTools
                 "Il faut ouvrir les deux rabats, à gauche et à droite."));
             scenario.Steps.Add(Step("identifier", "Anatomie", "Identifie les 5 organes : cœur, poumons, foie, estomac, intestin. Vise chacun et serre le bouton de saisie.",
                 "Vise un organe pour lire sa fiche, puis serre le bouton de saisie pour l'identifier."));
+            scenario.Steps.Add(Step("ranger", "Rangement", "Dernier geste de sécurité : jette la lame du scalpel dans le collecteur jaune (boîte OPCT, derrière le plateau d'outils).",
+                "Le collecteur jaune est derrière le plateau d'outils : glisse la lame du scalpel dans son ouverture."));
             // Messages de réussite propres à chaque étape : ils rappellent ce qui vient d'être appris.
             SetSuccess(scenario, "tuto-bouton", "Bien visé ! Le rayon sert pour les objets loin de toi.");
             SetSuccess(scenario, "tuto-saisir", "Parfait, tu sais attraper. La dissection commence !");
@@ -244,7 +248,8 @@ namespace Projet.EditorTools
             SetSuccess(scenario, "epingler", "Grenouille bien fixée, ventre vers le haut !");
             SetSuccess(scenario, "incision-peau", "Belle incision : la peau est ouverte le long de la ligne médiane.");
             SetSuccess(scenario, "rabats", "Rabats écartés : les organes sont visibles.");
-            SetSuccess(scenario, "identifier", "Les 5 organes sont identifiés, bravo !");
+            SetSuccess(scenario, "identifier", "Les 5 organes sont identifiés ! Dernière étape : ranger.");
+            SetSuccess(scenario, "ranger", "Lame jetée dans le collecteur : poste sécurisé, TP terminé !");
             // Les gants s'enfilent à la fin de l'étape « gants » (et pas de la première étape : c'est le tutoriel).
             UnityEventTools.AddPersistentListener(scenario.Steps.Find(st => st.id == "gants").onComplete, gloveSwap.Apply);
 
@@ -480,6 +485,30 @@ namespace Projet.EditorTools
             Prim(PrimitiveType.Cylinder, "Anneau_1", scissors.transform, new Vector3(-0.015f, 0, -0.035f), new Vector3(0.025f, 0.004f, 0.025f), ring, local: true);
             Prim(PrimitiveType.Cylinder, "Anneau_2", scissors.transform, new Vector3(0.015f, 0, -0.035f), new Vector3(0.025f, 0.004f, 0.025f), ring, local: true);
             Grabbable(scissors);
+        }
+
+        /// <summary>
+        /// Étape « ranger » : zone d'ouverture au-dessus du collecteur OPCT jaune de la salle.
+        /// Large (plus grande que la fente) pour rester faisable avec une manette.
+        /// </summary>
+        private static void CreateSharpsDeposit()
+        {
+            GameObject collector = GameObject.Find("Collecteur_OPCT");
+            Vector3 top = collector != null
+                ? collector.transform.position + Vector3.up * (collector.transform.lossyScale.y * 0.5f + 0.04f)
+                : new Vector3(0.5f, 1f, 0.87f);
+            var deposit = new GameObject("Depot_Lame_OPCT");
+            deposit.layer = 2; // Ignore Raycast : invisible pour les rayons de la manette
+            deposit.transform.position = top;
+            var box = deposit.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = new Vector3(0.16f, 0.1f, 0.15f);
+            deposit.AddComponent<DepotCollecteur>().StepId = "ranger";
+            if (collector != null)
+            {
+                Highlight(collector, "ranger");
+                collector.GetComponent<StepHighlight>().highlightColor = new Color(0.2f, 0.85f, 1f); // cyan : se voit sur le jaune
+            }
         }
 
         private static void Highlight(GameObject go, string stepId)

@@ -50,5 +50,22 @@ namespace Projet.Tests
                 Assert.Less(text.fontSizeMin, text.fontSizeMax, text.name);
             }
         }
+
+        // Itération 5 : étape finale « ranger » (lame dans le collecteur OPCT)
+        [Test]
+        public void Iter05_EtapeRanger_AvecZoneSurLeCollecteur()
+        {
+            ScenarioManager scenario = BuildScene();
+            Assert.AreEqual("ranger", scenario.Steps[scenario.Steps.Count - 1].id, "Le TP se termine par le rangement");
+            var deposit = Object.FindAnyObjectByType<DepotCollecteur>();
+            Assert.IsNotNull(deposit, "Zone de dépôt manquante");
+            Assert.AreEqual("ranger", deposit.StepId);
+            Assert.IsTrue(deposit.GetComponent<Collider>().isTrigger);
+            var collector = GameObject.Find("Collecteur_OPCT");
+            Assert.IsNotNull(collector);
+            Assert.Less(Vector3.Distance(collector.transform.position, deposit.transform.position), 0.2f, "Zone juste au-dessus du collecteur");
+            Assert.Contains("ranger", collector.GetComponent<StepHighlight>().stepIds);
+            Assert.Contains("ranger", GameObject.Find("Scalpel").GetComponent<StepHighlight>().stepIds);
+        }
     }
 }
