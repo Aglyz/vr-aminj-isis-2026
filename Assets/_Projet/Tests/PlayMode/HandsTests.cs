@@ -19,6 +19,8 @@ namespace Projet.Tests
             scene = new TestScene("gants");
             leftVisual = new GameObject("Left Controller Visual");
             leftVisual.transform.SetParent(scene.Create("Left Controller").transform);
+            var poke = new GameObject("Poke Point", typeof(MeshRenderer));
+            poke.transform.SetParent(leftVisual.transform.parent);
             rightVisual = new GameObject("Right Controller Visual");
             rightVisual.transform.SetParent(scene.Create("Right Controller").transform);
             return scene.Create("Mains").AddComponent<PlayerHands>();
@@ -33,6 +35,7 @@ namespace Projet.Tests
             Assert.AreEqual(2, hands.Hands.Count);
             Assert.IsFalse(leftVisual.activeSelf, "Modèle de manette gauche caché");
             Assert.IsFalse(rightVisual.activeSelf, "Modèle de manette droite caché");
+            Assert.IsFalse(GameObject.Find("Left Controller/Poke Point").GetComponent<Renderer>().enabled, "Pointe de poke cachée");
             Assert.AreEqual("Left Controller", hands.Hands[0].transform.parent.name);
             Assert.AreEqual(HandSide.Right, hands.Hands[1].side);
             foreach (HandVisual hand in hands.Hands)
@@ -60,9 +63,10 @@ namespace Projet.Tests
             hand.SnapToInput();
             Assert.Greater(Quaternion.Angle(openIndex, hand.IndexBase.localRotation), 45f, "L'index se plie avec la gâchette");
 
-            // Lissage : sans SnapToInput, les doigts rejoignent la position en quelques frames.
+            // Lissage : sans SnapToInput, les doigts rejoignent la position en une fraction de seconde
+            // (en temps réel : en batchmode les frames sont trop rapides pour compter en frames).
             hand.SetInput(0f, 0f);
-            for (int i = 0; i < 30; i++) yield return null;
+            yield return new WaitForSeconds(0.5f);
             Assert.Less(hand.IndexCurl, 0.1f);
         }
 

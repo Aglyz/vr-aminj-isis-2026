@@ -45,6 +45,13 @@ namespace Projet.Core
             foreach (HandVisual hand in hands) hand.SetMaterial(material);
         }
 
+        private static bool IsUnder(Transform t, string name, Transform root)
+        {
+            for (; t != null && t != root; t = t.parent)
+                if (t.name.Contains(name)) return true;
+            return false;
+        }
+
         private void AddHand(string controllerName, HandSide side)
         {
             GameObject controller = GameObject.Find(controllerName);
@@ -53,6 +60,12 @@ namespace Projet.Core
             if (hideControllerModels)
                 foreach (Transform child in controller.GetComponentsInChildren<Transform>(true))
                     if (child.name.Contains("Controller Visual")) child.gameObject.SetActive(false);
+            if (hideControllerModels)
+                // La sphère grise du poke (« Poke Point ») tomberait au creux de la paume : on cache son rendu
+                // mais on garde l'objet, qui sert de point d'attache à l'interacteur.
+                foreach (Renderer r in controller.GetComponentsInChildren<Renderer>(true))
+                    if (r.GetComponentInParent<HandVisual>(true) == null && IsUnder(r.transform, "Poke Point", controller.transform))
+                        r.enabled = false;
 
             float s = side == HandSide.Left ? 1f : -1f;
             var go = new GameObject(side == HandSide.Left ? "Main_Gauche" : "Main_Droite");
