@@ -92,5 +92,26 @@ namespace Projet.Tests
             foreach (var b in buttons)
                 Assert.IsTrue(b.transform.IsChildOf(show.target.transform), $"{b.name} apparaît en fin de partie");
         }
+
+        // Itération 8 : la veine est sous la ligne d'incision, assez bas pour ne pas être touchée en suivant les points
+        [Test]
+        public void Iter08_VeineSousLaLigne_SansGenerLeGesteNormal()
+        {
+            ScenarioManager scenario = BuildScene();
+            var vein = Object.FindAnyObjectByType<VeineAbdominale>();
+            Assert.IsNotNull(vein, "Veine abdominale manquante");
+            Assert.AreEqual("incision-peau", vein.StepId);
+            Physics.SyncTransforms();
+            Bounds veinBounds = vein.GetComponent<Collider>().bounds;
+            float tipRadius = Object.FindAnyObjectByType<ScalpelTip>().GetComponent<SphereCollider>().radius
+                * Object.FindAnyObjectByType<ScalpelTip>().transform.lossyScale.x;
+            foreach (var dot in Object.FindObjectsByType<IncisionCheckpoint>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                Vector3 p = dot.transform.position;
+                Assert.Greater(p.y - tipRadius - veinBounds.max.y, 0.005f, $"{dot.name} : la pointe posée sur le point ne touche pas la veine");
+                Assert.IsTrue(p.z >= veinBounds.min.z - 0.03f && p.z <= veinBounds.max.z + 0.03f, $"{dot.name} : la veine suit la ligne");
+            }
+            StringAssert.Contains("veine abdominale", scenario.Steps.Find(s => s.id == "incision-peau").instruction);
+        }
     }
 }

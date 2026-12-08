@@ -259,5 +259,55 @@ namespace Projet.Tests
             }
             finally { scene.Evaluation.ClearRecord(); }
         }
+
+        // Itération 8 : lame trop enfoncée pendant l'incision = veine abdominale touchée = erreur
+        [UnityTest]
+        public IEnumerator Iter08_VeineAbdominale_ToucheeAuScalpel_EstUneErreur()
+        {
+            scene = new TestScene("epingler", "incision-peau", "rabats");
+            GameObject veinGo = scene.Create("Veine");
+            veinGo.transform.position = new Vector3(20f, 0f, 0f);
+            var box = veinGo.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = new Vector3(0.012f, 0.006f, 0.18f);
+            var vein = veinGo.AddComponent<VeineAbdominale>();
+
+            GameObject scalpel = scene.Create("Scalpel");
+            Vector3 away = new Vector3(20f, 0.5f, 0f);
+            scalpel.transform.position = away;
+            var body = scalpel.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            GameObject tip = scene.Create("Pointe");
+            tip.transform.SetParent(scalpel.transform, false);
+            var sphere = tip.AddComponent<SphereCollider>();
+            sphere.isTrigger = true;
+            sphere.radius = 0.008f;
+            tip.AddComponent<ScalpelTip>();
+            yield return null;
+
+            IEnumerator Plonger()
+            {
+                body.MovePosition(veinGo.transform.position);
+                yield return new WaitForFixedUpdate();
+                yield return new WaitForFixedUpdate();
+                body.MovePosition(away);
+                yield return new WaitForFixedUpdate();
+                yield return new WaitForFixedUpdate();
+            }
+
+            yield return Plonger(); // étape « épingler » : la veine n'est pas en jeu
+            Assert.AreEqual(0, vein.Touches);
+            Assert.IsEmpty(scene.Mistakes);
+
+            scene.Scenario.TryCompleteStep("epingler");
+            yield return Plonger();
+            Assert.AreEqual(1, vein.Touches);
+            Assert.AreEqual(1, scene.Evaluation.Mistakes);
+            Assert.AreEqual(VeineAbdominale.Message, scene.Mistakes[0]);
+            Assert.AreEqual("incision-peau", scene.Scenario.CurrentStep.id, "L'erreur ne fait pas avancer l'étape");
+
+            yield return Plonger(); // même geste, dans le délai : pas de double reproche
+            Assert.AreEqual(1, vein.Touches);
+        }
     }
 }
