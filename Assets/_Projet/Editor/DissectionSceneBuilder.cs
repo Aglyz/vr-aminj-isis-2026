@@ -99,7 +99,8 @@ namespace Projet.EditorTools
             var incisionGo = new GameObject("Ligne_Incision");
             incisionGo.transform.SetParent(closed.transform, false);
             var incision = incisionGo.AddComponent<IncisionPath>();
-            Material dot = Mat("Point_Incision", new Color(0.9f, 0.15f, 0.15f));
+            // Jaune → bleu (lisible par les daltoniens, contrairement à rouge → vert), et le point validé rétrécit.
+            Material dot = Mat("Point_Incision_Jaune", IncisionCheckpoint.TodoColor);
             for (int i = 0; i < 6; i++)
             {
                 float z = Mathf.Lerp(-0.1f, 0.1f, i / 5f); // du bas (vers le joueur) vers le haut
@@ -230,8 +231,8 @@ namespace Projet.EditorTools
                 "Les gants bleus sont posés à gauche de la planche."));
             scenario.Steps.Add(Step("epingler", "Fixer la grenouille", "Plante une épingle dans chacune des 4 pattes.",
                 "Prends les épingles sur le plateau à droite et pose-les sur les pattes."));
-            scenario.Steps.Add(Step("incision-peau", "Incision", "Prends le scalpel sur le plateau et passe sa pointe sur les points rouges, du bas vers le haut. Tu peux tenir la grenouille par la tête de l'autre main.",
-                "Suis les points rouges dans l'ordre, en partant du plus proche de toi."));
+            scenario.Steps.Add(Step("incision-peau", "Incision", "Prends le scalpel sur le plateau et passe sa pointe sur les points jaunes, du bas vers le haut. Tu peux tenir la grenouille par la tête de l'autre main.",
+                "Suis les points jaunes dans l'ordre, en partant du plus proche de toi."));
             scenario.Steps.Add(Step("rabats", "Ouverture", "Écarte les deux rabats de peau : vise chaque rabat et serre le bouton de saisie.",
                 "Il faut ouvrir les deux rabats, à gauche et à droite."));
             scenario.Steps.Add(Step("identifier", "Anatomie", "Identifie les 5 organes : cœur, poumons, foie, estomac, intestin. Vise chacun et serre le bouton de saisie.",

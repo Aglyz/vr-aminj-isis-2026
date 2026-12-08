@@ -1,5 +1,6 @@
 using System.Collections;
 using NUnit.Framework;
+using Projet.Interactions;
 using Projet.Pedagogie;
 using Projet.UI;
 using TMPro;
@@ -72,6 +73,27 @@ namespace Projet.Tests
 
             scene.Scenario.StartScenario();
             Assert.AreEqual("Sans faute à toutes les étapes !", scene.Evaluation.GetStepReview(), "Remis à zéro en recommençant");
+        }
+
+        // Itération 3 : repères d'incision jaune → bleu, et le point validé rétrécit
+        [UnityTest]
+        public IEnumerator Iter03_PointValide_DevientBleuEtRetrecit()
+        {
+            scene = new TestScene("a");
+            GameObject dot = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            dot.transform.SetParent(scene.Create("Ligne").transform);
+            dot.transform.localScale = Vector3.one * 0.02f;
+            var checkpoint = dot.AddComponent<IncisionCheckpoint>();
+            yield return null;
+
+            Assert.IsFalse(checkpoint.IsDone);
+            checkpoint.MarkDone();
+            yield return null;
+            Assert.IsTrue(checkpoint.IsDone);
+            Assert.AreEqual(IncisionCheckpoint.DoneColor, dot.GetComponent<Renderer>().material.color);
+            Assert.AreEqual(0.02f * IncisionCheckpoint.DoneScale, dot.transform.localScale.x, 1e-5f, "Repère de forme, pas seulement de couleur");
+            // Jaune et bleu diffèrent nettement en luminosité (lisible même sans voir les couleurs)
+            Assert.Greater(IncisionCheckpoint.TodoColor.grayscale - IncisionCheckpoint.DoneColor.grayscale, 0.3f);
         }
     }
 }

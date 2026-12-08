@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using Projet.EditorTools;
+using Projet.Interactions;
 using Projet.Pedagogie;
 using UnityEngine;
 
@@ -21,6 +22,20 @@ namespace Projet.Tests
             ScenarioManager scenario = BuildScene();
             foreach (ScenarioStep step in scenario.Steps)
                 Assert.IsFalse(string.IsNullOrEmpty(step.successMessage), $"Étape {step.id} sans message de réussite");
+        }
+
+        // Itération 3
+        [Test]
+        public void Iter03_PointsDIncisionJaunes_EtConsigneAJour()
+        {
+            ScenarioManager scenario = BuildScene();
+            var dots = Object.FindObjectsByType<IncisionCheckpoint>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.IsNotEmpty(dots);
+            foreach (var dot in dots)
+                Assert.AreEqual(IncisionCheckpoint.TodoColor, dot.GetComponent<Renderer>().sharedMaterial.color, dot.name);
+            ScenarioStep incision = scenario.Steps.Find(s => s.id == "incision-peau");
+            StringAssert.Contains("jaunes", incision.instruction);
+            StringAssert.DoesNotContain("rouge", incision.instruction + incision.hint);
         }
     }
 }
