@@ -33,3 +33,4 @@ Le quiz d'identification des organes est exclu (refusé par l'équipe).
 
 | # | Changement | Tests | Note avant → après | Commit |
 |---|---|---|---|---|
+| 1 | Message de réussite propre à chaque étape (« Grenouille bien fixée ! ») au lieu de « Bravo ! » partout | EditMode 10/10, PlayMode 52/52 | Feedback 7,5 → 8 ; 11,9 → 12,0 | 5657b32 + scène 1336ed5 |
