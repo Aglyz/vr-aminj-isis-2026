@@ -88,6 +88,40 @@ namespace Projet.Tests
             CollectionAssert.AreEqual(new[] { "epingler" }, scene.Completed);
         }
 
+        // --- Objets perdus ----------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator ObjetPerdu_PasTenu_RevientASaPlace()
+        {
+            scene = new TestScene("a");
+            GameObject cube = scene.Create("Cube");
+            cube.transform.position = new Vector3(-0.9f, 0.91f, 0.35f);
+            var respawn = cube.AddComponent<Reapparition>();
+            respawn.delay = 0.2f;
+            yield return null;
+
+            cube.transform.position = new Vector3(-0.9f, -3f, 0.35f); // tombé à travers le sol
+            yield return new WaitForSeconds(0.1f);
+            Assert.AreEqual(0, respawn.RespawnCount, "Pas tout de suite");
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(1, respawn.RespawnCount);
+            Assert.AreEqual(0f, Vector3.Distance(cube.transform.position, new Vector3(-0.9f, 0.91f, 0.35f)), 0.001f, "Revenu sur le guéridon");
+        }
+
+        [UnityTest]
+        public IEnumerator ObjetPose_AuBonEndroit_NeBougePas()
+        {
+            scene = new TestScene("a");
+            GameObject pin = scene.Create("Epingle");
+            pin.transform.position = new Vector3(0.34f, 0.86f, 0.7f);
+            var respawn = pin.AddComponent<Reapparition>();
+            respawn.delay = 0.1f;
+            yield return null;
+            pin.transform.position = new Vector3(0.1f, 0.87f, 0.45f); // posée sur la grenouille
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(0, respawn.RespawnCount);
+        }
+
         // --- Tenir la grenouille d'une main --------------------------------------------------
 
         [UnityTest]

@@ -54,6 +54,8 @@ namespace Projet.Pedagogie
         }
 
         /// <summary>Vrai si l'étape en cours est une étape de tutoriel.</summary>
+        public const string TutorialMistakePrefix = "Pas encore ! Termine d'abord l'entraînement. ";
+
         public bool InTutorial => CurrentStep != null && CurrentStep.isTutorial;
 
         /// <summary>
@@ -135,9 +137,10 @@ namespace Projet.Pedagogie
         /// <summary>Signale une erreur. Sans message, utilise la remédiation de l'étape en cours.</summary>
         public void RegisterMistake(string customMessage)
         {
+            string hint = CurrentStep != null && !string.IsNullOrEmpty(CurrentStep.hint) ? CurrentStep.hint : defaultHint;
             string message = customMessage;
-            if (string.IsNullOrEmpty(message))
-                message = CurrentStep != null && !string.IsNullOrEmpty(CurrentStep.hint) ? CurrentStep.hint : defaultHint;
+            if (InTutorial) message = TutorialMistakePrefix + hint; // en tutoriel : ramener à l'entraînement, sans gronder
+            else if (string.IsNullOrEmpty(message)) message = hint;
             GameEvents.RaiseMistake(message);
         }
 
