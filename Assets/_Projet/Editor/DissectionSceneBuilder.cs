@@ -199,12 +199,12 @@ namespace Projet.EditorTools
             // --- Scénario ----------------------------------------------------------------------
             scenario.Steps.Clear();
             ScenarioStep tutoButton = Step("tuto-bouton", "Tutoriel : viser",
-                "Bienvenue au labo ! À ta gauche, vise le gros bouton vert avec le rayon de ta manette, puis appuie sur la gâchette (index).",
-                "Pointe la manette vers le bouton vert : le rayon doit le toucher, puis appuie sur la gâchette.");
+                "Bienvenue au labo ! À ta gauche, vise le gros bouton vert avec le rayon de ta manette, puis appuie sur le bouton de saisie (sur le côté, sous le majeur).",
+                "Pointe la manette vers le bouton vert : quand le rayon le touche, serre le bouton de saisie (sous le majeur).");
             tutoButton.isTutorial = true;
             scenario.Steps.Add(tutoButton);
             ScenarioStep tutoGrab = Step("tuto-saisir", "Tutoriel : attraper",
-                "Attrape le cube bleu avec le bouton de saisie (sur le côté de la manette, sous le majeur), puis pose-le dans le cercle vert.",
+                "Même bouton de saisie, mais de près : attrape le cube bleu avec la main, puis pose-le dans le cercle vert.",
                 "Approche ta main du cube, serre le bouton de saisie, déplace le cube au-dessus du cercle vert et relâche.");
             tutoGrab.isTutorial = true;
             scenario.Steps.Add(tutoGrab);
@@ -214,10 +214,10 @@ namespace Projet.EditorTools
                 "Prends les épingles sur le plateau à droite et pose-les sur les pattes."));
             scenario.Steps.Add(Step("incision-peau", "Incision", "Prends le scalpel sur le plateau et passe sa pointe sur les points rouges, du bas vers le haut.",
                 "Suis les points rouges dans l'ordre, en partant du plus proche de toi."));
-            scenario.Steps.Add(Step("rabats", "Ouverture", "Écarte les deux rabats de peau : vise-les et appuie sur la gâchette.",
+            scenario.Steps.Add(Step("rabats", "Ouverture", "Écarte les deux rabats de peau : vise chaque rabat et serre le bouton de saisie.",
                 "Il faut ouvrir les deux rabats, à gauche et à droite."));
-            scenario.Steps.Add(Step("identifier", "Anatomie", "Identifie les 5 organes : cœur, poumons, foie, estomac, intestin. Vise chacun et appuie sur la gâchette.",
-                "Survole un organe pour lire sa fiche, puis sélectionne-le."));
+            scenario.Steps.Add(Step("identifier", "Anatomie", "Identifie les 5 organes : cœur, poumons, foie, estomac, intestin. Vise chacun et serre le bouton de saisie.",
+                "Vise un organe pour lire sa fiche, puis serre le bouton de saisie pour l'identifier."));
             UnityEventTools.AddPersistentListener(scenario.Steps[0].onComplete, gloveSwap.Apply);
 
             if (save)

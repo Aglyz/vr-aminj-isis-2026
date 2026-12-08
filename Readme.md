@@ -115,11 +115,11 @@ Une fois le projet ouvert dans Unity (avec les Starter Assets de XR Interaction 
 | `gants` | Attrape les gants bleus | `StepAction` (validation à la saisie) + `GloveSwap` |
 | `epingler` | Pose les 4 épingles sur les pattes | `Pin`, `PinSocket` (XR Socket Interactor), `CounterStep` |
 | `incision-peau` | Passe la pointe du scalpel sur les 6 points rouges dans l'ordre | `ScalpelTip`, `IncisionCheckpoint`, `IncisionPath`, puis `ModelSwap` |
-| `rabats` | Sélectionne les 2 rabats de peau, qui s'ouvrent | `FlapOpener`, `CounterStep` |
+| `rabats` | Vise les 2 rabats de peau et serre le grip : ils s'ouvrent | `FlapOpener`, `CounterStep` |
 | `identifier` | Survole un organe (fiche affichée) puis le sélectionne, pour les 5 organes | `OrganInfo`, `OrganIdentificationStep` |
 
 **Déroulé d'une partie :**
-1. **Tutoriel** (non noté) dans le coin à gauche : viser et appuyer sur le bouton vert, puis attraper le cube bleu et le poser dans le cercle vert.
+1. **Tutoriel** (non noté) dans le coin à gauche : viser le bouton vert et serrer le bouton de saisie (grip : avec XRI 3, c'est lui qui sélectionne, la gâchette sert à « activer »), puis attraper le cube bleu et le poser dans le cercle vert.
 2. **Dissection** en 5 étapes, sur 50 points (−2 par erreur, chrono lancé après le tutoriel).
 3. **Bilan** sur le panneau : étoiles, mention (Excellent ≥ 90 %, Réussi ≥ 75 %, À revoir ≥ 50 %), score, erreurs, temps, puis bouton **Recommencer**.
 
