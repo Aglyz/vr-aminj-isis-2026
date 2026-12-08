@@ -437,7 +437,7 @@ namespace Projet.EditorTools
             spot.type = LightType.Spot;
             spot.spotAngle = 55f;
             spot.range = 3f;
-            spot.intensity = 3f;
+            spot.intensity = 1.6f; // 3 rendait la grenouille presque blanche
             spot.color = new Color(1f, 0.98f, 0.93f);
 
             foreach (Transform child in tableRoot.GetComponentsInChildren<Transform>()) child.gameObject.isStatic = true;
