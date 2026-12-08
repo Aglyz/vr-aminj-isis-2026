@@ -187,6 +187,10 @@ namespace Projet.EditorTools
             CreateForceps(metal);
             CreateScissors(metal);
 
+            // Vrais modèles 3D (low poly) à la place des formes simples, organes détachables.
+            // Appelé après les ciseaux : l'outil leur ajoute une lame coupante.
+            GrenouilleModeles.Appliquer(frog);
+
             // Organes : étape d'identification
             var identification = frog.AddComponent<OrganIdentificationStep>();
             identification.StepId = "identifier";
