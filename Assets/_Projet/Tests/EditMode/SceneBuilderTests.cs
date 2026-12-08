@@ -90,6 +90,17 @@ namespace Projet.Tests
             Assert.IsNotNull(GameObject.Find("Table_Dissection"), "Table de dissection");
             Assert.IsNotNull(GameObject.Find("Lampe_Operatoire"), "Lampe opératoire");
             Assert.IsNotNull(GameObject.Find("Plateau_Instruments"), "Plateau d'instruments");
+
+            // Salle vue par un expert : hygiène, déchets et sécurité à portée de main
+            foreach (string item in new[] { "Rince_Oeil", "Extincteur", "Panneau_Sortie", "Trousse_Secours", "Levier_Coude",
+                         "Essuie_Mains_Papier", "Armoire_Securite_Ventilee", "Affiche_Consignes", "Poster_Anatomie" })
+                Assert.IsNotNull(GameObject.Find(item), item);
+            Vector3 frogPos = GameObject.Find("Grenouille").transform.position;
+            Assert.Less(Vector3.Distance(GameObject.Find("Collecteur_OPCT").transform.position, frogPos), 0.8f, "Collecteur OPCT sur la table");
+            Assert.Less(Vector3.Distance(GameObject.Find("Poubelle_DASRI").transform.position, frogPos), 1.5f, "Poubelle DASRI à portée");
+            Assert.AreEqual(6, GameObject.Find("Salle_Medicale/Sol").transform.childCount, "Sol continu (1 objet) + 4 plinthes + tapis, plus de damier");
+            foreach (var hood in new[] { "Hotte_Aspiration", "Tube_Aspiration" })
+                Assert.IsNull(GameObject.Find(hood).GetComponent<Collider>(), $"{hood} ne doit pas bloquer le rayon des manettes");
             foreach (string tool in new[] { "Scalpel", "Pince", "Ciseaux", "Gants" })
                 Assert.IsNotNull(GameObject.Find(tool)?.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>(), $"{tool} saisissable");
 
