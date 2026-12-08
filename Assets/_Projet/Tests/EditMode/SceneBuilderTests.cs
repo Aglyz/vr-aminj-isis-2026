@@ -30,6 +30,12 @@ namespace Projet.Tests
             Assert.IsFalse(scenario.Steps[2].isTutorial, "La dissection n'est pas du tutoriel");
             Assert.AreEqual(50, scenario.MaxScore, "5 étapes notées x 10 points");
 
+            // Les gants ne disparaissent qu'à la fin de l'étape « gants », jamais pendant le tutoriel
+            foreach (var step in scenario.Steps)
+                Assert.AreEqual(step.id == "gants" ? 1 : 0, step.onComplete.GetPersistentEventCount(),
+                    $"Étape {step.id} : seule l'étape « gants » enfile les gants");
+            Assert.AreEqual("Apply", scenario.Steps.Find(st => st.id == "gants").onComplete.GetPersistentMethodName(0));
+
             // Tutoriel, fin de partie, sons
             Assert.IsNotNull(GameObject.Find("Coin_Tutoriel/Bouton_Vert"), "Bouton du tutoriel");
             Assert.IsNotNull(GameObject.Find("Coin_Tutoriel/Cube_Entrainement"), "Cube du tutoriel");

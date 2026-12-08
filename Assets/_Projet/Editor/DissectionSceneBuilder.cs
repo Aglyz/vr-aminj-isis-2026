@@ -224,7 +224,8 @@ namespace Projet.EditorTools
                 "Il faut ouvrir les deux rabats, à gauche et à droite."));
             scenario.Steps.Add(Step("identifier", "Anatomie", "Identifie les 5 organes : cœur, poumons, foie, estomac, intestin. Vise chacun et serre le bouton de saisie.",
                 "Vise un organe pour lire sa fiche, puis serre le bouton de saisie pour l'identifier."));
-            UnityEventTools.AddPersistentListener(scenario.Steps[0].onComplete, gloveSwap.Apply);
+            // Les gants s'enfilent à la fin de l'étape « gants » (et pas de la première étape : c'est le tutoriel).
+            UnityEventTools.AddPersistentListener(scenario.Steps.Find(st => st.id == "gants").onComplete, gloveSwap.Apply);
 
             if (save)
             {
