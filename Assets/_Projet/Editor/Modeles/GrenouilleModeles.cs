@@ -121,6 +121,7 @@ namespace Projet.EditorTools
                 filtre.sharedMesh = mesh;
                 rendu.sharedMaterials = Materiaux(modele, rendu.sharedMaterial, peau, mesh.subMeshCount);
                 RemplacerCollider(piece.gameObject, mesh);
+                if (modele == "Cavite") ColliderCavite(piece.gameObject, mesh);
                 appliquees++;
             }
             AjouterLameAuxCiseaux();
@@ -152,14 +153,19 @@ namespace Projet.EditorTools
             var detachable = go.GetComponent<OrganeDetachable>();
             if (detachable == null) detachable = go.AddComponent<OrganeDetachable>();
 
-            Transform ancien = piece.Find("Point_Section");
+            // Le point d'attache est placé à côté de l'organe (même parent), pas en enfant :
+            // OrganInfo ne le surligne pas et XRI ne le saisit pas avec l'organe.
+            string nomMarque = $"Point_Section_{piece.name}";
+            Transform ancien = piece.Find("Point_Section"); // ancienne version (enfant)
+            if (ancien != null) Object.DestroyImmediate(ancien.gameObject);
+            ancien = piece.parent.Find(nomMarque);
             if (ancien != null) Object.DestroyImmediate(ancien.gameObject);
             GameObject marque = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            marque.name = "Point_Section";
-            marque.transform.SetParent(piece, false);
+            marque.name = nomMarque;
+            marque.transform.SetParent(piece.parent, false);
             Vector3 local = point.Value;
             if (modele.EndsWith("_") && piece.localPosition.x < 0f) local.x = -local.x; // poumon droit : en miroir
-            marque.transform.localPosition = local;
+            marque.transform.localPosition = piece.localPosition + piece.localRotation * local;
             marque.transform.localScale = Vector3.one * 0.009f;
             marque.GetComponent<Renderer>().sharedMaterial = Mat("Point_Section", new Color(0.9f, 0.15f, 0.15f));
             var sphere = (SphereCollider)marque.GetComponent<Collider>();
@@ -198,6 +204,19 @@ namespace Projet.EditorTools
                 case "Cavite": return new[] { peau != null ? peau : actuel, actuel, oeil };
                 default: return new[] { actuel, actuel };
             }
+        }
+
+        /// <summary>
+        /// Fond de la cavité solide (MeshCollider non convexe) : un organe détaché qu'on lâche au-dessus
+        /// s'y pose au lieu de tomber à travers la grenouille. Le modèle fermé reste sans collider (incision).
+        /// </summary>
+        private static void ColliderCavite(GameObject cavite, Mesh mesh)
+        {
+            var collider = cavite.GetComponent<MeshCollider>();
+            if (collider == null) collider = cavite.AddComponent<MeshCollider>();
+            collider.sharedMesh = mesh;
+            collider.convex = false;
+            collider.isTrigger = false;
         }
 
         private static void RemplacerCollider(GameObject go, Mesh mesh)
