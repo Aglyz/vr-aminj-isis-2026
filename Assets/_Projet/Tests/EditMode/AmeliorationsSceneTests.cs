@@ -113,5 +113,17 @@ namespace Projet.Tests
             }
             StringAssert.Contains("veine abdominale", scenario.Steps.Find(s => s.id == "incision-peau").instruction);
         }
+
+        // Itération 9
+        [Test]
+        public void Iter09_BoutonHauteur_ToujoursVisibleEtAViser()
+        {
+            BuildScene();
+            var button = Object.FindAnyObjectByType<RecalibrerHauteur>();
+            Assert.IsNotNull(button, "Bouton Hauteur manquant");
+            Assert.IsTrue(button.gameObject.activeInHierarchy, "Disponible dès le début");
+            Assert.IsNotNull(button.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRSimpleInteractable>());
+            Assert.IsNull(button.GetComponentInParent<Projet.Core.HideAfterStep>(), "Pas caché après le tutoriel");
+        }
     }
 }

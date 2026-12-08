@@ -309,5 +309,29 @@ namespace Projet.Tests
             yield return Plonger(); // même geste, dans le délai : pas de double reproche
             Assert.AreEqual(1, vein.Touches);
         }
+
+        // Itération 9 : bouton « Hauteur » pour jouer assis
+        [UnityTest]
+        public IEnumerator Iter09_RecalibrerHauteur_MetLesYeuxAuNiveauDeLaTable()
+        {
+            scene = new TestScene("a");
+            GameObject origin = scene.Create("XR Origin");
+            GameObject head = scene.Create("Camera");
+            head.transform.SetParent(origin.transform);
+            head.transform.localPosition = new Vector3(0.1f, 1.1f, 0f); // joueur assis
+            var button = scene.Create("Bouton").AddComponent<RecalibrerHauteur>();
+            button.origin = origin.transform;
+            button.head = head.transform;
+            yield return null;
+
+            Assert.AreEqual(0.4f, button.Recalibrer(), 1e-4f);
+            Assert.AreEqual(1.5f, head.transform.position.y, 1e-4f);
+            Assert.AreEqual(0.1f, head.transform.position.x, 1e-4f, "Seule la hauteur change");
+
+            head.transform.localPosition = new Vector3(0f, 1.9f, 0f); // le joueur se lève
+            button.Recalibrer();
+            Assert.AreEqual(1.5f, head.transform.position.y, 1e-4f, "On peut redescendre");
+            Assert.IsEmpty(scene.Mistakes, "Ajuster la hauteur n'est jamais une erreur");
+        }
     }
 }

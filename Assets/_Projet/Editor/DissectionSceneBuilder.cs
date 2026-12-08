@@ -226,6 +226,7 @@ namespace Projet.EditorTools
             // --- Panneau de consignes -------------------------------------------------------
             CreatePanel(evaluation);
             CreateFloatingOrganCard();
+            CreateHeightButton();
 
             // --- Scénario ----------------------------------------------------------------------
             scenario.Steps.Clear();
@@ -604,12 +605,17 @@ namespace Projet.EditorTools
 
         private static void EndButton(Transform parent, string name, string caption, Vector3 position, Material material, bool exam)
         {
+            LabeledButton(parent, name, caption, position, material).AddComponent<RestartButton>().examMode = exam;
+        }
+
+        /// <summary>Bouton 3D à viser (XR Simple Interactable) avec son texte.</summary>
+        private static GameObject LabeledButton(Transform parent, string name, string caption, Vector3 position, Material material)
+        {
             var button = new GameObject(name);
-            button.transform.SetParent(parent, false);
+            if (parent != null) button.transform.SetParent(parent, false);
             button.transform.position = position;
             Prim(PrimitiveType.Cube, "Plaque", button.transform, Vector3.zero, new Vector3(0.3f, 0.12f, 0.03f), material, local: true);
             button.AddComponent<XRSimpleInteractable>();
-            button.AddComponent<RestartButton>().examMode = exam;
             var label = new GameObject("Texte", typeof(RectTransform), typeof(Canvas));
             label.transform.SetParent(button.transform, false);
             label.GetComponent<Canvas>().renderMode = RenderMode.WorldSpace;
@@ -620,6 +626,15 @@ namespace Projet.EditorTools
             var text = Text(label.transform, caption, 0f, 1f, 40, TextAlignmentOptions.Center); // 48 coupait « Recommencer » en deux
             text.text = caption;
             text.color = Color.black;
+            return button;
+        }
+
+        /// <summary>Bouton « Hauteur », toujours disponible à gauche du panneau : jouer assis ou à petite taille.</summary>
+        private static void CreateHeightButton()
+        {
+            GameObject button = LabeledButton(null, "Bouton_Hauteur", "Ajuster\nla hauteur", new Vector3(-0.75f, 1.3f, 1.05f),
+                Mat("Bouton_Hauteur_Bleu", new Color(0.45f, 0.75f, 1f)));
+            button.AddComponent<RecalibrerHauteur>();
         }
 
         private static void PointLight(Transform parent, string name, Vector3 position, float intensity, float range)
