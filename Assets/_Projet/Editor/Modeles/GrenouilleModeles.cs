@@ -20,24 +20,51 @@ namespace Projet.EditorTools
         public const string DossierModeles = "Assets/_Projet/Models/Grenouille";
         private const string DossierMateriaux = "Assets/_Projet/Materials/Grenouille";
 
-        /// <summary>Chemin de l'objet sous « Grenouille » -> nom du fichier FBX.</summary>
+        /// <summary>
+        /// Chemin de l'objet sous « Grenouille » -> nom du fichier FBX. Un nom qui finit par « _ » reçoit le suffixe
+        /// du côté de l'animal, déduit de la position en X et non du nom de l'objet : la grenouille est sur le dos,
+        /// tête vers +Z, donc sa GAUCHE (G) est en X positif et sa DROITE (D) en X négatif.
+        /// </summary>
         public static readonly (string chemin, string modele)[] Pieces =
         {
             ("Modele_Ferme/Corps", "Corps"),
             ("Modele_Ouvert/Cavite", "Cavite"),
-            ("Modele_Ouvert/Rabat_Gauche/Peau", "Rabat_Gauche"),
-            ("Modele_Ouvert/Rabat_Droit/Peau", "Rabat_Droit"),
-            ("Patte_ArriereG", "Patte_ArriereG"),
-            ("Patte_ArriereD", "Patte_ArriereD"),
-            ("Patte_AvantG", "Patte_AvantG"),
-            ("Patte_AvantD", "Patte_AvantD"),
+            ("Modele_Ouvert/Rabat_Gauche/Peau", "Rabat_"),
+            ("Modele_Ouvert/Rabat_Droit/Peau", "Rabat_"),
+            ("Patte_ArriereG", "Patte_Arriere_"),
+            ("Patte_ArriereD", "Patte_Arriere_"),
+            ("Patte_AvantG", "Patte_Avant_"),
+            ("Patte_AvantD", "Patte_Avant_"),
             ("Modele_Ouvert/Coeur", "Coeur"),
-            ("Modele_Ouvert/Poumon_G", "Poumon_G"),
-            ("Modele_Ouvert/Poumon_D", "Poumon_D"),
+            ("Modele_Ouvert/Poumon_G", "Poumon_"),
+            ("Modele_Ouvert/Poumon_D", "Poumon_"),
             ("Modele_Ouvert/Foie", "Foie"),
             ("Modele_Ouvert/Estomac", "Estomac"),
             ("Modele_Ouvert/Intestin", "Intestin"),
         };
+
+        /// <summary>
+        /// Disposition anatomique des organes (repère Grenouille), identique à POSITIONS dans generer_grenouille.py.
+        /// Estomac à gauche de l'animal (X+), cœur entre les lobes du foie, poumons en retrait sur les côtés.
+        /// Pour les poumons, seul le signe de X d'origine est gardé.
+        /// </summary>
+        public static readonly (string organe, Vector3 position)[] Positions =
+        {
+            ("Coeur", new Vector3(0f, 0.04f, 0.078f)),
+            ("Foie", new Vector3(0f, 0.03f, 0.045f)),
+            ("Poumon_", new Vector3(0.044f, 0.022f, 0.09f)),
+            ("Estomac", new Vector3(0.034f, 0.027f, -0.012f)),
+            ("Intestin", new Vector3(-0.006f, 0.024f, -0.072f)),
+        };
+
+        /// <summary>Nom du FBX pour une pièce : ajoute G ou D selon le côté de l'animal où elle se trouve.</summary>
+        public static string ModelePour(Transform piece, string modele)
+        {
+            if (!modele.EndsWith("_")) return modele;
+            float x = piece.localPosition.x;
+            if (piece.name == "Peau" && piece.parent != null) x = piece.parent.localPosition.x; // rabat : côté du pivot
+            return modele + (x >= 0f ? "G" : "D");
+        }
 
         [MenuItem("Dissection/Appliquer les modèles de grenouille")]
         public static void AppliquerDepuisMenu()
@@ -64,20 +91,33 @@ namespace Projet.EditorTools
             foreach (var (chemin, modele) in Pieces)
             {
                 Transform piece = grenouille.transform.Find(chemin);
-                Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{DossierModeles}/{modele}.fbx");
-                if (piece == null || mesh == null) continue;
+                if (piece == null) continue;
+                Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>($"{DossierModeles}/{ModelePour(piece, modele)}.fbx");
+                if (mesh == null) continue;
 
                 var filtre = piece.GetComponent<MeshFilter>();
                 var rendu = piece.GetComponent<MeshRenderer>();
                 if (filtre == null || rendu == null) continue;
 
                 piece.localScale = Vector3.one;
+                PlacerOrgane(piece, modele);
                 filtre.sharedMesh = mesh;
                 rendu.sharedMaterials = Materiaux(modele, rendu.sharedMaterial, peau, mesh.subMeshCount);
                 RemplacerCollider(piece.gameObject, mesh);
                 appliquees++;
             }
             return appliquees;
+        }
+
+        private static void PlacerOrgane(Transform piece, string modele)
+        {
+            foreach (var (organe, position) in Positions)
+            {
+                if (organe != modele) continue;
+                Vector3 p = position;
+                if (modele.EndsWith("_") && piece.localPosition.x < 0f) p.x = -p.x;
+                piece.localPosition = p;
+            }
         }
 
         private static Material[] Materiaux(string modele, Material actuel, Material peau, int sousMaillages)

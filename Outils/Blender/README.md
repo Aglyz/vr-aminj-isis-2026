@@ -2,7 +2,7 @@
 
 `generer_grenouille.py` fabrique les modèles low poly de la grenouille de dissection et les exporte en FBX
 dans `Assets/_Projet/Models/Grenouille/` : corps fermé, cavité ouverte, 4 pattes, 2 rabats de peau et
-6 organes (Coeur, Poumon_G, Poumon_D, Foie, Estomac, Intestin). Environ 6 000 triangles en tout, adapté au Quest.
+6 organes (Coeur, Poumon_G, Poumon_D, Foie, Estomac, Intestin). Environ 6 500 triangles en tout, adapté au Quest.
 
 Les modèles sont 100 % générés par le script : aucune licence tierce.
 
@@ -23,3 +23,14 @@ et le collider (MeshCollider convexe) changent.
 
 Toutes les cotes du script sont dans le repère local Unity des objets du générateur de scène
 (mètres, Y en haut, +Z vers la tête, grenouille sur le dos, échelle x3).
+
+## Anatomie
+
+La grenouille est **sur le dos**, tête vers +Z : sa **gauche est en X positif** (à droite du joueur).
+Les suffixes `_G` / `_D` des fichiers désignent le côté de l'animal ; l'outil Unity choisit le bon modèle
+d'après la position en X, pas d'après le nom de l'objet.
+
+Disposition (fiches de dissection classiques et relecture SVT du projet) : cœur à 3 cavités (2 oreillettes,
+1 ventricule, bulbe artériel) entre les lobes du foie ; foie à 3 lobes (droit, gauche antérieur, gauche
+postérieur) ; poumons en retrait sur les côtés ; estomac en J à gauche ; duodénum, iléon enroulé puis gros
+intestin vers le cloaque. L'outil Unity place les organes à ces positions.

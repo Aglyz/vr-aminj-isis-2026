@@ -257,8 +257,8 @@ PIVOT_Y = 0.048
 Z_RABAT = (-0.13, 0.12)
 
 
-def rabat_droit():
-    """Peau du rabat droit, épousant le ventre, dans le repère de son objet 'Peau'."""
+def rabat_x_positif():
+    """Peau du rabat en X+ (côté gauche de l'animal), épousant le ventre, dans le repère de son objet 'Peau'."""
     origine = (0.085 - 0.0425, PIVOT_Y, 0.0)
     nu, nv, ep = 6, 14, 0.003
     m = Maillage()
@@ -292,7 +292,7 @@ def rabat_droit():
 
 
 # ---------------------------------------------------------------------------------------------
-# Pattes (dans le repère de chaque objet Patte_*, côté droit ; le côté gauche est en miroir)
+# Pattes (dans le repère de chaque objet Patte_*, côté X+ = gauche de l'animal ; l'autre en miroir)
 # ---------------------------------------------------------------------------------------------
 
 def doigts(base, directions, longueur, rayon, palmure):
@@ -337,60 +337,92 @@ def patte_avant():
 # Organes (chacun centré sur l'origine de son objet Unity)
 # ---------------------------------------------------------------------------------------------
 
+# Disposition anatomique (repère Grenouille). La grenouille est sur le dos, tête vers +Z :
+# la GAUCHE de l'animal est donc en X POSITIF (à droite du joueur), sa droite en X négatif.
+# Sources : fiches de dissection (Biology Corner / LibreTexts, Carolina) et relecture SVT du projet.
+#  - Cœur : sur la ligne médiane, en avant, niché entre les lobes du foie.
+#  - Foie : le plus gros organe, 3 lobes (droit, gauche antérieur, gauche postérieur), brun-rouge.
+#  - Poumons : 2 sacs spongieux, en avant et sur les côtés, plus profonds (sous le foie et le cœur).
+#  - Estomac : à GAUCHE de l'animal, en J, sort de sous le lobe gauche du foie.
+#  - Intestin : duodénum droit, iléon enroulé (tenu par le mésentère), gros intestin plus large
+#    qui descend vers le cloaque, sur la ligne médiane à l'arrière.
+POSITIONS = {
+    "Coeur": (0.0, 0.04, 0.078),
+    "Foie": (0.0, 0.03, 0.045),
+    "Poumon": (0.044, 0.022, 0.09),      # signe de X selon le côté (+ gauche, - droite)
+    "Estomac": (0.034, 0.027, -0.012),
+    "Intestin": (-0.006, 0.024, -0.072),
+}
+
+
 def coeur():
+    """Cœur à 3 cavités : 2 oreillettes en avant, 1 ventricule triangulaire pointant vers l'arrière,
+    bulbe artériel (conus arteriosus) qui part du ventricule et se divise en deux troncs."""
     m = Maillage()
 
     def ventricule(ux, uy, uz):
-        k = 1.0 + 0.45 * uz if uz < 0 else 1.0  # pointe vers l'arrière
-        return (ux * 0.012 * k, uy * 0.010 * k, -0.004 + uz * 0.013)
+        k = 1.0 + 0.6 * uz if uz < 0 else 1.0 - 0.15 * uz  # cône arrondi, pointe vers l'arrière
+        return (ux * 0.012 * k, uy * 0.009 * k, -0.005 + uz * 0.014)
     m.ajouter(sphere_uv(12, 8, ventricule))
-    m.ajouter(ellipsoide((-0.0075, 0.002, 0.008), (0.0075, 0.0068, 0.0068), 10, 6))  # oreillette gauche
-    m.ajouter(ellipsoide((0.0075, 0.002, 0.008), (0.0075, 0.0068, 0.0068), 10, 6))   # oreillette droite
-    m.ajouter(tube(catmull([(0, 0.006, 0.0), (0.002, 0.009, 0.008), (0.0, 0.008, 0.016)], 3),
-                   [0.0035, 0.0034, 0.0032, 0.003, 0.003, 0.003, 0.0028], cotes=7))      # bulbe artériel
+    m.ajouter(ellipsoide((0.0075, 0.0, 0.009), (0.0078, 0.0065, 0.0065), 10, 6))   # oreillette gauche
+    m.ajouter(ellipsoide((-0.0075, 0.0, 0.009), (0.0078, 0.0065, 0.0065), 10, 6))  # oreillette droite
+    bulbe = catmull([(-0.002, 0.006, 0.0), (-0.003, 0.009, 0.007), (0.0, 0.009, 0.014)], 3)
+    m.ajouter(tube(bulbe, [0.0036 - 0.0002 * i for i in range(len(bulbe))], cotes=7))
+    for s in (1, -1):  # troncs artériels gauche et droit
+        m.ajouter(tube(catmull([(0.0, 0.009, 0.014), (0.006 * s, 0.008, 0.019), (0.011 * s, 0.006, 0.021)], 2),
+                       [0.0025, 0.0023, 0.0021, 0.002, 0.0019], cotes=6))
     return m
 
 
-def poumon_droit():
+def poumon_gauche():
+    """Sac spongieux, plus large à l'arrière, s'affinant vers la bronche (vers la tête et le centre)."""
     def d(ux, uy, uz):
-        k = 1.0 + 0.07 * math.sin(6 * ux + 1) * math.sin(5 * uz) + 0.05 * math.cos(7 * uy + 2 * uz)
-        pointe = 1.0 - 0.35 * max(0.0, uz)  # s'affine vers la bronche (vers la tête)
-        return (ux * 0.019 * k * pointe, uy * 0.0105 * k * pointe, uz * 0.026 * k)
-    m = sphere_uv(12, 9, d)
-    m.ajouter(tube([(0, 0, 0.024), (-0.004, 0.0, 0.03)], [0.0025, 0.002], cotes=6))
+        k = 1.0 + 0.08 * math.sin(7 * ux + 1) * math.sin(6 * uz) + 0.06 * math.cos(8 * uy + 3 * uz)
+        pointe = 1.0 - 0.35 * max(0.0, uz)
+        return (ux * 0.017 * k * pointe, uy * 0.0095 * k * pointe, uz * 0.025 * k)
+    m = sphere_uv(14, 10, d)
+    m.ajouter(tube([(-0.002, 0.0, 0.022), (-0.007, 0.001, 0.029)], [0.0025, 0.002], cotes=6))
     return m
 
 
 def foie():
+    """3 lobes brun-rouge. Le lobe droit (X-) et les deux lobes gauches (X+) encadrent le cœur."""
     m = Maillage()
-    m.ajouter(ellipsoide((-0.026, 0.0, -0.003), (0.027, 0.0085, 0.026), 12, 7, bosses=0.04, graine=1))
-    m.ajouter(ellipsoide((0.026, 0.0, 0.0), (0.025, 0.0085, 0.024), 12, 7, bosses=0.04, graine=2))
-    m.ajouter(ellipsoide((0.0, 0.002, 0.012), (0.014, 0.0075, 0.015), 10, 6))
+    m.ajouter(ellipsoide((-0.027, 0.0, 0.006), (0.024, 0.0085, 0.03), 12, 7, bosses=0.04, graine=1))   # droit
+    m.ajouter(ellipsoide((0.027, 0.0, 0.012), (0.024, 0.0085, 0.026), 12, 7, bosses=0.04, graine=2))   # gauche antérieur
+    m.ajouter(ellipsoide((0.032, -0.003, -0.022), (0.018, 0.0075, 0.02), 10, 6, bosses=0.04, graine=3))  # gauche postérieur
+    m.ajouter(ellipsoide((0.0, -0.002, 0.0), (0.016, 0.006, 0.014), 8, 5))                                # pont médian
     return m
 
 
 def estomac():
-    ctrl = [(0.010, 0.002, 0.036), (0.004, 0.0, 0.02), (-0.008, 0.0, 0.0), (-0.006, 0.0, -0.02), (0.006, 0.0, -0.032), (0.016, 0.0, -0.034)]
+    """Estomac en J, à gauche de l'animal : part de l'œsophage (près du centre, sous le cœur),
+    descend le long du flanc gauche puis revient vers le centre jusqu'au pylore."""
+    ctrl = [(-0.022, 0.003, 0.05), (-0.01, 0.002, 0.035), (0.004, 0.0, 0.015), (0.006, 0.0, -0.008),
+            (-0.002, 0.0, -0.026), (-0.016, 0.0, -0.032)]
     chemin = catmull(ctrl, 4)
     n = len(chemin)
-    r = [0.005 + 0.008 * math.sin(math.pi * min(1.0, i / (n * 0.8))) for i in range(n)]
-    r[-1] = 0.0045
+    r = [0.0045 + 0.0085 * math.sin(math.pi * min(1.0, 0.15 + i / (n * 0.85))) for i in range(n)]
+    r[-1] = 0.004
     return tube(chemin, r, cotes=10, aplatir=0.75)
 
 
 def intestin():
-    """Anses intestinales en lacets, aplaties, tenant dans 8 x 7 cm."""
-    ctrl = [(-0.034, 0.002, 0.03)]
-    rangs = [0.025, 0.0085, -0.0085, -0.025]
+    """Duodénum (droit) depuis le pylore, iléon enroulé, puis gros intestin plus large vers le cloaque.
+    L'origine (0, 0, 0) est au centre de l'iléon ; le pylore est en (0.024, 0, 0.028)."""
+    m = Maillage()
+    duodenum = [(0.024, 0.002, 0.028), (0.012, 0.003, 0.03), (-0.006, 0.003, 0.028), (-0.024, 0.002, 0.024)]
+    ileon = [(-0.034, 0.002, 0.018)]
+    rangs = [0.016, 0.004, -0.008]
     for k, z in enumerate(rangs):
-        xs = (-0.03, 0.03) if k % 2 == 0 else (0.03, -0.03)
-        ctrl.append((xs[0] * 0.9, 0.002 * (k % 2), z))
-        ctrl.append((0.0, 0.004, z + 0.002 * (-1) ** k))
-        ctrl.append((xs[1] * 0.9, 0.002 * ((k + 1) % 2), z))
-    ctrl.append((-0.036, 0.001, -0.034))
-    chemin = catmull(ctrl, 3)
-    r = [0.0072 + 0.0008 * math.sin(i * 1.7) for i in range(len(chemin))]
-    return tube(chemin, r, cotes=8, aplatir=0.8)
+        xs = (-0.028, 0.026) if k % 2 == 0 else (0.026, -0.028)
+        ileon += [(xs[0], 0.003 * (k % 2), z), (0.0, 0.005, z + 0.0015 * (-1) ** k), (xs[1], 0.003 * ((k + 1) % 2), z)]
+    ileon.append((-0.03, 0.002, -0.018))
+    chemin = catmull(duodenum[:-1] + [duodenum[-1]] + ileon, 3)
+    m.ajouter(tube(chemin, [0.0055 + 0.0006 * math.sin(i * 1.7) for i in range(len(chemin))], cotes=8, aplatir=0.8))
+    gros = catmull([(-0.03, 0.002, -0.018), (-0.014, 0.002, -0.026), (-0.002, 0.001, -0.036), (0.0, 0.0, -0.05)], 3)
+    m.ajouter(tube(gros, [lerp(0.006, 0.0095, min(1, i / 4)) for i in range(len(gros))], cotes=9, aplatir=0.8))
+    return m
 
 
 # ---------------------------------------------------------------------------------------------
@@ -457,24 +489,25 @@ def exporter(ob):
 
 
 def construire():
-    """Retourne {nom: (maillage, matériaux, position de l'objet dans le repère Grenouille)}."""
-    pieces = {
+    """Retourne {nom: (maillage, matériaux, position de l'objet dans le repère Grenouille)}.
+    Suffixe _G / _D = côté GAUCHE / DROIT DE L'ANIMAL (sur le dos : gauche en X+, droite en X-)."""
+    px, py, pz = POSITIONS["Poumon"]
+    return {
         "Corps": (corps(), ["Peau", "Ventre"], (0, 0, 0)),
         "Cavite": (cavite(), ["Peau", "Cavite"], (0, 0, 0)),
-        "Rabat_Droit": (rabat_droit(), ["Peau"], (0.0425, PIVOT_Y, 0)),
-        "Rabat_Gauche": (rabat_droit().miroir_x(), ["Peau"], (-0.0425, PIVOT_Y, 0)),
-        "Patte_ArriereD": (patte_arriere(), ["Peau"], (0.12, 0.005, -0.13)),
-        "Patte_ArriereG": (patte_arriere().miroir_x(), ["Peau"], (-0.12, 0.005, -0.13)),
-        "Patte_AvantD": (patte_avant(), ["Peau"], (0.1, 0.005, 0.12)),
-        "Patte_AvantG": (patte_avant().miroir_x(), ["Peau"], (-0.1, 0.005, 0.12)),
-        "Coeur": (coeur(), ["Coeur"], (0, 0.03, 0.08)),
-        "Poumon_D": (poumon_droit(), ["Poumon"], (0.045, 0.028, 0.075)),
-        "Poumon_G": (poumon_droit().miroir_x(), ["Poumon"], (-0.045, 0.028, 0.075)),
-        "Foie": (foie(), ["Foie"], (0, 0.034, 0.025)),
-        "Estomac": (estomac(), ["Estomac"], (-0.035, 0.03, -0.03)),
-        "Intestin": (intestin(), ["Intestin"], (0.025, 0.028, -0.075)),
+        "Rabat_G": (rabat_x_positif(), ["Peau"], (0.0425, PIVOT_Y, 0)),
+        "Rabat_D": (rabat_x_positif().miroir_x(), ["Peau"], (-0.0425, PIVOT_Y, 0)),
+        "Patte_Arriere_G": (patte_arriere(), ["Peau"], (0.12, 0.005, -0.13)),
+        "Patte_Arriere_D": (patte_arriere().miroir_x(), ["Peau"], (-0.12, 0.005, -0.13)),
+        "Patte_Avant_G": (patte_avant(), ["Peau"], (0.1, 0.005, 0.12)),
+        "Patte_Avant_D": (patte_avant().miroir_x(), ["Peau"], (-0.1, 0.005, 0.12)),
+        "Coeur": (coeur(), ["Coeur"], POSITIONS["Coeur"]),
+        "Poumon_G": (poumon_gauche(), ["Poumon"], (px, py, pz)),
+        "Poumon_D": (poumon_gauche().miroir_x(), ["Poumon"], (-px, py, pz)),
+        "Foie": (foie(), ["Foie"], POSITIONS["Foie"]),
+        "Estomac": (estomac(), ["Estomac"], POSITIONS["Estomac"]),
+        "Intestin": (intestin(), ["Intestin"], POSITIONS["Intestin"]),
     }
-    return pieces
 
 
 def vider_scene():
@@ -527,11 +560,11 @@ def rendus(dossier, objets, positions):
         sc.render.filepath = os.path.join(dossier, fichier)
         bpy.ops.render.render(write_still=True)
 
-    pattes = ["Patte_ArriereD", "Patte_ArriereG", "Patte_AvantD", "Patte_AvantG"]
-    organes = ["Coeur", "Poumon_D", "Poumon_G", "Foie", "Estomac", "Intestin"]
+    pattes = ["Patte_Arriere_G", "Patte_Arriere_D", "Patte_Avant_G", "Patte_Avant_D"]
+    organes = ["Coeur", "Poumon_G", "Poumon_D", "Foie", "Estomac", "Intestin"]
     vue("1_fermee.png", ["Corps"] + pattes, (0.0, 0.42, -0.42), (0, 0, 0.0))
     # Rabats ouverts : rotation autour de leur pivot (comme FlapOpener)
-    for nom, signe in (("Rabat_Droit", -1), ("Rabat_Gauche", 1)):
+    for nom, signe in (("Rabat_G", -1), ("Rabat_D", 1)):
         ob = objets[nom]
         pivot = (0.085 if signe < 0 else -0.085, PIVOT_Y, 0)
         ang = math.radians(110 * signe)
@@ -541,8 +574,8 @@ def rendus(dossier, objets, positions):
         ny = lx * math.sin(ang) + ly * math.cos(ang)
         ob.location = vers_blender((pivot[0] + nx, pivot[1] + ny, 0))
         ob.rotation_euler = (0, ang, 0)
-    vue("2_ouverte.png", ["Cavite", "Rabat_Droit", "Rabat_Gauche"] + pattes + organes, (0.0, 0.42, -0.36), (0, 0, 0.0))
-    vue("3_organes.png", ["Cavite"] + organes, (0.0, 0.24, -0.2), (0, 0.02, 0.0))
+    vue("2_ouverte.png", ["Cavite", "Rabat_G", "Rabat_D"] + pattes + organes, (0.0, 0.42, -0.36), (0, 0, 0.0))
+    vue("3_organes.png", ["Cavite"] + organes, (0.0, 0.3, -0.17), (0, 0.02, 0.0))
 
 
 def _visee(direction):

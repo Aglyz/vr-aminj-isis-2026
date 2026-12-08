@@ -12,7 +12,8 @@ namespace Projet.Tests
         public void ChaquePieceAUnModeleFbx()
         {
             foreach (var (_, modele) in GrenouilleModeles.Pieces)
-                Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Mesh>($"{GrenouilleModeles.DossierModeles}/{modele}.fbx"), $"Modèle manquant : {modele}");
+                foreach (string nom in modele.EndsWith("_") ? new[] { modele + "G", modele + "D" } : new[] { modele })
+                    Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Mesh>($"{GrenouilleModeles.DossierModeles}/{nom}.fbx"), $"Modèle manquant : {nom}");
         }
 
         [Test]
@@ -27,7 +28,7 @@ namespace Projet.Tests
             Assert.AreEqual(6, organes.Length, "Organes");
             foreach (OrganInfo organe in organes)
             {
-                Assert.AreEqual(organe.name, organe.GetComponent<MeshFilter>().sharedMesh.name, $"Maillage de {organe.name}");
+                StringAssert.StartsWith(organe.name.Split('_')[0], organe.GetComponent<MeshFilter>().sharedMesh.name, $"Maillage de {organe.name}");
                 var collider = organe.GetComponent<MeshCollider>();
                 Assert.IsNotNull(collider, $"{organe.name} reste sélectionnable");
                 Assert.IsTrue(collider.convex);
@@ -35,6 +36,17 @@ namespace Projet.Tests
                 Bounds b = collider.sharedMesh.bounds;
                 Assert.Less(b.size.magnitude, 0.2f, $"{organe.name} : taille plausible (unités en mètres)");
                 Assert.Greater(b.size.magnitude, 0.02f, $"{organe.name} : taille plausible (unités en mètres)");
+            }
+
+            // Grenouille sur le dos, tête vers +Z : la gauche de l'animal est en X positif.
+            Transform ouvert = grenouille.transform.Find("Modele_Ouvert");
+            Assert.Greater(ouvert.Find("Estomac").localPosition.x, 0f, "L'estomac est à gauche de l'animal (X+)");
+            Assert.Greater(ouvert.Find("Coeur").localPosition.z, ouvert.Find("Foie").localPosition.z, "Le cœur est en avant du foie");
+            foreach (string nom in new[] { "Poumon_G", "Poumon_D" })
+            {
+                Transform poumon = ouvert.Find(nom);
+                string attendu = poumon.localPosition.x >= 0f ? "Poumon_G" : "Poumon_D";
+                Assert.AreEqual(attendu, poumon.GetComponent<MeshFilter>().sharedMesh.name, $"Modèle du bon côté pour {nom}");
             }
 
             Mesh corps = grenouille.transform.Find("Modele_Ferme/Corps").GetComponent<MeshFilter>().sharedMesh;
