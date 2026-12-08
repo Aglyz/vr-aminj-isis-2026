@@ -236,6 +236,14 @@ namespace Projet.EditorTools
                 "Il faut ouvrir les deux rabats, à gauche et à droite."));
             scenario.Steps.Add(Step("identifier", "Anatomie", "Identifie les 5 organes : cœur, poumons, foie, estomac, intestin. Vise chacun et serre le bouton de saisie.",
                 "Vise un organe pour lire sa fiche, puis serre le bouton de saisie pour l'identifier."));
+            // Messages de réussite propres à chaque étape : ils rappellent ce qui vient d'être appris.
+            SetSuccess(scenario, "tuto-bouton", "Bien visé ! Le rayon sert pour les objets loin de toi.");
+            SetSuccess(scenario, "tuto-saisir", "Parfait, tu sais attraper. La dissection commence !");
+            SetSuccess(scenario, "gants", "Gants enfilés : on se protège avant de toucher l'animal.");
+            SetSuccess(scenario, "epingler", "Grenouille bien fixée, ventre vers le haut !");
+            SetSuccess(scenario, "incision-peau", "Belle incision : la peau est ouverte le long de la ligne médiane.");
+            SetSuccess(scenario, "rabats", "Rabats écartés : les organes sont visibles.");
+            SetSuccess(scenario, "identifier", "Les 5 organes sont identifiés, bravo !");
             // Les gants s'enfilent à la fin de l'étape « gants » (et pas de la première étape : c'est le tutoriel).
             UnityEventTools.AddPersistentListener(scenario.Steps.Find(st => st.id == "gants").onComplete, gloveSwap.Apply);
 
@@ -249,6 +257,9 @@ namespace Projet.EditorTools
         }
 
         // --- Aides ------------------------------------------------------------------------------
+
+        private static void SetSuccess(ScenarioManager scenario, string id, string message) =>
+            scenario.Steps.Find(st => st.id == id).successMessage = message;
 
         private static ScenarioStep Step(string id, string title, string instruction, string hint) =>
             new ScenarioStep { id = id, title = title, instruction = instruction, hint = hint, points = 10 };

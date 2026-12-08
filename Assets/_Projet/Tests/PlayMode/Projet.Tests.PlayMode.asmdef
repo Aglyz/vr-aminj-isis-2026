@@ -4,6 +4,7 @@
     "references": [
         "Projet.Runtime",
         "Unity.XR.Interaction.Toolkit",
+        "Unity.TextMeshPro",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

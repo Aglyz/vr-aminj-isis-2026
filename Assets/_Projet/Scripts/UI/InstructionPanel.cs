@@ -56,7 +56,7 @@ namespace Projet.UI
             }
         }
 
-        private void OnStepCompleted(int index, ScenarioStep step) => ShowFeedback("Bravo !", successColor);
+        private void OnStepCompleted(int index, ScenarioStep step) => ShowFeedback(step.SuccessText, successColor);
 
         private void OnMistake(string remediation) => ShowFeedback(remediation, errorColor);
 

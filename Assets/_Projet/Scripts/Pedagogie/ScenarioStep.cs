@@ -25,6 +25,14 @@ namespace Projet.Pedagogie
         [Tooltip("Remédiation : aide affichée quand le joueur se trompe pendant cette étape.")]
         public string hint;
 
+        [Tooltip("Message de réussite propre à l'étape (ex : « Grenouille bien fixée ! »). Vide = « Bravo ! ».")]
+        public string successMessage;
+
+        /// <summary>Message affiché quand l'étape est validée.</summary>
+        public string SuccessText => string.IsNullOrEmpty(successMessage) ? DefaultSuccess : successMessage;
+
+        public const string DefaultSuccess = "Bravo !";
+
         [Tooltip("Points gagnés quand l'étape est validée.")]
         public int points = 10;
 
