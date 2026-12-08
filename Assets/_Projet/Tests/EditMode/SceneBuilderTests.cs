@@ -48,6 +48,7 @@ namespace Projet.Tests
             Assert.IsNotNull(Object.FindAnyObjectByType<ShowWhenFinished>().target, "Bouton Recommencer relié");
             Assert.IsNotNull(Object.FindAnyObjectByType<Projet.Core.MusicPlayer>(), "Musique");
             Assert.IsNotNull(Object.FindAnyObjectByType<Projet.Core.Haptics>(), "Vibrations");
+            Assert.IsNotNull(Object.FindAnyObjectByType<PlayerHands>()?.skinMaterial, "Mains virtuelles avec matériau de peau");
             Assert.GreaterOrEqual(Object.FindObjectsByType<StepHighlight>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, 10, "Objets mis en évidence");
 
             // Salle médicale : 4 murs, table au centre, lampe, instruments
