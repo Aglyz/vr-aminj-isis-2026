@@ -20,7 +20,7 @@ namespace Projet.EditorTools
     /// par les vrais modèles 3D : paillasse, grenouille, gants, épingles, scalpel, organes,
     /// panneau de consignes, managers et 5 étapes de scénario déjà branchées.
     /// </summary>
-    public static class DissectionSceneBuilder
+    public static partial class DissectionSceneBuilder
     {
         public const string ScenePath = "Assets/_Projet/Scenes/Dissection_Proto.unity";
         private const string MaterialFolder = "Assets/_Projet/Materials/Proto";
@@ -371,87 +371,6 @@ namespace Projet.EditorTools
             rect.anchorMax = new Vector2(0.96f, yMax);
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
-        }
-
-        // --- Salle médicale ------------------------------------------------------------------
-        // Pièce de 6 m x 6 m centrée sur la table (x = 0, z = 0.55). Le joueur démarre à l'origine,
-        // face à la table (axe +z). Tout le décor est statique (lumière et batching optimisés).
-
-        private const float RoomCenterZ = 0.55f, RoomHalf = 3f, RoomHeight = 3f;
-
-        private static void CreateMedicalRoom()
-        {
-            var room = new GameObject("Salle_Medicale");
-            Transform r = room.transform;
-
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.55f, 0.6f, 0.62f);
-
-            Material wall = Mat("Mur_Medical", new Color(0.86f, 0.93f, 0.92f));
-            Material stripe = Mat("Bande_Bleue", new Color(0.2f, 0.45f, 0.65f));
-            Material white = Mat("Blanc_Laque", new Color(0.96f, 0.97f, 0.98f));
-            Material steel = Mat("Inox", new Color(0.7f, 0.72f, 0.75f));
-
-            // Sol carrelé (damier de dalles de 1 m), plafond
-            Material tileA = Mat("Carrelage_A", new Color(0.82f, 0.86f, 0.88f));
-            Material tileB = Mat("Carrelage_B", new Color(0.74f, 0.79f, 0.82f));
-            var floor = new GameObject("Sol");
-            floor.transform.SetParent(r, false);
-            for (int x = 0; x < 6; x++)
-                for (int z = 0; z < 6; z++)
-                    Prim(PrimitiveType.Cube, $"Dalle_{x}_{z}", floor.transform, new Vector3(-2.5f + x, -0.05f, RoomCenterZ - 2.5f + z), new Vector3(1f, 0.1f, 1f), (x + z) % 2 == 0 ? tileA : tileB);
-            Prim(PrimitiveType.Cube, "Plafond", r, new Vector3(0, RoomHeight + 0.05f, RoomCenterZ), new Vector3(6f, 0.1f, 6f), white);
-
-            // Murs + bande bleue
-            var walls = new GameObject("Murs");
-            walls.transform.SetParent(r, false);
-            Prim(PrimitiveType.Cube, "Mur_Fond", walls.transform, new Vector3(0, RoomHeight / 2, RoomCenterZ + RoomHalf), new Vector3(6f, RoomHeight, 0.1f), wall);
-            Prim(PrimitiveType.Cube, "Mur_Entree", walls.transform, new Vector3(0, RoomHeight / 2, RoomCenterZ - RoomHalf), new Vector3(6f, RoomHeight, 0.1f), wall);
-            Prim(PrimitiveType.Cube, "Mur_Gauche", walls.transform, new Vector3(-RoomHalf, RoomHeight / 2, RoomCenterZ), new Vector3(0.1f, RoomHeight, 6f), wall);
-            Prim(PrimitiveType.Cube, "Mur_Droit", walls.transform, new Vector3(RoomHalf, RoomHeight / 2, RoomCenterZ), new Vector3(0.1f, RoomHeight, 6f), wall);
-            Prim(PrimitiveType.Cube, "Bande_Fond", r, new Vector3(0, 1.1f, RoomCenterZ + RoomHalf - 0.06f), new Vector3(6f, 0.12f, 0.02f), stripe);
-            Prim(PrimitiveType.Cube, "Bande_Entree", r, new Vector3(0, 1.1f, RoomCenterZ - RoomHalf + 0.06f), new Vector3(6f, 0.12f, 0.02f), stripe);
-            Prim(PrimitiveType.Cube, "Bande_Gauche", r, new Vector3(-RoomHalf + 0.06f, 1.1f, RoomCenterZ), new Vector3(0.02f, 0.12f, 6f), stripe);
-            Prim(PrimitiveType.Cube, "Bande_Droite", r, new Vector3(RoomHalf - 0.06f, 1.1f, RoomCenterZ), new Vector3(0.02f, 0.12f, 6f), stripe);
-
-            // Porte derrière le joueur
-            Prim(PrimitiveType.Cube, "Porte", r, new Vector3(1.6f, 1.05f, RoomCenterZ - RoomHalf + 0.07f), new Vector3(1f, 2.1f, 0.04f), Mat("Porte", new Color(0.55f, 0.68f, 0.75f)));
-            Prim(PrimitiveType.Cube, "Hublot_Porte", r, new Vector3(1.6f, 1.55f, RoomCenterZ - RoomHalf + 0.1f), new Vector3(0.3f, 0.4f, 0.01f), Mat("Vitre", new Color(0.7f, 0.85f, 0.95f)));
-
-            // Mur du fond : armoires vitrées et bocaux
-            for (int i = 0; i < 3; i++)
-            {
-                float x = -1.2f + i * 1.2f;
-                Prim(PrimitiveType.Cube, $"Armoire_{i + 1}", r, new Vector3(x, 1f, RoomCenterZ + RoomHalf - 0.3f), new Vector3(1f, 2f, 0.5f), white);
-                Prim(PrimitiveType.Cube, $"Vitre_Armoire_{i + 1}", r, new Vector3(x, 1.4f, RoomCenterZ + RoomHalf - 0.54f), new Vector3(0.85f, 1f, 0.01f), Mat("Vitre", new Color(0.7f, 0.85f, 0.95f)));
-                for (int j = 0; j < 3; j++)
-                    Prim(PrimitiveType.Cylinder, $"Bocal_{i + 1}_{j + 1}", r, new Vector3(x - 0.25f + j * 0.25f, 1.3f, RoomCenterZ + RoomHalf - 0.35f), new Vector3(0.12f, 0.1f, 0.12f), Mat("Bocal_Formol", new Color(0.75f, 0.85f, 0.55f)));
-            }
-
-            // Mur gauche : paillasse avec évier
-            Prim(PrimitiveType.Cube, "Meuble_Evier", r, new Vector3(-RoomHalf + 0.35f, 0.45f, RoomCenterZ + 0.5f), new Vector3(0.6f, 0.9f, 2.2f), white);
-            Prim(PrimitiveType.Cube, "Plan_Travail", r, new Vector3(-RoomHalf + 0.35f, 0.92f, RoomCenterZ + 0.5f), new Vector3(0.62f, 0.04f, 2.22f), Mat("Plan_Gris", new Color(0.35f, 0.38f, 0.42f)));
-            Prim(PrimitiveType.Cube, "Evier", r, new Vector3(-RoomHalf + 0.38f, 0.935f, RoomCenterZ + 0.9f), new Vector3(0.4f, 0.02f, 0.5f), steel);
-            Prim(PrimitiveType.Cylinder, "Robinet", r, new Vector3(-RoomHalf + 0.12f, 1.05f, RoomCenterZ + 0.9f), new Vector3(0.03f, 0.12f, 0.03f), steel);
-            Prim(PrimitiveType.Cube, "Distributeur_Savon", r, new Vector3(-RoomHalf + 0.07f, 1.3f, RoomCenterZ + 0.55f), new Vector3(0.06f, 0.18f, 0.1f), white);
-
-            // Mur droit : chariot, poubelle DASRI, collecteur d'aiguilles, poster anatomique
-            Prim(PrimitiveType.Cube, "Chariot_Plateau_Haut", r, new Vector3(RoomHalf - 0.5f, 0.9f, RoomCenterZ - 0.3f), new Vector3(0.5f, 0.03f, 0.7f), steel);
-            Prim(PrimitiveType.Cube, "Chariot_Plateau_Bas", r, new Vector3(RoomHalf - 0.5f, 0.3f, RoomCenterZ - 0.3f), new Vector3(0.5f, 0.03f, 0.7f), steel);
-            for (int i = 0; i < 4; i++)
-                Prim(PrimitiveType.Cylinder, $"Chariot_Montant_{i + 1}", r, new Vector3(RoomHalf - 0.5f + (i % 2 == 0 ? -0.23f : 0.23f), 0.45f, RoomCenterZ - 0.3f + (i < 2 ? -0.33f : 0.33f)), new Vector3(0.025f, 0.45f, 0.025f), steel);
-            Prim(PrimitiveType.Cylinder, "Poubelle_DASRI", r, new Vector3(RoomHalf - 0.35f, 0.3f, RoomCenterZ + 1.1f), new Vector3(0.35f, 0.3f, 0.35f), Mat("Jaune_DASRI", new Color(0.95f, 0.8f, 0.1f)));
-            Prim(PrimitiveType.Cube, "Collecteur_Aiguilles", r, new Vector3(RoomHalf - 0.5f, 0.98f, RoomCenterZ - 0.45f), new Vector3(0.15f, 0.12f, 0.12f), Mat("Rouge_Collecteur", new Color(0.8f, 0.15f, 0.15f)));
-            Prim(PrimitiveType.Cube, "Poster_Anatomie", r, new Vector3(RoomHalf - 0.07f, 1.7f, RoomCenterZ + 0.5f), new Vector3(0.01f, 0.9f, 0.65f), Mat("Poster", new Color(0.95f, 0.9f, 0.8f)));
-
-            // Plafonniers (panneaux lumineux) + éclairage
-            Material panel = MatEmissive("Plafonnier", new Color(1f, 1f, 0.97f), 1.5f);
-            Prim(PrimitiveType.Cube, "Plafonnier_1", r, new Vector3(0, RoomHeight - 0.02f, RoomCenterZ - 1.3f), new Vector3(1.2f, 0.03f, 0.6f), panel);
-            Prim(PrimitiveType.Cube, "Plafonnier_2", r, new Vector3(0, RoomHeight - 0.02f, RoomCenterZ + 1.6f), new Vector3(1.2f, 0.03f, 0.6f), panel);
-            PointLight(r, "Lumiere_Plafond_1", new Vector3(0, RoomHeight - 0.3f, RoomCenterZ - 1.3f), 1.2f, 7f);
-            PointLight(r, "Lumiere_Plafond_2", new Vector3(0, RoomHeight - 0.3f, RoomCenterZ + 1.6f), 1.2f, 7f);
-
-            foreach (Transform child in room.GetComponentsInChildren<Transform>()) child.gameObject.isStatic = true;
         }
 
         private static void CreateDissectionTable()
