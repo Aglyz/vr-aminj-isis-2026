@@ -461,6 +461,9 @@ ANGLE_OUVERTURE = 168.0                 # DissectionSceneBuilder.FlapOpenAngle
 Z_RABAT = (-0.142, 0.128)   # itération 52 : jusqu'au bout de la cavité
 
 
+FENTE_INCISION = 0.0012   # demi-largeur de la fente laissée par l'incision entre les deux rabats fermés
+
+
 def epaisseur_rabat(t, ep):
     """Itération 54 : la peau s'amincit vers le bord de l'incision (t = 0, ligne médiane) : 1,2 mm au bord coupé,
     l'épaisseur pleine (ep) côté flanc, pour que la tranche se lise comme de la peau et pas comme une planche."""
@@ -481,7 +484,8 @@ def rabat_x_positif():
         # pour la recouvrir : bouts arrondis au lieu d'une dalle rectangulaire.
         frac = min(0.995, math.sqrt(max(0.0, 1.0 - (1.05 * uz) ** 2)) * 0.97 + 0.08)
         for i in range(nu + 1):
-            x = (i / nu) * w * frac
+            # Itération 56 : les bords de l'incision s'écartent un peu (fente de 2,4 mm sur la ligne médiane)
+            x = FENTE_INCISION + (i / nu) * (w * frac - FENTE_INCISION)
             y = dessus_corps(x, z) + 0.0015
             dessus.append(sub((x, y, z), origine))
             dessous.append(sub((x, y - epaisseur_rabat(i / nu, ep), z), origine))

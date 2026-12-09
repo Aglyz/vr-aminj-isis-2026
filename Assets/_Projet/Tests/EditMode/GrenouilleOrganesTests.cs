@@ -1077,7 +1077,7 @@ namespace Projet.Tests
                     float l2 = ((c.z - a.z) * (p.x - c.x) + (a.x - c.x) * (p.z - c.z)) / d;
                     couvert = l1 >= -1e-4f && l2 >= -1e-4f && 1f - l1 - l2 >= -1e-4f;
                 }
-                if (!couvert) decouverts++;
+                if (!couvert && Mathf.Abs(p.x) > 0.0015f) decouverts++;   // sauf dans la fente de l'incision (itération 56)
             }
             // Vu d'au-dessus, rien de rouge ne dépasse des deux rabats fermés (avant, le bout de la cavité restait visible).
             Assert.AreEqual(0, decouverts, $"{decouverts} points de la cavité visibles entre ou autour des rabats fermés");
@@ -1165,6 +1165,26 @@ namespace Projet.Tests
                 }
                 Assert.AreEqual(0, deTravers, $"{rabat} : {deTravers} faces musculaires sur la tranche (liseré rouge visible rabat fermé)");
             }
+        }
+
+        [Test]
+        public void Org56_LesBordsDeLIncisionSEcartentEnUneFenteFine()
+        {
+            GameObject grenouille = ConstruireScene();
+            float bordG = float.MaxValue, bordD = float.MaxValue;
+            foreach (FlapOpener rabat in grenouille.GetComponentsInChildren<FlapOpener>(true))
+            {
+                Transform peau = rabat.transform.Find("Peau");
+                foreach (Vector3 v in peau.GetComponent<MeshFilter>().sharedMesh.vertices)
+                {
+                    Vector3 p = grenouille.transform.InverseTransformPoint(peau.TransformPoint(v));
+                    if (p.x > 0) bordG = Mathf.Min(bordG, p.x); else bordD = Mathf.Min(bordD, -p.x);
+                }
+            }
+            float fente = bordG + bordD;
+            // Une fente visible (le trait de scalpel) mais fine : 2 à 4 mm entre les deux rabats fermés.
+            Assert.Greater(fente, 0.002f, $"fente de {fente * 1000f:F1} mm");
+            Assert.Less(fente, 0.004f, $"fente de {fente * 1000f:F1} mm");
         }
 
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
