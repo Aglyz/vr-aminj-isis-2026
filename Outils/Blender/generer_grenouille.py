@@ -342,11 +342,14 @@ def taches_membre(m, chemin, rayons, positions, materiau, aplatir=0.75):
         if v[1] < 0:
             v = mul(v, -1.0)
         r = rayons[i]
+        pente_av = (rayons[i + 1] - r) / max(1e-6, math.dist(chemin[i + 1], c))
+        pente_ar = (r - rayons[i - 1]) / max(1e-6, math.dist(c, chemin[i - 1])) if i > 0 else pente_av
         for a0 in (-0.35, math.pi + 0.35):  # côtés du membre, légèrement tournés vers le dos (vers -Y)
 
-            def f(x, y, z, c=c, d=d, h=h, v=v, r=r, a0=a0):
+            def f(x, y, z, c=c, d=d, h=h, v=v, r=r, a0=a0, pav=pente_av, par=pente_ar):
                 a = a0 + y * 0.55
-                k = r * (1.015 + x * 0.025)
+                rz = r + z * 0.0045 * (pav if z > 0 else par)  # le rayon du membre varie le long de la tache
+                k = rz * (1.015 + x * 0.025)
                 o = add(mul(h, math.cos(a) * k), mul(v, math.sin(a) * k))
                 p = add(c, add(o, mul(d, z * 0.0045)))
                 return (p[0], c[1] + (p[1] - c[1]) * aplatir, p[2])
@@ -594,7 +597,7 @@ def patte_arriere():
             (0.012, 0.008, -0.03), (-0.004, 0.006, -0.06),                        # jambe -> cheville
             (0.004, 0.004, -0.09)]                                                 # tarse
     m, chemin = membre(ctrl, profil, cotes=12, pas=7, decalage=DECALAGE_PATTE_ARRIERE)
-    taches_membre(m, chemin, m.rayons, (0.15, 0.3, 0.55, 0.7), 2)  # bandes sombres de la cuisse et de la jambe
+    taches_membre(m, chemin, m.rayons, (0.22, 0.34, 0.6, 0.72), 2)  # bandes sombres de la cuisse et de la jambe
     pied = chemin[-1]
     dirs = [((0.75, 0, -1), 0.6), ((0.4, 0, -1), 0.85), ((0.1, 0, -1), 1.0), ((-0.2, 0, -1), 0.8), ((-0.5, 0, -0.9), 0.55)]
     m.ajouter(doigts(pied, dirs, 0.05, 0.0024, palmure=True))
