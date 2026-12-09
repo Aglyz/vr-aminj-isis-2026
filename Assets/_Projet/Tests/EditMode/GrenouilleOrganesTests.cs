@@ -1274,6 +1274,44 @@ namespace Projet.Tests
             Assert.Less((a.size - c.size).magnitude, 0.001f, "rabats ouverts de même taille");
         }
 
+        [Test]
+        public void Org61_UnPliDePeauRelieLeFlancAuRabatOuvert()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform ouvert = grenouille.transform.Find("Modele_Ouvert");
+            foreach (FlapOpener rabat in grenouille.GetComponentsInChildren<FlapOpener>(true))
+            {
+                Transform pli = ouvert.Find($"Pli_{rabat.name}");
+                Assert.IsNotNull(pli, $"Pli_{rabat.name}");
+                Assert.IsFalse(pli.gameObject.activeSelf, "pli caché tant que le rabat est fermé");
+                Assert.IsNull(pli.GetComponent<Collider>(), "le pli ne gêne pas la saisie des organes");
+                Mesh mPli = pli.GetComponent<MeshFilter>().sharedMesh;
+                Assert.AreEqual(2, mPli.subMeshCount, "peau dessous, face interne dessus");
+                var pts = new System.Collections.Generic.List<Vector3>();
+                foreach (Vector3 v in mPli.vertices) pts.Add(grenouille.transform.InverseTransformPoint(pli.TransformPoint(v)));
+
+                Transform peau = rabat.transform.Find("Peau");
+                Vector3[] vr = peau.GetComponent<MeshFilter>().sharedMesh.vertices;
+                int Communs()
+                {
+                    var vus = new System.Collections.Generic.HashSet<int>();
+                    for (int i = 0; i < vr.Length; i++)
+                    {
+                        Vector3 q = grenouille.transform.InverseTransformPoint(peau.TransformPoint(vr[i]));
+                        foreach (Vector3 p in pts) if ((p - q).sqrMagnitude < 0.0003f * 0.0003f) { vus.Add(i); break; }
+                    }
+                    return vus.Count;
+                }
+                // Le pli part du bord du rabat fermé (là où il rejoint le ventre)...
+                int fermes = Communs();
+                rabat.transform.localRotation = rabat.transform.localRotation * Quaternion.AngleAxis(rabat.openAngle, rabat.axis);
+                // ... et arrive pile sur le bord du rabat couché : plus de vide entre le flanc et le rabat.
+                int ouverts = Communs();
+                Assert.GreaterOrEqual(fermes, 30, $"{rabat.name} : pli raccordé au rabat fermé ({fermes} sommets communs)");
+                Assert.GreaterOrEqual(ouverts, 30, $"{rabat.name} : pli raccordé au rabat ouvert ({ouverts} sommets communs)");
+            }
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;

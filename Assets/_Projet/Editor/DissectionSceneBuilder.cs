@@ -426,7 +426,13 @@ namespace Projet.EditorTools
             socketGo.AddComponent<XRSocketInteractor>().interactionLayers = LayerPin;
             socketGo.AddComponent<PinSocket>().counter = pinCounter;
             socketGo.SetActive(false);
-            opener.activateWhenOpen = new[] { socketGo };
+
+            // Pli de peau entre le flanc et le rabat couché (itération 61) : comble le vide entre le bord de la cavité
+            // et la charnière. Modèle Pli_G / Pli_D (repère : la charnière), sans collider, visible une fois ouvert.
+            var fold = Prim(PrimitiveType.Cube, $"Pli_{name}", parent, hinge, new Vector3(0.01f, 0.002f, 0.2f), skin, local: true);
+            NoCollider(fold);
+            fold.SetActive(false);
+            opener.activateWhenOpen = new[] { socketGo, fold };
         }
 
         private static InstructionPanel CreatePanel(EvaluationManager evaluation)

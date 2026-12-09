@@ -72,6 +72,7 @@ def norm(a):
     l = math.sqrt(dot(a, a)) or 1.0
     return (a[0] / l, a[1] / l, a[2] / l)
 def lerp(a, b, t): return a + (b - a) * t
+def lerp3(a, b, t): return tuple(lerp(a[i], b[i], t) for i in range(3))
 def smoothstep(e0, e1, x):
     t = max(0.0, min(1.0, (x - e0) / (e1 - e0)))
     return t * t * (3 - 2 * t)
@@ -514,6 +515,66 @@ def rabat_x_positif():
     # de liseré rouge autour d'eux ; seule la face interne (dessous) est musculaire.
     m.m = [1 if k < 2 * nv * nu and k % 2 == 1 else 0 for k in range(len(m.f))]
     vaisseaux_cutanes(m, origine, ep)
+    return m
+
+
+HAUTEUR_PLI = 0.002   # itération 61 : léger bombé du pli entre le flanc et le rabat couché
+PAS_PLI = 4
+
+
+def pli_rabat_x_positif():
+    """Itération 61 : pli de peau qui relie le flanc au rabat ouvert (zones laissées vides entre le bord de la
+    cavité et la charnière, de l'aisselle à la cuisse). Ruban épais comme le rabat, tendu du bord extérieur du
+    rabat fermé (là où il rejoint la peau du ventre) jusqu'au bord du rabat couché, un peu bombé.
+    Dessus : face interne de la peau (muscle, matériau 1) comme le rabat couché ; dessous : peau (matériau 0).
+    Repère de l'objet : la charnière (CHARNIERE_X, CHARNIERE_Y, 0). Visible seulement rabat ouvert."""
+    r = rabat_x_positif()
+    nu, nv = 6, 14
+    l = nu + 1
+    off = (nv + 1) * l
+    decal = (0.0425 - CHARNIERE_X, PIVOT_Y - CHARNIERE_Y)
+    ang = math.radians(-ANGLE_OUVERTURE)
+
+    def ferme(v):
+        return (v[0] + decal[0], v[1] + decal[1], v[2])
+
+    def ouvert(v):
+        x, y, z = ferme(v)
+        return (x * math.cos(ang) - y * math.sin(ang), x * math.sin(ang) + y * math.cos(ang), z)
+
+    m = Maillage()
+    couches = []
+    # Dessus du ruban : du dessus du rabat fermé au dessus du rabat couché (son ancienne face interne) ;
+    # dessous : du dessous du rabat fermé à la peau du rabat couché, tournée vers la planche.
+    for depart, arrivee in ((0, off), (off, 0)):
+        couche = []
+        for k in range(PAS_PLI + 1):
+            t = k / PAS_PLI
+            for j in range(nv + 1):
+                a = ferme(r.v[depart + j * l + nu])
+                b = ouvert(r.v[arrivee + j * l + nu])
+                p = lerp3(a, b, t)
+                couche.append((p[0], p[1] + HAUTEUR_PLI * math.sin(math.pi * t), p[2]))
+        couches.append(couche)
+    m.v = couches[0] + couches[1]
+    o = len(couches[0])
+    n = nv + 1
+    for k in range(PAS_PLI):
+        for j in range(nv):
+            a = k * n + j
+            m.f.append([a, a + 1, a + n + 1, a + n]); m.m.append(1)
+            m.f.append([o + a, o + a + n, o + a + n + 1, o + a + 1]); m.m.append(0)
+    # Bouts (avant / arrière) et les deux bords (côté ventre, côté rabat) : peau
+    for k in range(PAS_PLI):
+        a, b = k * n, (k + 1) * n
+        m.f.append([a, a + n, o + a + n, o + a]); m.m.append(0)
+        a, b = k * n + nv, (k + 1) * n + nv
+        m.f.append([a, o + a, o + b, b]); m.m.append(0)
+    for k in (0, PAS_PLI):
+        for j in range(nv):
+            a = k * n + j
+            f = [a, o + a, o + a + 1, a + 1]
+            m.f.append(f if k == 0 else list(reversed(f))); m.m.append(0)
     return m
 
 
@@ -1151,6 +1212,8 @@ def construire():
         "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate", "Larynx", "Vessie", "Muscle", "Os", "Pupille", "Ventre", "Gorge", "Tache", "Flanc"], (0, 0, 0)),
         "Rabat_G": (rabat_x_positif(), ["Ventre", "Muscle", "Vaisseau"], (0.0425, PIVOT_Y, 0)),
         "Rabat_D": (rabat_x_positif().miroir_x(), ["Ventre", "Muscle", "Vaisseau"], (-0.0425, PIVOT_Y, 0)),
+        "Pli_G": (pli_rabat_x_positif(), ["Ventre", "Muscle"], (CHARNIERE_X, CHARNIERE_Y, 0)),
+        "Pli_D": (pli_rabat_x_positif().miroir_x(), ["Ventre", "Muscle"], (-CHARNIERE_X, CHARNIERE_Y, 0)),
         "Patte_Arriere_G": (patte_arriere(), ["Peau", "Ventre", "Tache"], DECALAGE_PATTE_ARRIERE),
         "Patte_Arriere_D": (patte_arriere().miroir_x(), ["Peau", "Ventre", "Tache"], (-0.12, 0.005, -0.13)),
         "Patte_Avant_G": (patte_avant(), ["Peau", "Ventre", "Tache"], DECALAGE_PATTE_AVANT),
@@ -1251,7 +1314,7 @@ def rendus(dossier, objets, positions):
         ny = lx * math.sin(ang) + ly * math.cos(ang)
         ob.location = vers_blender((pivot[0] + nx, pivot[1] + ny, 0))
         ob.rotation_euler = (0, ang, 0)
-    vue("2_ouverte.png", ["Cavite", "Rabat_G", "Rabat_D"] + pattes + organes, (0.0, 0.42, -0.36), (0, 0, 0.0))
+    vue("2_ouverte.png", ["Cavite", "Rabat_G", "Rabat_D", "Pli_G", "Pli_D"] + pattes + organes, (0.0, 0.42, -0.36), (0, 0, 0.0))
     vue("3_organes.png", ["Cavite"] + organes, (0.0, 0.3, -0.17), (0, 0.02, 0.0))
     vue("4_fond.png", ["Cavite", "Coeur", "Foie", "Poumon_G", "Poumon_D"], (0.0, 0.3, -0.25), (0, 0.0, -0.06))
     vue("5_profil.png", ["Cavite"] + organes, (0.26, 0.07, -0.02), (0, 0.008, 0.0))

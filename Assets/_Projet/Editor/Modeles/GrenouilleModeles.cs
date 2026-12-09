@@ -34,6 +34,8 @@ namespace Projet.EditorTools
             ("Modele_Ouvert/Cavite", "Cavite"),
             ("Modele_Ouvert/Rabat_Gauche/Peau", "Rabat_"),
             ("Modele_Ouvert/Rabat_Droit/Peau", "Rabat_"),
+            ("Modele_Ouvert/Pli_Rabat_Gauche", "Pli_"),
+            ("Modele_Ouvert/Pli_Rabat_Droit", "Pli_"),
             ("Patte_ArriereG", "Patte_Arriere_"),
             ("Patte_ArriereD", "Patte_Arriere_"),
             ("Patte_AvantG", "Patte_Avant_"),
@@ -270,6 +272,8 @@ namespace Projet.EditorTools
                     Mat("Os", new Color(0.93f, 0.9f, 0.8f)), pupille, ventre, gorge, tache, flanc };
                 // Rabats de peau : 0 dessus (peau pâle du ventre), 1 face interne musculaire (visible rabat ouvert)
                 // 2 : vaisseaux de la face interne de la peau (itération 53), visibles rabat ouvert
+                // Pli entre le flanc et le rabat couché (itération 61) : 0 peau (dessous), 1 face interne (dessus)
+                case "Pli_": return new[] { ventre, Mat("Muscle_Paroi", new Color(0.62f, 0.18f, 0.2f)) };
                 case "Rabat_": return new[] { ventre, Mat("Muscle_Paroi", new Color(0.62f, 0.18f, 0.2f)), Mat("Vaisseaux_Peau", new Color(0.45f, 0.05f, 0.12f)) };
                 // Pattes : 0 peau du dessus, 1 dessous pâle (tourné vers le haut, grenouille sur le dos)
                 case "Patte_Arriere_":
