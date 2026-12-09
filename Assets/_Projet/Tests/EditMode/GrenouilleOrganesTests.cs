@@ -673,7 +673,8 @@ namespace Projet.Tests
                     return l;
                 }
                 // Trois anneaux du maillage : sans creux, la largeur au milieu serait au-dessus de la moyenne (profil bombé).
-                float avant = Largeur(-0.0834f), taille = Largeur(-0.106f), hanches = Largeur(-0.1247f);
+                // Itération 42 : la taille est passée devant les hanches (anneau à -8,3 cm), les hanches sont à -10,6 cm.
+                float avant = Largeur(-0.057f), taille = Largeur(-0.0834f), hanches = Largeur(-0.106f);
                 Assert.Less(taille, (avant + hanches) / 2f - 0.001f, $"{chemin} : creux de la taille ({avant:F4} / {taille:F4} / {hanches:F4})");
             }
         }
@@ -764,6 +765,40 @@ namespace Projet.Tests
                 foreach (Vector3 p in patte)
                     if (Mathf.Abs(p.x) < Mathf.Abs(racine.x) + 0.002f) { zMin = Mathf.Min(zMin, p.z); zMax = Mathf.Max(zMax, p.z); }
                 Assert.Less(zMax - zMin, 0.02f, $"{chemin} : bout arrondi ({(zMax - zMin) * 1000f:F1} mm de large)");
+            }
+        }
+
+        [Test]
+        public void Org42_HanchesMarqueesLaOuLesCuissesSAttachent()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (string chemin in new[] { "Modele_Ferme/Corps", "Modele_Ouvert/Cavite" })
+            {
+                Mesh mesh = grenouille.transform.Find(chemin).GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] v = mesh.vertices;
+                int[] peau = mesh.GetIndices(0);
+                float Largeur(float z)
+                {
+                    float l = 0f;
+                    foreach (int i in peau) if (Mathf.Abs(v[i].z - z) < 0.003f) l = Mathf.Max(l, Mathf.Abs(v[i].x));
+                    return l;
+                }
+                // Hanches bombées : à l'attache des cuisses, le corps est plus large que la moyenne de ses voisins.
+                float taille = Largeur(-0.0834f), hanches = Largeur(-0.106f), arriere = Largeur(-0.1247f);
+                Assert.Greater(hanches, (taille + arriere) / 2f + 0.002f, $"{chemin} : hanches ({taille:F4} / {hanches:F4} / {arriere:F4})");
+            }
+            // Les cuisses partent bien des hanches : leur racine est à la hauteur (z) des hanches, à 1,5 cm près.
+            foreach (string patte in new[] { "Patte_ArriereG", "Patte_ArriereD" })
+            {
+                Transform t = grenouille.transform.Find(patte);
+                Vector3[] v = t.GetComponent<MeshFilter>().sharedMesh.vertices;
+                Vector3 racine = grenouille.transform.InverseTransformPoint(t.TransformPoint(v[0]));
+                foreach (Vector3 p in v)
+                {
+                    Vector3 q = grenouille.transform.InverseTransformPoint(t.TransformPoint(p));
+                    if (Mathf.Abs(q.x) < Mathf.Abs(racine.x)) racine = q;
+                }
+                Assert.Less(Mathf.Abs(racine.z + 0.106f), 0.015f, $"{patte} : racine à z = {racine.z:F3}");
             }
         }
 

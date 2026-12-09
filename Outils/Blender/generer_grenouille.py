@@ -213,8 +213,9 @@ def largeur(uz):
     """Facteur de largeur le long du corps : hanches arrondies, ventre large, léger cou,
     tête large et plate, museau arrondi."""
     cou = 0.07 * math.exp(-((uz - 0.42) / 0.1) ** 2)
-    taille = 0.06 * math.exp(-((uz + 0.7) / 0.12) ** 2)  # léger creux de la taille, devant les hanches (itération 36)
-    return 0.92 - 0.08 * uz - 0.22 * uz * uz - cou - taille
+    taille = 0.06 * math.exp(-((uz + 0.55) / 0.12) ** 2)  # creux de la taille, devant les hanches (itérations 36 et 42)
+    hanches = 0.045 * math.exp(-((uz + 0.76) / 0.1) ** 2)  # hanches marquées là où les cuisses s'attachent (itération 42)
+    return 0.92 - 0.08 * uz - 0.22 * uz * uz - cou - taille + hanches
 
 
 def hauteur(uz):
