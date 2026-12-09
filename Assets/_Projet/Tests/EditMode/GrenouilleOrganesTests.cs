@@ -2,6 +2,7 @@ using System.Linq;
 using NUnit.Framework;
 using Projet.EditorTools;
 using Projet.Interactions;
+using UnityEditor;
 using UnityEngine;
 
 namespace Projet.Tests
@@ -350,6 +351,34 @@ namespace Projet.Tests
             Transform rectum = ouvert.Find("Liaison_Intestin");
             float d = rectum.GetComponent<MeshFilter>().sharedMesh.vertices.Min(p => Vector3.Distance(rectum.localPosition + p, cloaque));
             Assert.Less(d, 0.008f, $"Le rectum aboutit au cloaque ({d * 100f:0.0} cm)");
+        }
+
+        [Test]
+        public void Org19_LaGrenouilleOuverteResteLegerePourLeQuest_EtChaqueModeleSert()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform ouvert = grenouille.transform.Find("Modele_Ouvert");
+            ouvert.gameObject.SetActive(true);
+            int total = 0;
+            foreach (MeshFilter f in grenouille.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (f.sharedMesh == null || f.transform.IsChildOf(grenouille.transform.Find("Modele_Ferme"))) continue;
+                int tris = f.sharedMesh.triangles.Length / 3;
+                Assert.Less(tris, 2500, $"{f.name} : {tris} triangles");
+                total += tris;
+            }
+            Assert.Less(total, 20000, $"Grenouille ouverte : {total} triangles (budget Quest)");
+
+            // Chaque FBX du dossier est utilisé par la scène (pièce, liaison, moignon, bague ou organe détaché).
+            var utilises = new System.Collections.Generic.HashSet<string>();
+            foreach (MeshFilter f in grenouille.GetComponentsInChildren<MeshFilter>(true)) if (f.sharedMesh != null) utilises.Add(f.sharedMesh.name);
+            foreach (LiaisonOrgane l in grenouille.GetComponentsInChildren<LiaisonOrgane>(true)) utilises.Add(l.maillageCoupe.name);
+            foreach (OrganeDetachable o in grenouille.GetComponentsInChildren<OrganeDetachable>(true)) utilises.Add(o.maillageDetache.name);
+            foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { GrenouilleModeles.DossierModeles }))
+            {
+                string nom = System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid));
+                Assert.IsTrue(utilises.Contains(nom), $"{nom}.fbx n'est utilisé par aucune pièce");
+            }
         }
     }
 }

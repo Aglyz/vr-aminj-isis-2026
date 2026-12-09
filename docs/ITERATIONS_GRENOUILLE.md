@@ -35,3 +35,4 @@ Le test ignoré est Iter10 (module Android absent), comme dans `ITERATIONS.md`. 
 | 16 | Bronches : anneaux de cartilage réguliers (gardés sur le moignon) | en cours | |
 | 17 | Larynx et pharynx à l'avant de la cavité, là où aboutissent les bronches et l'œsophage | en cours | |
 | 18 | Cloaque au bout du rectum et vessie à deux lobes juste devant | en cours | |
+| 19 | Test de budget : grenouille ouverte sous 20 000 triangles, chaque pièce sous 2 500, et chaque FBX du dossier utilisé | en cours | |
