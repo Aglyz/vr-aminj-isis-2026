@@ -66,3 +66,11 @@ Itérations 31 à 40 (peau et silhouette) :
 - **Silhouette** : léger creux à la taille devant les hanches. **Doigts** : tubercules pâles sous les jointures.
 - **Budget** : le test limite chaque pièce à 5 000 triangles (la cavité, qui porte aussi tout le fond, en fait 4 416) ;
   le budget Quest qui compte reste le total de la grenouille ouverte, sous 20 000 (18 222).
+
+Itérations 41 à 50 (liaison des pattes au corps) :
+
+- **Racine** : chaque membre commence sous la peau (`RACINE_PATTE_*`), s'évase en traversant la peau
+  (`EVASEMENT_RACINE`) et finit en dôme. Hanches marquées dans `largeur()`, épaules derrière le tympan.
+- **Congé** (`conge()`) : collerette de peau de `LARGEUR_CONGE` qui part du corps à plat et rejoint un anneau du
+  membre, soudée à ses sommets ; aux couleurs du corps côté corps, jamais au-dessus du trou de la cavité.
+- `--rendus` produit aussi `6_hanche.png` et `7_epaule.png` (gros plans de la jonction).

@@ -69,3 +69,18 @@ Le test ignoré est Iter10 (module Android absent), comme dans `ITERATIONS.md`. 
 | 40 | Documentation : README à jour, rendus de contrôle, journal | idem | 394a0fd + scène 6d51b1a |
 
 Triangles : cavité 4 416, corps fermé 2 476, grenouille ouverte 18 222 (budget Quest 20 000).
+
+## Itérations 41 à 50 : liaison entre les pattes et le corps
+
+| # | Changement | Tests | Commit |
+|---|---|---|---|
+| 41 | Racine des pattes enfoncée sous la peau (plus de jour à la hanche), évasée là où elle entre dans le corps et arrondie en dôme au lieu d'un disque plat | 1er essai : Org37 à 2,05 mm (limite 2 mm), corrigé par df2bae6 (taches qui suivent le rayon du membre) ; puis EditMode 58/59 +1 ignoré, PlayMode 81/81 | 4c44087, df2bae6 + scène 7eb1016 |
+| 42 | Hanches marquées là où les cuisses s'attachent ; le creux de la taille passe devant elles | EditMode 60/61 +1 ignoré, PlayMode 81/81 | 027776e + scène ec3ab96 |
+| 43 | Congé de peau : une collerette part du corps à plat et se relève pour épouser chaque patte | idem | a86d895 + scène ec3ab96 |
+| 44 | Congé aux couleurs du corps côté corps, tangentes modérées ; rendus en gros plan de la hanche et de l'épaule | EditMode 62/63 +1 ignoré, PlayMode 81/81 | 6de6919 + scène 0df291d |
+| 45 | Épaules reculées derrière le tympan : les bras ne passent plus devant les yeux | idem | 492d3bf + scène 0df291d |
+| 46 | Congé arrêté sur un seul anneau du membre : plus d'éclats de facettes ni de manchon vert à l'épaule | EditMode 64/65 +1 ignoré, PlayMode 81/81 | 062a786 + scène 52e03d0 |
+| 47 | Le congé ne s'étale plus au-dessus du trou de la cavité (modèle ouvert) | idem | 3cb3a3c + scène 52e03d0 |
+| 48 | Pattes allégées (taches des cuisses, anneaux du membre) : grenouille ouverte à 18 574 triangles | en cours | e12338c |
+| 49 | Congé soudé à l'anneau du membre (mêmes sommets, donc plus de couture d'ombrage) | en cours | 616432a |
+| 50 | Documentation : README, journal, rendus `6_hanche.png` et `7_epaule.png` | en cours | (ce commit) |
