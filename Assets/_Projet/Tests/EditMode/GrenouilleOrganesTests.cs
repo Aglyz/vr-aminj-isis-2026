@@ -157,7 +157,10 @@ namespace Projet.Tests
             Assert.Less(membrane.size.y, 0.002f, "Membrane fine");
             Assert.Less(membrane.center.y, anses.center.y, "Sous les anses");
             Assert.Greater(membrane.size.x, anses.size.x * 0.7f, "Elle relie les anses d'un bord à l'autre");
-            Assert.IsTrue(membrane.Contains(mesh.GetSubMesh(2).bounds.center), "Vaisseaux sur la membrane");
+            Vector3 vaisseaux = mesh.GetSubMesh(2).bounds.center;
+            Assert.IsTrue(membrane.min.x < vaisseaux.x && vaisseaux.x < membrane.max.x
+                && membrane.min.z < vaisseaux.z && vaisseaux.z < membrane.max.z, "Vaisseaux sur la membrane");
+            Assert.Less(Mathf.Abs(vaisseaux.y - membrane.max.y), 0.003f, "Vaisseaux posés sur la membrane");
         }
     }
 }
