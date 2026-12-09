@@ -6,6 +6,8 @@
         "Projet.Editor",
         "Unity.XR.Interaction.Toolkit",
         "Unity.TextMeshPro",
+        "Unity.XR.OpenXR",
+        "Unity.XR.OpenXR.Editor",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

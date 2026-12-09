@@ -68,9 +68,15 @@ namespace Projet.EditorTools
 
             UnityEditor.XR.OpenXR.Features.FeatureHelpers.RefreshFeatures(group);
             OpenXRSettings openXR = OpenXRSettings.GetSettingsForBuildTargetGroup(group);
-            if (openXR == null) return;
+            if (openXR == null)
+            {
+                Debug.LogWarning($"[Dissection] Réglages OpenXR introuvables pour {group} : installe le module de build correspondant (Unity Hub > Installs > Add modules).");
+                return;
+            }
             EnableFeature<OculusTouchControllerProfile>(openXR);
             EnableFeature<MetaQuestTouchPlusControllerProfile>(openXR);
+            // Quest en autonome : sans la feature « Meta Quest Support », l'APK ne démarre pas en VR sur le casque.
+            if (group == BuildTargetGroup.Android) EnableFeature<UnityEngine.XR.OpenXR.Features.MetaQuestSupport.MetaQuestFeature>(openXR);
             EditorUtility.SetDirty(openXR);
         }
 

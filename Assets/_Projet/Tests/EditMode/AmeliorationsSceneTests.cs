@@ -125,5 +125,20 @@ namespace Projet.Tests
             Assert.IsNotNull(button.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRSimpleInteractable>());
             Assert.IsNull(button.GetComponentInParent<Projet.Core.HideAfterStep>(), "Pas caché après le tutoriel");
         }
+
+        // Itération 10 : build Quest autonome (Android) correctement configuré dans OpenXR
+        [Test]
+        public void Iter10_OpenXRAndroid_MetaQuestEtManettesActives()
+        {
+            if (!UnityEditor.BuildPipeline.IsBuildTargetSupported(UnityEditor.BuildTargetGroup.Android, UnityEditor.BuildTarget.Android))
+                Assert.Ignore("Module Android non installé sur ce PC : réglages Quest autonome non vérifiables.");
+            var settings = UnityEngine.XR.OpenXR.OpenXRSettings.GetSettingsForBuildTargetGroup(UnityEditor.BuildTargetGroup.Android);
+            Assert.IsNotNull(settings, "Pas de réglages OpenXR pour Android : lancer Dissection > Configurer le projet");
+            var quest = settings.GetFeature<UnityEngine.XR.OpenXR.Features.MetaQuestSupport.MetaQuestFeature>();
+            Assert.IsNotNull(quest, "Feature Meta Quest Support absente");
+            Assert.IsTrue(quest.enabled, "Meta Quest Support désactivée : l'APK ne démarre pas en VR");
+            var touch = settings.GetFeature<UnityEngine.XR.OpenXR.Features.Interactions.OculusTouchControllerProfile>();
+            Assert.IsTrue(touch != null && touch.enabled, "Profil Oculus Touch désactivé sur Android");
+        }
     }
 }
