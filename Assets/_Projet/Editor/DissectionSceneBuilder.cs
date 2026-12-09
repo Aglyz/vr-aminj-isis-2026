@@ -194,12 +194,17 @@ namespace Projet.EditorTools
                 pin.AddComponent<Pin>();
                 Highlight(pin, "epingler");
                 pin.GetComponent<StepHighlight>().stepIds.Add("epingler-peau");
+                Examinable(pin, "epingle");
             }
 
             // Gants, à gauche de la grenouille, devant leur boîte
-            Prim(PrimitiveType.Cube, "Boite_Gants", null, new Vector3(-0.45f, 0.885f, 0.7f), new Vector3(0.2f, 0.12f, 0.1f), Mat("Carton_Blanc", new Color(0.95f, 0.95f, 0.97f))).isStatic = true;
+            // La boîte se prend en main pour être examinée au poste d'observation (les gants, eux, s'enfilent dès qu'on les saisit).
+            GameObject gloveBox = Prim(PrimitiveType.Cube, "Boite_Gants", null, new Vector3(-0.45f, 0.885f, 0.7f), new Vector3(0.2f, 0.12f, 0.1f), Mat("Carton_Blanc", new Color(0.95f, 0.95f, 0.97f)));
+            Grabbable(gloveBox);
+            Examinable(gloveBox, "gants");
             GameObject gloves = Prim(PrimitiveType.Cube, "Gants", null, new Vector3(-0.45f, 0.845f, 0.45f), new Vector3(0.12f, 0.03f, 0.09f), gloveSwap.gloveMaterial);
             Grabbable(gloves);
+            Examinable(gloves, "gants");
             var glovesAction = gloves.AddComponent<StepAction>();
             glovesAction.StepId = "gants";
             glovesAction.ValidateOnSelect = true;
@@ -220,6 +225,7 @@ namespace Projet.EditorTools
             tip.AddComponent<ScalpelTip>();
             Grabbable(scalpel);
             PointDePrise(scalpel, new Vector3(0f, 0f, -0.02f)); // manche tenu comme un crayon, lame devant les doigts
+            Examinable(scalpel, "scalpel");
             Highlight(scalpel, "incision-peau");
             scalpel.GetComponent<StepHighlight>().stepIds.Add("ranger");
             CreateSharpsDeposit();
@@ -250,6 +256,7 @@ namespace Projet.EditorTools
             CreateFloatingOrganCard();
             CreateHeightButton();
             CreatePetriBonus(frog.transform.position);
+            CreateObservationStation();
             CreateLeftHandedButton(frog.transform.position.x);
             CreateDebugButton();
 
@@ -404,7 +411,11 @@ namespace Projet.EditorTools
             info.organName = organName;
             info.function = function;
             info.system = system;
+            Examinable(go, objectName.StartsWith("Poumon") ? "poumons" : objectName.ToLowerInvariant()); // Coeur → coeur
         }
+
+        /// <summary>Fiche détaillée de l'objet au poste d'observation (identifiant d'une fiche de FichesExamen).</summary>
+        private static void Examinable(GameObject go, string ficheId) => go.AddComponent<ObjetExaminable>().ficheId = ficheId;
 
         // Charnière des rabats (repère Grenouille) : bord du ventre, à 11 mm au-dessus de la planche (planche à y = -0,005).
         // Itération 51 : relevée de 6 mm et angle porté à 168° pour que le rabat retourné se couche SUR la planche (il la traversait de 5 mm).
@@ -558,6 +569,7 @@ namespace Projet.EditorTools
             Grabbable(forceps);
             PointDePrise(forceps, new Vector3(0f, 0f, -0.02f));
             Articuler(forceps, a.transform, b.transform, 3f, 0.3f); // mors qui se rejoignent avec la gâchette
+            Examinable(forceps, "pince");
         }
 
         // Ciseaux : deux lames croisées et deux anneaux, saisissables
@@ -573,6 +585,7 @@ namespace Projet.EditorTools
             Prim(PrimitiveType.Cylinder, "Anneau_1", scissors.transform, new Vector3(-0.015f, 0, -0.035f), new Vector3(0.025f, 0.004f, 0.025f), ring, local: true);
             Prim(PrimitiveType.Cylinder, "Anneau_2", scissors.transform, new Vector3(0.015f, 0, -0.035f), new Vector3(0.025f, 0.004f, 0.025f), ring, local: true);
             Grabbable(scissors);
+            Examinable(scissors, "ciseaux");
             PointDePrise(scissors, new Vector3(0f, 0f, -0.035f)); // doigts dans les anneaux
             Articuler(scissors, a.transform, b.transform, 8f, 0.5f); // lames qui se croisent avec la gâchette
         }
@@ -786,6 +799,83 @@ namespace Projet.EditorTools
             box.isTrigger = true;
             box.size = new Vector3(0.14f, 0.08f, 0.14f);
             zone.AddComponent<BonusPetri>();
+        }
+
+        // Poste d'observation : à l'avant gauche de la table, à portée de main et libre dans les deux modes (droitier / gaucher).
+        public static readonly Vector3 ObservationPosition = new Vector3(-0.47f, TableTopY, 0.27f);
+
+        /// <summary>
+        /// Poste d'observation : un plateau bleu clair sur la table. Y poser un organe détaché ou un objet du TP
+        /// ouvre sa fiche détaillée dans une fenêtre au-dessus du plateau, tournée vers le joueur.
+        /// </summary>
+        private static void CreateObservationStation()
+        {
+            var station = new GameObject("Poste_Observation");
+            station.transform.position = ObservationPosition;
+            GameObject plate = Prim(PrimitiveType.Cube, "Plateau_Observation", station.transform, new Vector3(0f, 0.003f, 0f), new Vector3(0.22f, 0.006f, 0.18f),
+                Mat("Plateau_Observation_Bleu", new Color(0.55f, 0.85f, 1f)), local: true); // sans émission : l'émission le rendait vert
+            plate.isStatic = true;
+
+            // Petite pancarte derrière le plateau (sans collider)
+            GameObject sign = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            sign.name = "Pancarte_Fond";
+            Object.DestroyImmediate(sign.GetComponent<Collider>());
+            sign.transform.SetParent(station.transform, false);
+            sign.transform.localPosition = new Vector3(0f, 0.045f, 0.1f);
+            sign.transform.localScale = new Vector3(0.22f, 0.06f, 1f);
+            sign.GetComponent<Renderer>().sharedMaterial = Mat("Fond_Fiche", new Color(0.08f, 0.1f, 0.14f));
+            TextMeshPro label = Text3D(station.transform, "Pancarte_Texte", new Vector3(0f, 0.045f, 0.098f), new Vector2(0.21f, 0.055f), 0.06f, 0.16f, TextAlignmentOptions.Center);
+            label.text = "<b>POSTE D'OBSERVATION</b>\n<size=75%>Pose un organe ou un objet ici</size>";
+
+            // Zone de dépôt au-dessus du plateau
+            var zoneGo = new GameObject("Zone_Examen");
+            zoneGo.layer = 2; // Ignore Raycast : invisible pour les rayons de la manette
+            zoneGo.transform.SetParent(station.transform, false);
+            zoneGo.transform.localPosition = new Vector3(0f, 0.05f, 0f);
+            var box = zoneGo.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = new Vector3(0.22f, 0.09f, 0.18f);
+            var zone = zoneGo.AddComponent<ZoneExamen>();
+
+            // Fenêtre de la fiche, au-dessus et un peu en retrait du plateau
+            var window = new GameObject("Fenetre_Examen");
+            window.transform.position = ObservationPosition + new Vector3(-0.13f, 0.4f, 0.15f);
+            var fenetre = window.AddComponent<FenetreExamen>();
+            var content = new GameObject("Contenu");
+            content.transform.SetParent(window.transform, false);
+            GameObject background = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            background.name = "Fond";
+            Object.DestroyImmediate(background.GetComponent<Collider>()); // ne bloque ni rayon ni instrument
+            background.transform.SetParent(content.transform, false);
+            background.transform.localPosition = new Vector3(0f, 0f, 0.002f);
+            background.transform.localScale = new Vector3(0.56f, 0.44f, 1f);
+            background.GetComponent<Renderer>().sharedMaterial = Mat("Fond_Fiche", new Color(0.08f, 0.1f, 0.14f));
+            fenetre.titre = Text3D(content.transform, "Titre", new Vector3(0f, 0.19f, 0f), new Vector2(0.52f, 0.045f), 0.2f, 0.38f, TextAlignmentOptions.Left);
+            fenetre.titre.color = new Color(1f, 0.92f, 0.45f);
+            fenetre.categorie = Text3D(content.transform, "Categorie", new Vector3(0f, 0.157f, 0f), new Vector2(0.52f, 0.022f), 0.1f, 0.17f, TextAlignmentOptions.Left);
+            fenetre.categorie.color = new Color(0.75f, 0.8f, 0.85f);
+            fenetre.corps = Text3D(content.transform, "Corps", new Vector3(0f, -0.022f, 0f), new Vector2(0.52f, 0.325f), 0.1f, 0.2f, TextAlignmentOptions.TopLeft);
+            fenetre.compteur = Text3D(content.transform, "Compteur", new Vector3(0f, -0.202f, 0f), new Vector2(0.52f, 0.024f), 0.08f, 0.14f, TextAlignmentOptions.Center);
+            fenetre.compteur.color = new Color(0.55f, 0.85f, 1f);
+            fenetre.root = content;
+            zone.fenetre = fenetre;
+        }
+
+        /// <summary>Texte 3D (TextMeshPro) qui rétrécit au lieu de déborder.</summary>
+        private static TextMeshPro Text3D(Transform parent, string name, Vector3 localPosition, Vector2 size, float minSize, float maxSize, TextAlignmentOptions alignment)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshPro));
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPosition;
+            var text = go.GetComponent<TextMeshPro>();
+            text.rectTransform.sizeDelta = size;
+            text.enableAutoSizing = true;
+            text.fontSizeMin = minSize;
+            text.fontSizeMax = maxSize;
+            text.alignment = alignment;
+            text.color = Color.white;
+            text.text = string.Empty;
+            return text;
         }
 
         /// <summary>Bouton « Gaucher / Droitier » sous le bouton Hauteur : instruments de l'autre côté de la grenouille.</summary>
