@@ -129,6 +129,7 @@ namespace Projet.Tests
             Assert.AreEqual(4, GameObject.Find("Murs").transform.childCount, "Murs");
             Assert.IsNotNull(GameObject.Find("Table_Dissection"), "Table de dissection");
             Assert.IsNotNull(GameObject.Find("Lampe_Operatoire"), "Lampe opératoire");
+            Assert.LessOrEqual(GameObject.Find("Spot_Operatoire").GetComponent<Light>().intensity, 1f, "Spot doux : pas d'auréole blanche autour de la grenouille");
             Assert.IsNotNull(GameObject.Find("Plateau_Instruments"), "Plateau d'instruments");
 
             // Salle vue par un expert : hygiène, déchets et sécurité à portée de main
