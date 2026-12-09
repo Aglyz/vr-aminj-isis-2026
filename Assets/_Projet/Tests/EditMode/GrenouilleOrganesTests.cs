@@ -677,5 +677,48 @@ namespace Projet.Tests
                 Assert.Less(taille, (avant + hanches) / 2f - 0.001f, $"{chemin} : creux de la taille ({avant:F4} / {taille:F4} / {hanches:F4})");
             }
         }
+
+        [Test]
+        public void Org37_LesTachesDesPattesEpousentLaPeau()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (string chemin in new[] { "Patte_ArriereG", "Patte_ArriereD", "Patte_AvantG", "Patte_AvantD" })
+            {
+                Mesh mesh = grenouille.transform.Find(chemin).GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] v = mesh.vertices;
+                var peau = new System.Collections.Generic.List<int>(mesh.GetIndices(0));
+                peau.AddRange(mesh.GetIndices(1));
+                int[] taches = mesh.GetIndices(2);
+                Assert.Greater(taches.Length / 3, 100, chemin);
+                var vus = new System.Collections.Generic.HashSet<int>(taches);
+                foreach (int i in vus)
+                {
+                    float d = float.MaxValue;
+                    for (int k = 0; k < peau.Count; k += 3)
+                        d = Mathf.Min(d, DistanceTriangle(v[i], v[peau[k]], v[peau[k + 1]], v[peau[k + 2]]));
+                    // Pièce courbe collée au tube du membre : aucun sommet à plus de 2 mm de la peau (ni bouton, ni enfoncé).
+                    Assert.Less(d, 0.002f, $"{chemin} : sommet de tache à {d * 1000f:F1} mm de la peau");
+                }
+            }
+        }
+
+        private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
+        {
+            Vector3 ab = b - a, ac = c - a, ap = p - a;
+            float d1 = Vector3.Dot(ab, ap), d2 = Vector3.Dot(ac, ap);
+            if (d1 <= 0 && d2 <= 0) return (p - a).magnitude;
+            Vector3 bp = p - b; float d3 = Vector3.Dot(ab, bp), d4 = Vector3.Dot(ac, bp);
+            if (d3 >= 0 && d4 <= d3) return (p - b).magnitude;
+            float vc = d1 * d4 - d3 * d2;
+            if (vc <= 0 && d1 >= 0 && d3 <= 0) return (p - (a + ab * (d1 / (d1 - d3)))).magnitude;
+            Vector3 cp = p - c; float d5 = Vector3.Dot(ab, cp), d6 = Vector3.Dot(ac, cp);
+            if (d6 >= 0 && d5 <= d6) return (p - c).magnitude;
+            float vb = d5 * d2 - d1 * d6;
+            if (vb <= 0 && d2 >= 0 && d6 <= 0) return (p - (a + ac * (d2 / (d2 - d6)))).magnitude;
+            float va = d3 * d6 - d5 * d4;
+            if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) return (p - (b + (c - b) * ((d4 - d3) / ((d4 - d3) + (d5 - d6))))).magnitude;
+            float den = 1f / (va + vb + vc);
+            return (p - (a + ab * (vb * den) + ac * (vc * den))).magnitude;
+        }
     }
 }

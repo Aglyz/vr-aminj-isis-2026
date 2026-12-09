@@ -328,16 +328,27 @@ def plis_dorso_lateraux(m, materiau):
     return m
 
 
-def taches_membre(m, chemin, rayons, positions, materiau):
-    """Taches (bandes sombres) sur le côté extérieur et le dessous d'un membre, aux fractions « positions »."""
+def taches_membre(m, chemin, rayons, positions, materiau, aplatir=0.75):
+    """Taches sombres sur les deux côtés d'un membre (un peu vers le dos), aux fractions « positions ».
+    Chaque tache est une pièce courbe qui épouse le tube du membre (itération 37) : elle ne dépasse pas en bouton."""
     n = len(chemin) - 1
     for t in positions:
         i = min(n - 1, int(t * n))
         c, d = chemin[i], norm(sub(chemin[i + 1], chemin[i]))
-        cote = norm(cross(d, (0.0, 1.0, 0.0)))
-        for sens in (1, -1):
-            p = add(c, add(mul(cote, sens * rayons[i] * 0.7), (0.0, -rayons[i] * 0.25, 0.0)))
-            m.ajouter(ellipsoide(p, (0.0042, 0.0032, 0.0042), 7, 4), materiau=materiau)
+        h = norm(cross(d, (0.0, 1.0, 0.0)))
+        v = cross(h, d)
+        if v[1] < 0:
+            v = mul(v, -1.0)
+        r = rayons[i]
+        for a0 in (-0.35, math.pi + 0.35):  # côtés du membre, légèrement tournés vers le dos (vers -Y)
+
+            def f(x, y, z, c=c, d=d, h=h, v=v, r=r, a0=a0):
+                a = a0 + y * 0.55
+                k = r * (1.015 + x * 0.025)
+                o = add(mul(h, math.cos(a) * k), mul(v, math.sin(a) * k))
+                p = add(c, add(o, mul(d, z * 0.0045)))
+                return (p[0], c[1] + (p[1] - c[1]) * aplatir, p[2])
+            m.ajouter(sphere_uv(7, 4, f), materiau=materiau)
     return m
 
 
