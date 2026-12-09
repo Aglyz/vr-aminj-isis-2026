@@ -28,6 +28,10 @@ namespace Projet.Core
         /// <summary>Fermeture actuelle de l'index.</summary>
         public float IndexCurl { get; private set; }
         public IReadOnlyList<Renderer> Renderers => renderers;
+        /// <summary>Pose de l'objet tenu (null : la main suit les boutons de la manette).</summary>
+        public PoseDeMain PoseTenue { get; private set; }
+        /// <summary>Fermeture actuelle du pouce.</summary>
+        public float ThumbCurl { get; private set; }
         public bool IsBuilt => palm != null;
 
         private const float FingerThickness = 0.018f;
@@ -81,6 +85,20 @@ namespace Projet.Core
             targetTrigger = Mathf.Clamp01(trigger);
         }
 
+        /// <summary>La main tient un objet : elle prend sa pose (si l'objet en a une).</summary>
+        public void Tenir(GameObject objet)
+        {
+            PoseDeMain pose = objet != null ? objet.GetComponentInParent<PoseDeMain>() : null;
+            if (pose != null) PoseTenue = pose;
+        }
+
+        /// <summary>La main lâche l'objet : elle suit à nouveau les boutons.</summary>
+        public void Lacher(GameObject objet)
+        {
+            PoseDeMain pose = objet != null ? objet.GetComponentInParent<PoseDeMain>() : null;
+            if (pose == null || pose == PoseTenue) PoseTenue = null;
+        }
+
         /// <summary>Applique les valeurs d'entrée tout de suite, sans lissage (tests).</summary>
         public void SnapToInput() => Animate(float.PositiveInfinity);
 
@@ -94,13 +112,18 @@ namespace Projet.Core
         {
             if (!IsBuilt) return;
             float step = float.IsInfinity(deltaTime) ? 1f : 1f - Mathf.Exp(-curlSpeed * deltaTime);
-            GripCurl = Mathf.Lerp(GripCurl, targetGrip, step);
-            IndexCurl = Mathf.Lerp(IndexCurl, targetTrigger, step);
+            if (PoseTenue == null && !ReferenceEquals(PoseTenue, null)) PoseTenue = null; // objet détruit
+            float grip = PoseTenue != null ? PoseTenue.grip : targetGrip;
+            float trigger = PoseTenue != null ? PoseTenue.index : targetTrigger;
+            float thumbTarget = PoseTenue != null ? PoseTenue.pouce : Mathf.Max(targetGrip, targetTrigger) * 0.8f;
+            GripCurl = Mathf.Lerp(GripCurl, grip, step);
+            IndexCurl = Mathf.Lerp(IndexCurl, trigger, step);
+            ThumbCurl = Mathf.Lerp(ThumbCurl, thumbTarget, step);
 
             foreach (Transform[] finger in gripFingers) Curl(finger, GripCurl);
             Curl(indexFinger, IndexCurl);
 
-            float thumbCurl = Mathf.Max(GripCurl, IndexCurl) * 0.8f;
+            float thumbCurl = ThumbCurl;
             float s = side == HandSide.Left ? 1f : -1f;
             thumb[0].localRotation = Quaternion.Euler(thumbCurl * 15f, -s * thumbCurl * 35f, 0f);
             thumb[1].localRotation = Quaternion.Euler(thumbCurl * 35f, 0f, 0f);

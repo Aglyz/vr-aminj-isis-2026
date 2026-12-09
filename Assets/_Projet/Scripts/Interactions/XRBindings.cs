@@ -43,6 +43,23 @@ namespace Projet.Interactions
         }
 
         /// <summary>
+        /// Appelle onSelect / onDeselect quand un des interacteurs (saisie, rayon, poke) d'une manette
+        /// prend ou lâche un objet. Les sockets sont ignorés. Renvoie le nombre d'interacteurs branchés.
+        /// </summary>
+        public static int BindInteractorsSelect(GameObject controller, Action<GameObject> onSelect, Action<GameObject> onDeselect)
+        {
+            int count = 0;
+            foreach (XRBaseInteractor interactor in controller.GetComponentsInChildren<XRBaseInteractor>(true))
+            {
+                if (interactor is XRSocketInteractor) continue;
+                interactor.selectEntered.AddListener(args => onSelect?.Invoke(args.interactableObject.transform.gameObject));
+                interactor.selectExited.AddListener(args => onDeselect?.Invoke(args.interactableObject.transform.gameObject));
+                count++;
+            }
+            return count;
+        }
+
+        /// <summary>
         /// Fait vibrer toutes les manettes. Renvoie le nombre de manettes sollicitées (actives).
         /// SendHapticImpulse renvoie false sans casque branché : on compte donc les demandes, pas les réussites.
         /// </summary>

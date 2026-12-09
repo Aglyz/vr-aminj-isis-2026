@@ -1,5 +1,7 @@
 using NUnit.Framework;
+using Projet.Core;
 using Projet.EditorTools;
+using Projet.Interactions;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
@@ -46,6 +48,27 @@ namespace Projet.Tests
             Transform tip = GameObject.Find("Scalpel/Pointe").transform;
             Vector3 tipInHand = Grab("Scalpel").attachTransform.InverseTransformPoint(tip.position);
             Assert.Greater(tipInHand.z, 0.1f, "Pointe du scalpel à plus de 10 cm du manche tenu");
+        }
+
+        // Mains itération 2 : chaque objet saisissable a sa pose de main
+        [Test]
+        public void Mains02_ChaqueObjetTenuASaPoseDeMain()
+        {
+            BuildScene();
+            foreach (string name in new[] { "Scalpel", "Ciseaux", "Pince", "Gants", "Grenouille", "Epingle_1" })
+                Assert.IsNotNull(Grab(name).GetComponent<PoseDeMain>(), $"{name} : pose de main");
+
+            var organes = Object.FindObjectsByType<OrganeDetachable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.IsNotEmpty(organes);
+            foreach (OrganeDetachable organe in organes)
+                Assert.IsNotNull(organe.GetComponent<PoseDeMain>(), $"{organe.name} : pose de main");
+
+            // Scalpel en crayon : l'index reste presque tendu (sur le dos de la lame), les autres doigts serrent le manche.
+            PoseDeMain scalpel = GameObject.Find("Scalpel").GetComponent<PoseDeMain>();
+            Assert.Less(scalpel.index, 0.4f);
+            Assert.Greater(scalpel.grip, scalpel.index);
+            // Grenouille : main posée dessus, pas un poing qui l'écrase.
+            Assert.Less(GameObject.Find("Grenouille").GetComponent<PoseDeMain>().grip, 0.5f);
         }
     }
 }

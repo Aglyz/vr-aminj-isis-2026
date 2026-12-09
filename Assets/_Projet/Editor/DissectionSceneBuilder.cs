@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using Projet.Core;
 using Projet.Interactions;
@@ -238,6 +239,7 @@ namespace Projet.EditorTools
             // --- Coin tutoriel (à gauche du joueur) et bouton Recommencer ----------------------
             CreateTutorialCorner();
             CreateRestartButton();
+            AppliquerPosesDeMain();
 
             // --- Panneau de consignes -------------------------------------------------------
             CreatePanel(evaluation);
@@ -548,6 +550,35 @@ namespace Projet.EditorTools
             Prim(PrimitiveType.Cylinder, "Anneau_2", scissors.transform, new Vector3(0.015f, 0, -0.035f), new Vector3(0.025f, 0.004f, 0.025f), ring, local: true);
             Grabbable(scissors);
             PointDePrise(scissors, new Vector3(0f, 0f, -0.035f)); // doigts dans les anneaux
+        }
+
+        /// <summary>
+        /// Pose de la main pour chaque objet saisissable : (majeur-annulaire-auriculaire, index, pouce), 0 = ouvert, 1 = fermé.
+        /// Le scalpel se tient comme un crayon (index tendu sur le dos de la lame), la pince et les épingles en pincée,
+        /// les ciseaux par les anneaux, la grenouille main à plat posée dessus, les organes du bout des doigts.
+        /// </summary>
+        public static readonly Dictionary<string, Vector3> PosesDeMain = new Dictionary<string, Vector3>
+        {
+            { "Scalpel", new Vector3(0.7f, 0.25f, 0.55f) },
+            { "Pince", new Vector3(0.65f, 0.45f, 0.6f) },
+            { "Ciseaux", new Vector3(0.55f, 0.35f, 0.7f) },
+            { "Epingle", new Vector3(0.85f, 0.6f, 0.75f) },
+            { "Gants", new Vector3(0.8f, 0.7f, 0.7f) },
+            { "Grenouille", new Vector3(0.4f, 0.3f, 0.35f) },
+            { "Organe", new Vector3(0.5f, 0.5f, 0.5f) },
+        };
+
+        private static void AppliquerPosesDeMain()
+        {
+            foreach (XRGrabInteractable grab in Object.FindObjectsByType<XRGrabInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                string cle = grab.GetComponent<OrganeDetachable>() != null ? "Organe"
+                    : grab.name.StartsWith("Epingle") ? "Epingle" : grab.name;
+                if (!PosesDeMain.TryGetValue(cle, out Vector3 p)) continue;
+                var pose = grab.GetComponent<PoseDeMain>();
+                if (pose == null) pose = grab.gameObject.AddComponent<PoseDeMain>();
+                pose.Regler(p.x, p.y, p.z);
+            }
         }
 
         /// <summary>Inclinaison des instruments dans la main (degrés) : pointe un peu vers le bas, comme un crayon.</summary>

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Projet.Interactions;
 using UnityEngine;
 
 namespace Projet.Core
@@ -79,6 +80,9 @@ namespace Projet.Core
             hand.material = skinMaterial;
             go.SetActive(true);
             hands.Add(hand);
+
+            // La main prend la pose de l'objet qu'elle tient (scalpel en crayon, pince en pincée…).
+            XRBindings.BindInteractorsSelect(controller, hand.Tenir, hand.Lacher);
         }
     }
 }
