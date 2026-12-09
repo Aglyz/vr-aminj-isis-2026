@@ -184,7 +184,8 @@ namespace Projet.EditorTools
             for (int i = 0; i < 6; i++)
             {
                 // 4 épingles pour les pattes, puis 2 pour fixer les rabats de peau
-                GameObject pin = Prim(PrimitiveType.Cylinder, $"Epingle_{i + 1}", null, new Vector3(0.34f + i * 0.035f, 0.86f, 0.70f), new Vector3(0.012f, 0.035f, 0.012f), metal);
+                // Épingle à tête couchée sur le plateau, tête vers le joueur (voir DissectionSceneBuilder.Epingles.cs)
+                GameObject pin = CreatePin($"Epingle_{i + 1}", new Vector3(0.34f + i * 0.03f, 0.843f, 0.70f), Quaternion.Euler(-90f, 0f, 0f));
                 Grabbable(pin, LayerDefault | LayerPin);
                 pin.AddComponent<Pin>();
                 Highlight(pin, "epingler");
