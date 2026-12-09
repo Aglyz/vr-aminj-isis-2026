@@ -254,6 +254,10 @@ def yeux_et_bouche(m, pupille):
         # tympan : disque à peine bombé derrière l'œil
         tymp = (s * DEMI_LARGEUR * largeur(0.5) * 0.93, -0.002, 0.5 * DEMI_LONGUEUR)
         m.ajouter(ellipsoide(tymp, (0.003, 0.0065, 0.0065), 8, 5), materiau=0)
+        # narine : petite fente sombre en haut du museau (côté dos), à demi enfoncée dans la peau
+        u = norm((s * 0.2, -0.34, 0.92))
+        q = point_corps(*u)
+        m.ajouter(ellipsoide((q[0] * 0.97, q[1] * 0.92, q[2]), (0.0014, 0.0011, 0.0019), 6, 4), materiau=pupille)
     return m
 
 

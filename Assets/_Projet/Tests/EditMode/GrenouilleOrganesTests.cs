@@ -595,5 +595,24 @@ namespace Projet.Tests
                 Assert.Greater(maxZ - minZ, 0.1f, $"{chemin} : du tympan jusqu'aux hanches");
             }
         }
+
+        [Test]
+        public void Org33_DeuxNarinesSombresEnHautDuMuseau()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (var (chemin, indice) in new[] { ("Modele_Ferme/Corps", 3), ("Modele_Ouvert/Cavite", 10) })
+            {
+                Transform t = grenouille.transform.Find(chemin);
+                Mesh mesh = t.GetComponent<MeshFilter>().sharedMesh;
+                Assert.AreEqual("Pupille_Grenouille", t.GetComponent<Renderer>().sharedMaterials[indice].name, chemin);
+                Vector3[] v = mesh.vertices;
+                int gauche = 0, droite = 0;
+                // Au bout du museau (z > 12,5 cm), côté dos (y < -1,5 mm) : la bouche est au bord (y ≈ 0), pas ici.
+                foreach (int i in mesh.GetIndices(indice))
+                    if (v[i].z > 0.125f && v[i].y < -0.0015f) { if (v[i].x > 0) gauche++; else droite++; }
+                Assert.Greater(gauche, 10, $"{chemin} : narine gauche");
+                Assert.Greater(droite, 10, $"{chemin} : narine droite");
+            }
+        }
     }
 }
