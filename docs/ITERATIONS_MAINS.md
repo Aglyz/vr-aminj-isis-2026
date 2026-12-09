@@ -31,3 +31,18 @@ Tests de ces itérations : `Tests/EditMode/MainsSceneTests.cs` (scène généré
 | 7 | Lâcher en douceur : un outil reposé garde 60 % de l'élan de la main au lieu de 150 %, tournoie trois fois moins et ne roule plus hors de la table (épingles comprises) ; on peut toujours le lancer | en cours | Stabilité 8,5 → 9, Confort (prise) 6,5 → 7 ; 37,5 → 38,5 | |
 | 8 | Organes détachés tenus là où on les attrape (prise dynamique), sans se recentrer dans la main, et qui suivent les rotations du poignet | en cours | Précision 7,5 → 8, Prise 7 → 7,5 ; 38,5 → 39,5 | |
 | 9 | Ciseaux et pince articulés : les lames se croisent et les mors se rejoignent quand on serre la gâchette de la main qui les tient ; posés ou tenus sans serrer, ils restent ouverts | en cours | Retour 8 → 8,5, Pose 7 → 7,5 ; 39,5 → 40,5 | |
+| 10 | Effleurement : la main vibre très légèrement quand elle arrive à portée d'un objet à saisir (moins de 15 cm), sans regarder ; rien pour le rayon de loin, et au plus une fois par quart de seconde | en cours | Retour 8,5 → 9 ; 40,5 → 41 | |
+
+## Note après les 10 itérations
+
+| Critère | Départ | Fin |
+|---|---|---|
+| Prise naturelle | 4 | 7,5 |
+| Pose de la main | 3 | 7,5 |
+| Retour haptique | 4 | 9 |
+| Précision du geste | 5 | 8 |
+| Stabilité des objets | 6 | 9 |
+| **Total** | **22 / 50** | **41 / 50** |
+
+Reste à vérifier au casque : l'inclinaison de 15° des instruments et les poses de main sont réglées à l'œil
+(constantes `InclinaisonPrise` et `PosesDeMain` dans `DissectionSceneBuilder.cs`), à ajuster après un essai réel.

@@ -59,6 +59,19 @@ namespace Projet.Interactions
             return count;
         }
 
+        /// <summary>Appelle onHover quand un des interacteurs d'une manette commence à survoler un objet (sockets exclus).</summary>
+        public static int BindInteractorsHover(GameObject controller, Action<GameObject> onHover)
+        {
+            int count = 0;
+            foreach (XRBaseInteractor interactor in controller.GetComponentsInChildren<XRBaseInteractor>(true))
+            {
+                if (interactor is XRSocketInteractor) continue;
+                interactor.hoverEntered.AddListener(args => onHover?.Invoke(args.interactableObject.transform.gameObject));
+                count++;
+            }
+            return count;
+        }
+
         /// <summary>
         /// Fait vibrer toutes les manettes. Renvoie le nombre de manettes sollicitées (actives).
         /// SendHapticImpulse renvoie false sans casque branché : on compte donc les demandes, pas les réussites.

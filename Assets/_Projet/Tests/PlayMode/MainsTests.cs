@@ -307,5 +307,36 @@ namespace Projet.Tests
             Assert.AreEqual(2f * articule.angleOuvert, Quaternion.Angle(lameA.localRotation, lameB.localRotation), 0.5f, "Gâchette relâchée : lames ouvertes");
             Lacher(ciseaux);
         }
+
+        // Mains itération 10
+        [UnityTest]
+        public IEnumerator Mains10_ObjetAPortee_LaMainLeSentSansRegarder()
+        {
+            yield return CreerRig();
+            Vector3 manette = main.transform.parent.position;
+
+            // Objet à 30 cm (visé au rayon, de loin) : rien.
+            XRGrabInteractable loin = CreerObjet("Loin");
+            loin.transform.position = manette + new Vector3(0.3f, 0f, 0f);
+            main.interactionManager.HoverEnter((IXRHoverInteractor)main, (IXRHoverInteractable)loin);
+            yield return null;
+            Assert.AreEqual(0, hands.HoverPulseCount, "Pas d'effleurement pour un objet hors de portée");
+            main.interactionManager.HoverExit((IXRHoverInteractor)main, (IXRHoverInteractable)loin);
+
+            // Objet à 5 cm : un effleurement.
+            XRGrabInteractable proche = CreerObjet("Proche");
+            proche.transform.position = manette + new Vector3(0.05f, 0f, 0f);
+            Physics.SyncTransforms();
+            main.interactionManager.HoverEnter((IXRHoverInteractor)main, (IXRHoverInteractable)proche);
+            yield return null;
+            Assert.AreEqual(1, hands.HoverPulseCount, "La main sent l'objet à portée");
+
+            // Tout de suite après, un autre objet proche : pas de bourdonnement continu.
+            main.interactionManager.HoverExit((IXRHoverInteractor)main, (IXRHoverInteractable)proche);
+            main.interactionManager.HoverEnter((IXRHoverInteractor)main, (IXRHoverInteractable)proche);
+            yield return null;
+            Assert.AreEqual(1, hands.HoverPulseCount, "Délai entre deux effleurements");
+            main.interactionManager.HoverExit((IXRHoverInteractor)main, (IXRHoverInteractable)proche);
+        }
     }
 }
