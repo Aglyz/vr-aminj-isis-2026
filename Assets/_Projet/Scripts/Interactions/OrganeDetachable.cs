@@ -37,6 +37,11 @@ namespace Projet.Interactions
         [Tooltip("Temps (s) avant que l'organe perdu revienne à sa place.")]
         public float delaiRetour = 2f;
 
+        [Tooltip("Modèle montré une fois coupé : l'organe avec le bout de liaison qui lui reste (vide : inchangé).")]
+        public Mesh maillageDetache;
+        [Tooltip("Matériaux de maillageDetache (ceux de l'organe + celui du bout de liaison).")]
+        public Material[] materiauxDetache;
+
         [Tooltip("Son de la section (vide : son de découpe procédural, comme l'incision).")]
         public AudioClip sonCoupe;
         [Tooltip("Petite vibration des manettes quand la liaison cède.")]
@@ -127,6 +132,12 @@ namespace Projet.Interactions
             DernierSonCoupe = sonCoupe != null ? sonCoupe : Core.ProceduralAudio.Cut(name.GetHashCode());
             AudioSource.PlayClipAtPoint(DernierSonCoupe, ou, 0.8f);
             DernieresVibrations = XRBindings.PulseControllers(vibrationCoupe, 0.08f);
+            if (maillageDetache != null && TryGetComponent(out MeshFilter filtre))
+            {
+                filtre.sharedMesh = maillageDetache; // le collider garde la forme de l'organe seul
+                if (materiauxDetache != null && materiauxDetache.Length > 0 && TryGetComponent(out Renderer rendu))
+                    rendu.sharedMaterials = materiauxDetache;
+            }
             if (isActiveAndEnabled && sursaut > 0f && dureeSursaut > 0f) StartCoroutine(Sursaut());
             if (grab != null)
             {

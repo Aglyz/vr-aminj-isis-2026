@@ -144,5 +144,28 @@ namespace Projet.Tests
             Assert.AreSame(tranche, mats[1], "Tranche du moignon");
             Object.Destroy(entiere); Object.Destroy(coupee); Object.Destroy(paroi); Object.Destroy(tranche);
         }
+
+        [UnityTest]
+        public IEnumerator Org14_CouperMontreLOrganeAvecSonBoutDeLiaison()
+        {
+            scene = new TestScene("identifier");
+            GameObject frog = scene.Create("Grenouille");
+            OrganeDetachable organe = CreerOrgane(frog.transform);
+            var detache = new Mesh { name = "Organe_Detache" };
+            Material propre = organe.GetComponent<Renderer>().sharedMaterial;
+            var bout = new Material(propre);
+            organe.maillageDetache = detache;
+            organe.materiauxDetache = new[] { propre, bout };
+            Mesh collider = organe.GetComponent<MeshFilter>().sharedMesh;
+            yield return null;
+
+            organe.Couper();
+            Assert.AreSame(detache, organe.GetComponent<MeshFilter>().sharedMesh, "Organe + bout de liaison");
+            Assert.AreSame(bout, organe.GetComponent<Renderer>().sharedMaterials[1]);
+            Assert.IsNotNull(organe.GetComponent<Collider>(), "Toujours saisissable");
+            yield return null;
+            Object.Destroy(detache); Object.Destroy(bout);
+            Assert.IsNotNull(collider);
+        }
     }
 }

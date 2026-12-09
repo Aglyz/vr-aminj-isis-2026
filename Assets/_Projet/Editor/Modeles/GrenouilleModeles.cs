@@ -121,11 +121,11 @@ namespace Projet.EditorTools
                 piece.localScale = Vector3.one;
                 PlacerOrgane(piece, modele);
                 RendreDetachable(piece, modele);
-                AjouterLiaison(piece, modele);
                 filtre.sharedMesh = mesh;
                 rendu.sharedMaterials = Materiaux(modele, rendu.sharedMaterial, peau, mesh.subMeshCount);
                 RemplacerCollider(piece.gameObject, mesh);
                 if (modele == "Cavite") ColliderCavite(piece.gameObject, mesh);
+                AjouterLiaison(piece, modele); // après les matériaux : l'organe détaché les reprend
                 appliquees++;
             }
             AjouterLameAuxCiseaux();
@@ -213,6 +213,17 @@ namespace Projet.EditorTools
             var liaison = go.AddComponent<LiaisonOrgane>();
             liaison.organe = detachable;
             liaison.maillageCoupe = coupee;
+            // Côté organe : modèle « <organe>_Detache » avec le bout de liaison, montré une fois coupé.
+            Mesh detache = AssetDatabase.LoadAssetAtPath<Mesh>($"{DossierModeles}/{ModelePour(piece, modele)}_Detache.fbx");
+            if (detache != null)
+            {
+                Material[] actuels = piece.GetComponent<Renderer>().sharedMaterials;
+                var mats = new Material[actuels.Length + 1];
+                actuels.CopyTo(mats, 0);
+                mats[actuels.Length] = materiau;
+                detachable.maillageDetache = detache;
+                detachable.materiauxDetache = mats;
+            }
             // Tranche du moignon plus sombre (sous-maillage 1 du moignon).
             if (coupee != null && coupee.subMeshCount > 1)
                 liaison.materiauxCoupe = new[] { materiau, Mat("Section_Moignon", new Color(0.4f, 0.04f, 0.08f)) };

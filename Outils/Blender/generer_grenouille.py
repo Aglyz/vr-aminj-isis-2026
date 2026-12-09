@@ -639,6 +639,23 @@ def liaison(organe, cote=1, coupee=False):
     return m
 
 
+def bout_de_liaison(organe, cote=1):
+    """Bout de liaison qui reste sur l'organe une fois coupé (repère de l'organe) : début du chemin de chaque liaison."""
+    m = Maillage()
+    o = POSITIONS[organe]
+    centre = (cote * o[0], o[1], o[2])
+    for ctrl, r in chemins_liaison(organe, cote):
+        chemin = [sub(p, centre) for p in catmull(ctrl, 4)[:4]]
+        m.ajouter(tube(chemin, [r * 0.95] * len(chemin), cotes=6))
+    return m
+
+
+def organe_detache(maillage, nb_materiaux, organe, cote=1):
+    """L'organe et son bout de liaison (dernier sous-maillage) : le modèle montré une fois l'organe coupé."""
+    m = Maillage().ajouter(maillage)
+    return m.ajouter(bout_de_liaison(organe, cote), materiau=nb_materiaux)
+
+
 def repere_coupe(organe, cote=1):
     """Bague rouge autour de la liaison, au point d'attache : « coupe ici ». Centrée sur le point d'attache
     (l'objet Point_Section_* de Unity), perpendiculaire à la liaison."""
@@ -737,6 +754,11 @@ def construire():
         "Estomac": (estomac(), ["Estomac", "Pylore", "Pancreas"], POSITIONS["Estomac"]),
         "Intestin": (intestin(), ["Intestin", "Mesentere", "Vaisseau"], POSITIONS["Intestin"]),
     }
+    for nom in ("Coeur", "Foie", "Estomac", "Intestin", "Poumon_G", "Poumon_D"):
+        maillage, mats, pos = pieces[nom]
+        organe, cote = (nom[:6], 1 if nom.endswith("G") else -1) if nom.startswith("Poumon") else (nom, 1)
+        bout = "Vaisseau" if organe == "Coeur" else "Conduit"
+        pieces[f"{nom}_Detache"] = (organe_detache(maillage, len(mats), organe, cote), mats + [bout], pos)
     for organe in ("Coeur", "Foie", "Estomac", "Intestin"):
         mat = "Vaisseau" if organe == "Coeur" else "Conduit"
         pieces[f"Liaison_{organe}"] = (liaison(organe), [mat], (0, 0, 0))

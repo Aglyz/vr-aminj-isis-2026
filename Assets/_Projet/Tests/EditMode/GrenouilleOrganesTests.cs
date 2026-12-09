@@ -253,5 +253,29 @@ namespace Projet.Tests
                 Assert.Less(Vector3.Distance(tranche.center, point), plusProche + 0.006f, $"{liaison.name} : tranche côté coupe");
             }
         }
+
+        [Test]
+        public void Org14_UnOrganeCoupeGardeUnBoutDeSaLiaison()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (OrganeDetachable organe in grenouille.GetComponentsInChildren<OrganeDetachable>(true))
+            {
+                Mesh avant = organe.GetComponent<MeshFilter>().sharedMesh;
+                Mesh apres = organe.maillageDetache;
+                Assert.IsNotNull(apres, organe.name);
+                StringAssert.EndsWith("_Detache", apres.name, organe.name);
+                Assert.AreEqual(avant.subMeshCount + 1, apres.subMeshCount, $"{organe.name} : organe + bout de liaison");
+                Assert.AreEqual(apres.subMeshCount, organe.materiauxDetache.Length, organe.name);
+                Material[] mats = organe.GetComponent<Renderer>().sharedMaterials;
+                for (int i = 0; i < mats.Length; i++) Assert.AreSame(mats[i], organe.materiauxDetache[i], $"{organe.name} : mêmes couleurs");
+                Assert.AreSame(organe.GetComponent<MeshCollider>().sharedMesh, avant, $"{organe.name} : collider de l'organe seul");
+
+                // Le bout part du point d'attache.
+                Vector3 point = organe.transform.InverseTransformPoint(organe.pointSection.transform.position);
+                Bounds bout = apres.GetSubMesh(apres.subMeshCount - 1).bounds;
+                Assert.Less(Vector3.Distance(bout.ClosestPoint(point), point), 0.004f, $"{organe.name} : bout au point d'attache");
+                Assert.Less(bout.size.magnitude, 0.04f, $"{organe.name} : juste un bout");
+            }
+        }
     }
 }
