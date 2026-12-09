@@ -254,16 +254,18 @@ namespace Projet.EditorTools
             if (sousMaillages < 2) return new[] { actuel };
             Material oeil = Mat("Iris_Grenouille", new Color(0.78f, 0.58f, 0.16f)); // iris doré
             Material pupille = Mat("Pupille_Grenouille", new Color(0.02f, 0.02f, 0.02f));
+            Material ventre = Mat("Ventre_Grenouille", new Color(0.86f, 0.85f, 0.66f));
+            Material gorge = Mat("Gorge_Grenouille", new Color(0.9f, 0.86f, 0.55f)); // un peu plus jaune que le ventre
             switch (modele)
             {
                 // Sous-maillages : 0 peau, 1 ventre (ou intérieur de la cavité), 2 yeux et bouche
-                case "Corps": return new[] { actuel, Mat("Ventre_Grenouille", new Color(0.86f, 0.85f, 0.66f)), oeil, pupille };
-                // Cavité : 0 peau, 1 intérieur, 2 yeux, 3 corps gras, 4 reins, 5 rate (au fond, visibles sous l'intestin), 6 larynx et cloaque, 7 vessie, 8 paroi coupée (muscle), 9 colonne vertébrale, 10 pupilles
+                case "Corps": return new[] { actuel, ventre, oeil, pupille, gorge };
+                // Cavité : 0 peau, 1 intérieur, 2 yeux, 3 corps gras, 4 reins, 5 rate (au fond, visibles sous l'intestin), 6 larynx et cloaque, 7 vessie, 8 paroi coupée (muscle), 9 colonne vertébrale, 10 pupilles, 11 ventre et 12 gorge (peau restée autour)
                 case "Cavite": return new[] { peau != null ? peau : actuel, actuel, oeil,
                     Mat("Corps_Gras", new Color(0.98f, 0.72f, 0.25f)), Mat("Rein", new Color(0.45f, 0.1f, 0.1f)),
                     Mat("Rate", new Color(0.55f, 0.08f, 0.2f)), Mat("Larynx", new Color(0.93f, 0.72f, 0.72f)),
                     Mat("Vessie", new Color(0.95f, 0.92f, 0.7f)), Mat("Muscle_Paroi", new Color(0.62f, 0.18f, 0.2f)),
-                    Mat("Os", new Color(0.93f, 0.9f, 0.8f)), pupille };
+                    Mat("Os", new Color(0.93f, 0.9f, 0.8f)), pupille, ventre, gorge };
                 // Pattes : 0 peau du dessus, 1 dessous pâle (tourné vers le haut, grenouille sur le dos)
                 case "Patte_Arriere_":
                 case "Patte_Avant_": return new[] { actuel, Mat("Ventre_Grenouille", new Color(0.86f, 0.85f, 0.66f)) };

@@ -459,7 +459,7 @@ namespace Projet.Tests
                 Transform t = grenouille.transform.Find(chemin);
                 Mesh mesh = t.GetComponent<MeshFilter>().sharedMesh;
                 Material[] mats = t.GetComponent<Renderer>().sharedMaterials;
-                Assert.AreEqual(indice + 1, mesh.subMeshCount, chemin);
+                Assert.Greater(mesh.subMeshCount, indice, chemin);
                 Assert.AreEqual("Iris_Grenouille", mats[2].name, chemin);
                 Assert.AreEqual("Pupille_Grenouille", mats[indice].name, chemin);
                 Assert.Less(mats[indice].color.grayscale, 0.1f, "Pupille noire");
@@ -516,6 +516,23 @@ namespace Projet.Tests
             Assert.Greater(largeur, 0.035f, $"Pied arrière étalé ({largeur * 100f:0.0} cm)");
             // Palmure : beaucoup de sommets dans le plan du pied entre les orteils (plaques fines).
             Assert.Greater(pied.Length, 150, "Orteils + palmures festonnées");
+        }
+
+        [Test]
+        public void Org29_LaPeauDuVentreEtDeLaGorgeEstPaleSurLesDeuxModeles()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (var (chemin, ventre, gorge) in new[] { ("Modele_Ferme/Corps", 1, 4), ("Modele_Ouvert/Cavite", 11, 12) })
+            {
+                Transform t = grenouille.transform.Find(chemin);
+                Mesh mesh = t.GetComponent<MeshFilter>().sharedMesh;
+                Material[] mats = t.GetComponent<Renderer>().sharedMaterials;
+                Assert.AreEqual(mesh.subMeshCount, mats.Length, chemin);
+                Assert.AreEqual("Ventre_Grenouille", mats[ventre].name, chemin);
+                Assert.AreEqual("Gorge_Grenouille", mats[gorge].name, chemin);
+                Assert.Greater(mesh.GetSubMesh(gorge).bounds.center.z, mesh.GetSubMesh(ventre).bounds.center.z, $"{chemin} : la gorge est sous la tête");
+                Assert.Greater(mesh.GetSubMesh(gorge).bounds.center.y, 0f, $"{chemin} : côté ventre (vers le haut)");
+            }
         }
     }
 }

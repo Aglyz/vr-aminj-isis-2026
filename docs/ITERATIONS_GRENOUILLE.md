@@ -50,3 +50,4 @@ Le test ignoré est Iter10 (module Android absent), comme dans `ITERATIONS.md`. 
 | 26 | Pattes : cuisses plus musclées, genou et talon marqués, dessous pâle comme le ventre (tourné vers le haut) | en cours | |
 | 27 | Cloaque : petit orifice sombre au bout du corps, entre les cuisses (corps fermé et ouvert) | en cours | |
 | 28 | Pieds arrière : palmures au bord festonné en arc entre les orteils, jusqu'au bout des doigts | en cours | |
+| 29 | Peau du ventre et gorge (un peu plus jaune) pâles aussi sur le modèle ouvert, comme sur le corps fermé | en cours | |
