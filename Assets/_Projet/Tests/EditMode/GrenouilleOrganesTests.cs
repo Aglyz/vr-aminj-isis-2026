@@ -1522,6 +1522,27 @@ namespace Projet.Tests
             }
         }
 
+        [Test]
+        public void Org69_LePliResteCoucheEntreLaPlancheEtLeVentre()
+        {
+            GameObject grenouille = ConstruireScene();
+            float planche = GameObject.Find("Planche_Liege").GetComponent<Renderer>().bounds.max.y;
+            Transform ouvert = grenouille.transform.Find("Modele_Ouvert");
+            foreach (string nom in new[] { "Pli_Rabat_Gauche", "Pli_Rabat_Droit" })
+            {
+                Transform t = ouvert.Find(nom);
+                float bas = float.MaxValue, haut = float.MinValue;
+                foreach (Vector3 v in t.GetComponent<MeshFilter>().sharedMesh.vertices)
+                {
+                    float y = t.TransformPoint(v).y;
+                    bas = Mathf.Min(bas, y); haut = Mathf.Max(haut, y);
+                }
+                // Comme les rabats (Org51) : jamais dans la planche, et couché (pas de bourrelet dressé le long du flanc).
+                Assert.Greater(bas, planche - 0.0005f, $"{nom} : traverse la planche de {(planche - bas) * 1000f:F1} mm");
+                Assert.Less(haut - planche, 0.025f, $"{nom} : monte à {(haut - planche) * 1000f:F0} mm au-dessus de la planche");
+            }
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;
