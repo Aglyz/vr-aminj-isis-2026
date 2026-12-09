@@ -310,6 +310,25 @@ namespace Projet.Tests
         }
 
         [UnityTest]
+        public IEnumerator Instrument_IgnoreLaGrenouilleMaisPasLaTable()
+        {
+            scene = new TestScene("x");
+            GameObject frog = scene.Create("Grenouille");
+            var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            body.transform.SetParent(frog.transform, false);
+            var table = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            table.transform.SetParent(scene.Create("Table").transform, false);
+            var tool = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            tool.transform.SetParent(scene.Create("Outil").transform, false);
+            var ignore = tool.transform.parent.gameObject.AddComponent<IgnorerCollisionsGrenouille>();
+            ignore.grenouille = frog.transform;
+            yield return null;
+
+            Assert.IsTrue(Physics.GetIgnoreCollision(tool.GetComponent<Collider>(), body.GetComponent<Collider>()), "Passe à travers la grenouille");
+            Assert.IsFalse(Physics.GetIgnoreCollision(tool.GetComponent<Collider>(), table.GetComponent<Collider>()), "Bute sur la table");
+        }
+
+        [UnityTest]
         public IEnumerator Rabat_SeRabatAPlat_EtFaitApparaitreSonEmplacementDEpingle()
         {
             scene = new TestScene("rabats");

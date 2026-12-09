@@ -355,7 +355,7 @@ namespace Projet.EditorTools
             frog.AddComponent<FrogHolder>();
         }
 
-        /// <summary>Objet saisissable indispensable : ne traverse pas le sol (ContinuousDynamic) et revient à sa place s'il est perdu.</summary>
+        /// <summary>Objet saisissable indispensable : ne traverse ni la table ni le sol (Velocity Tracking + ContinuousDynamic) et revient à sa place s'il est perdu.</summary>
         private static void Grabbable(GameObject go, int layers = LayerDefault)
         {
             var body = go.GetComponent<Rigidbody>();
@@ -363,7 +363,11 @@ namespace Projet.EditorTools
             body.mass = 0.1f;
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
-            go.AddComponent<XRGrabInteractable>().interactionLayers = layers;
+            var grab = go.AddComponent<XRGrabInteractable>();
+            grab.interactionLayers = layers;
+            // Déplacé par la physique : un objet tenu bute sur la table au lieu de la traverser.
+            grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
+            go.AddComponent<IgnorerCollisionsGrenouille>(); // ... mais pas sur la grenouille (incision, section, épingles)
             go.AddComponent<Reapparition>();
         }
 

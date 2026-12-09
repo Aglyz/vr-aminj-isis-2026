@@ -78,6 +78,12 @@ namespace Projet.Tests
                 Assert.AreEqual(0, mask & scalpelGrab.interactionLayers.value, "Les pattes refusent le scalpel");
                 Assert.AreEqual(0, mask & cubeGrab.interactionLayers.value, "Les pattes refusent le cube");
             }
+            foreach (string tool in new[] { "Scalpel", "Gants", "Pince", "Ciseaux", "Epingle_1" })
+            {
+                var g = GameObject.Find(tool).GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+                Assert.AreEqual(UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable.MovementType.VelocityTracking, g.movementType, $"{tool} ne traverse pas la table");
+                Assert.IsNotNull(g.GetComponent<IgnorerCollisionsGrenouille>(), $"{tool} passe quand même à travers la grenouille");
+            }
             foreach (string lost in new[] { "Coin_Tutoriel/Cube_Entrainement", "Gants", "Scalpel" })
                 Assert.IsNotNull(GameObject.Find(lost).GetComponent<Reapparition>(), $"{lost} réapparaît s'il est perdu");
             Assert.IsNotNull(GameObject.Find("Sol").GetComponent<UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationArea>(), "Sol : zone de téléportation");
