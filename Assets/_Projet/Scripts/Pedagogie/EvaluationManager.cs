@@ -106,10 +106,20 @@ namespace Projet.Pedagogie
 
         private void OnBonus(string organ) { if (!finished) Bonuses.Add(organ); }
 
+        /// <summary>Fiches consultées au poste d'observation pendant la partie.</summary>
+        public List<string> FichesConsultees { get; } = new List<string>();
+
+        private void OnFiche(string id) { if (!finished) FichesConsultees.Add(id); }
+
         /// <summary>Ligne bonus de l'écran de fin (vide si aucun bonus).</summary>
-        public string GetBonusLine() =>
-            Bonuses.Count == 0 ? "Défi bonus : extrais un organe et pose-le dans la boîte de Petri."
-                               : $"Bonus : {string.Join(", ", Bonuses)} extrait{(Bonuses.Count > 1 ? "s" : "")} proprement !";
+        public string GetBonusLine()
+        {
+            string bonus = Bonuses.Count == 0 ? "Défi bonus : extrais un organe et pose-le dans la boîte de Petri."
+                                              : $"Bonus : {string.Join(", ", Bonuses)} extrait{(Bonuses.Count > 1 ? "s" : "")} proprement !";
+            // Sur la même ligne que le bonus : le bilan reste à 6 lignes au plus.
+            return FichesConsultees.Count == 0 ? bonus
+                : $"{bonus} · Observation : {FichesConsultees.Count} fiche{(FichesConsultees.Count > 1 ? "s" : "")} lue{(FichesConsultees.Count > 1 ? "s" : "")}";
+        }
 
         private float startTime;
         private float endTime;
@@ -124,6 +134,7 @@ namespace Projet.Pedagogie
             GameEvents.MistakeMade += OnMistake;
             GameEvents.ScenarioCompleted += OnScenarioCompleted;
             BonusPetri.BonusGagne += OnBonus;
+            ZoneExamen.FicheDecouverte += OnFiche;
         }
 
         private void OnDisable()
@@ -134,6 +145,7 @@ namespace Projet.Pedagogie
             GameEvents.MistakeMade -= OnMistake;
             GameEvents.ScenarioCompleted -= OnScenarioCompleted;
             BonusPetri.BonusGagne -= OnBonus;
+            ZoneExamen.FicheDecouverte -= OnFiche;
         }
 
         private void OnScenarioStarted()
@@ -142,6 +154,7 @@ namespace Projet.Pedagogie
             Mistakes = 0;
             NewRecord = false;
             Bonuses.Clear();
+            FichesConsultees.Clear();
             mistakesByStep.Clear();
             stepsWithMistakes.Clear();
             finished = false;
