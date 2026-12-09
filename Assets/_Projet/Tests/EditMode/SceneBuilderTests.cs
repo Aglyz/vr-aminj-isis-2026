@@ -21,7 +21,7 @@ namespace Projet.Tests
                 scenario.Steps.ConvertAll(s => s.id));
 
             Assert.AreEqual(6, Object.FindObjectsByType<IncisionCheckpoint>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Points d'incision");
-            Assert.AreEqual(6, Object.FindObjectsByType<OrganInfo>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Organes");
+            Assert.AreEqual(6 + OrganesProfonds.Organes.Length, Object.FindObjectsByType<OrganInfo>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Organes (6 principaux + organes profonds)");
             Assert.AreEqual(6, Object.FindObjectsByType<PinSocket>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Emplacements d'épingles (4 pattes + 2 rabats)");
             Assert.AreEqual(6, Object.FindObjectsByType<Pin>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Épingles");
             foreach (var flap in Object.FindObjectsByType<FlapOpener>(FindObjectsInactive.Include, FindObjectsSortMode.None))

@@ -53,7 +53,7 @@ namespace Projet.Tests
             Assert.AreEqual(GrenouilleModeles.Pieces.Length, GrenouilleModeles.Appliquer(grenouille), "Toutes les pièces sont remplacées");
 
             var organes = Object.FindObjectsByType<OrganInfo>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-            Assert.AreEqual(6, organes.Length, "Organes");
+            Assert.AreEqual(6 + OrganesProfonds.Organes.Length, organes.Length, "Organes (6 principaux + organes profonds)");
             foreach (OrganInfo organe in organes)
             {
                 StringAssert.StartsWith(organe.name.Split('_')[0], organe.GetComponent<MeshFilter>().sharedMesh.name, $"Maillage de {organe.name}");
@@ -67,7 +67,7 @@ namespace Projet.Tests
                 Assert.IsTrue(organe.GetComponent<Rigidbody>().isKinematic, $"{organe.name} : immobile tant qu'il est attaché");
                 Bounds b = collider.sharedMesh.bounds;
                 Assert.Less(b.size.magnitude, 0.2f, $"{organe.name} : taille plausible (unités en mètres)");
-                Assert.Greater(b.size.magnitude, 0.02f, $"{organe.name} : taille plausible (unités en mètres)");
+                Assert.Greater(b.size.magnitude, OrganesProfonds.EstProfond(organe) ? 0.01f : 0.02f, $"{organe.name} : taille plausible (unités en mètres)");
             }
 
             // Grenouille sur le dos, tête vers +Z : la gauche de l'animal est en X positif.
@@ -93,7 +93,7 @@ namespace Projet.Tests
         {
             GameObject grenouille = ConstruireScene();
             var organes = grenouille.GetComponentsInChildren<OrganeDetachable>(true);
-            Assert.AreEqual(6, organes.Length);
+            Assert.AreEqual(6 + OrganesProfonds.Organes.Length, organes.Length);
             foreach (OrganeDetachable organe in organes)
             {
                 GameObject point = organe.pointSection;
@@ -124,7 +124,7 @@ namespace Projet.Tests
             Assert.AreEqual(GrenouilleModeles.Pieces.Length, GrenouilleModeles.Appliquer(grenouille));
             Assert.AreEqual(GrenouilleModeles.Pieces.Length, GrenouilleModeles.Appliquer(grenouille));
 
-            Assert.AreEqual(6, ouvert.GetComponentsInChildren<PointSection>(true).Length, "Un point d'attache par organe");
+            Assert.AreEqual(6 + OrganesProfonds.Organes.Length, ouvert.GetComponentsInChildren<PointSection>(true).Length, "Un point d'attache par organe");
             foreach (OrganeDetachable organe in ouvert.GetComponentsInChildren<OrganeDetachable>(true))
             {
                 GameObject go = organe.gameObject;

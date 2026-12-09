@@ -132,6 +132,8 @@ namespace Projet.EditorTools
                 appliquees++;
             }
             AjouterLameAuxCiseaux();
+            // Corps gras, reins, rate, vessie, vésicule biliaire, pancréas : sortis de leur modèle, détachables à leur tour.
+            OrganesProfonds.Creer(grenouille);
             return appliquees;
         }
 
@@ -317,7 +319,7 @@ namespace Projet.EditorTools
             collider.isTrigger = declencheur;
         }
 
-        private static Material Mat(string nom, Color couleur)
+        internal static Material Mat(string nom, Color couleur)
         {
             if (!AssetDatabase.IsValidFolder(DossierMateriaux))
             {

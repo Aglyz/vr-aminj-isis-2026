@@ -114,20 +114,33 @@ namespace Projet.Interactions
             }
         }
 
-        /// <summary>Vrai si le scénario permet de couper maintenant (ou s'il n'y a pas de scénario).</summary>
+        /// <summary>
+        /// Vrai si on peut couper maintenant : étape de découpe atteinte (ou pas de scénario), organe visible
+        /// (sorti de sous la peau) et pas caché sous un autre organe (OrganeRecouvert).
+        /// </summary>
         public bool PeutEtreCoupe
         {
             get
             {
                 ScenarioManager manager = ScenarioManager.Instance;
-                return manager == null || string.IsNullOrEmpty(etapeDecoupe) || !manager.IsAhead(etapeDecoupe);
+                if (manager != null && !string.IsNullOrEmpty(etapeDecoupe) && manager.IsAhead(etapeDecoupe)) return false;
+                if (TryGetComponent(out OrganeRecouvert recouvert) && !recouvert.EstDecouvert) return false;
+                // Encore sous la peau (OrganesSousLaPeau) : invisible, il ne se coupe pas.
+                if (TryGetComponent(out Renderer rendu) && !rendu.enabled) return false;
+                return true;
             }
         }
 
-        /// <summary>Coupe le point d'attache : l'organe devient libre et suit la main quand on le saisit.</summary>
+        /// <summary>Place de l'organe dans la grenouille (position monde actuelle de sa place d'origine).</summary>
+        public Vector3 PositionMaison => parentInitial != null ? parentInitial.TransformPoint(positionInitiale) : positionInitiale;
+
+        /// <summary>
+        /// Coupe le point d'attache : l'organe devient libre et suit la main quand on le saisit.
+        /// Sans effet avant l'étape de découpe (ou sur un organe encore caché) : rien n'est coupé en avance.
+        /// </summary>
         public void Couper()
         {
-            if (EstDetache) return;
+            if (EstDetache || !PeutEtreCoupe) return;
             EstDetache = true;
             Vector3 ou = pointSection != null ? pointSection.transform.position : transform.position;
             if (pointSection != null) pointSection.SetActive(false);
@@ -152,9 +165,28 @@ namespace Projet.Interactions
             body.maxAngularVelocity = 50f; // suit les rotations rapides du poignet (Unity : 7 rad/s)
             var telekinesie = GetComponent<Telekinesie>();
             if (telekinesie != null) telekinesie.MettreAJour(); // détaché : on peut l'attirer à la main de loin
+            ReprendreEnMain();
             onDetache.Invoke();
             Detache?.Invoke(this);
             Core.GameEvents.RaiseInfo("Organe détaché", "Saisis-le pour le sortir et l'observer.");
+        }
+
+        /// <summary>
+        /// Organe coupé pendant qu'une main le tenait encore attaché (pour l'identifier) : XRI garde les réglages
+        /// de la prise d'avant (immobile), et l'organe coupé ne suivait pas la main. On relâche et on reprend
+        /// aussitôt avec la même main, cette fois avec les réglages d'un organe libre.
+        /// </summary>
+        private void ReprendreEnMain()
+        {
+            if (grab == null || !grab.isSelected || grab.interactionManager == null) return;
+            var mains = new System.Collections.Generic.List<UnityEngine.XR.Interaction.Toolkit.Interactors.IXRSelectInteractor>(grab.interactorsSelecting);
+            foreach (var main in mains)
+            {
+                if (main is UnityEngine.XR.Interaction.Toolkit.Interactors.XRSocketInteractor) continue;
+                var objet = (UnityEngine.XR.Interaction.Toolkit.Interactables.IXRSelectInteractable)grab;
+                grab.interactionManager.SelectExit(main, objet);
+                if (main.isSelectActive) grab.interactionManager.SelectEnter(main, objet);
+            }
         }
 
         /// <summary>Vrai pendant le sursaut qui suit la section (tests).</summary>
@@ -239,8 +271,7 @@ namespace Projet.Interactions
 
         private bool EstPerdu()
         {
-            Vector3 maison = parentInitial != null ? parentInitial.TransformPoint(positionInitiale) : positionInitiale;
-            return transform.position.y < hauteurMin || Vector3.Distance(transform.position, maison) > distanceMax;
+            return transform.position.y < hauteurMin || Vector3.Distance(transform.position, PositionMaison) > distanceMax;
         }
 
         /// <summary>Retire les abonnés (tests automatiques).</summary>
