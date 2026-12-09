@@ -544,7 +544,7 @@ namespace Projet.Tests
                 Transform peau = grenouille.transform.Find($"Modele_Ouvert/{rabat}/Peau");
                 Mesh mesh = peau.GetComponent<MeshFilter>().sharedMesh;
                 Material[] mats = peau.GetComponent<Renderer>().sharedMaterials;
-                Assert.AreEqual(2, mesh.subMeshCount, rabat);
+                Assert.GreaterOrEqual(mesh.subMeshCount, 2, rabat);  // itération 53 : + vaisseaux de la face interne
                 Assert.AreEqual("Ventre_Grenouille", mats[0].name, $"{rabat} : même peau que le ventre du corps fermé");
                 Assert.AreEqual("Muscle_Paroi", mats[1].name, $"{rabat} : face interne comme la paroi de la cavité");
                 Vector3[] n = mesh.normals;
@@ -1081,6 +1081,26 @@ namespace Projet.Tests
             }
             // Vu d'au-dessus, rien de rouge ne dépasse des deux rabats fermés (avant, le bout de la cavité restait visible).
             Assert.AreEqual(0, decouverts, $"{decouverts} points de la cavité visibles entre ou autour des rabats fermés");
+        }
+
+        [Test]
+        public void Org53_LaFaceInterneDeLaPeauMontreSesVaisseaux()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (string rabat in new[] { "Rabat_Gauche", "Rabat_Droit" })
+            {
+                Transform peau = grenouille.transform.Find($"Modele_Ouvert/{rabat}/Peau");
+                Mesh mesh = peau.GetComponent<MeshFilter>().sharedMesh;
+                Material[] mats = peau.GetComponent<Renderer>().sharedMaterials;
+                Assert.AreEqual(3, mesh.subMeshCount, rabat);
+                Assert.AreEqual(mesh.subMeshCount, mats.Length, rabat);
+                Assert.AreEqual("Vaisseaux_Peau", mats[2].name, rabat);
+                Assert.Greater(mesh.GetIndices(2).Length / 3, 100, $"{rabat} : une veine et ses branches");
+                // Sous la peau (côté muscle, rabat fermé) : plus bas que la face pâle, et étalés sur la longueur du rabat.
+                Bounds vaisseaux = mesh.GetSubMesh(2).bounds, pale = mesh.GetSubMesh(0).bounds;
+                Assert.Less(vaisseaux.center.y, pale.center.y, $"{rabat} : vaisseaux sur la face interne");
+                Assert.Greater(vaisseaux.size.z, pale.size.z * 0.6f, $"{rabat} : le long du rabat");
+            }
         }
 
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)

@@ -498,6 +498,27 @@ def rabat_x_positif():
     # Dessus (matériau 0) : peau pâle du ventre ; dessous et tranche (matériau 1) : face interne, musculaire,
     # visible une fois le rabat rabattu sur la planche.
     m.m = [0 if k < 2 * nv * nu and k % 2 == 0 else 1 for k in range(len(m.f))]
+    vaisseaux_cutanes(m, origine, ep)
+    return m
+
+
+def vaisseaux_cutanes(m, origine, ep):
+    """Itération 53 : face interne de la peau parcourue de vaisseaux (matériau 2), visibles une fois le rabat
+    retourné sur la planche : une veine cutanée le long du flanc et ses branches vers la ligne médiane."""
+    def sous(x, z):  # point juste sous la face interne du rabat fermé (repère de l'objet Peau)
+        return sub((x, dessus_corps(x, z) + 0.0015 - ep - 0.0005, z), origine)
+
+    def w(z):
+        return DEMI_LARGEUR * largeur(z / DEMI_LONGUEUR)
+    # veine principale : le long du flanc, aux deux tiers de la largeur
+    zs = [lerp(-0.105, 0.095, k / 10) for k in range(11)]
+    tronc = [sous(0.62 * w(z), z) for z in zs]
+    m.ajouter(tube(tronc, [0.0009] * len(tronc), cotes=4), materiau=2)
+    # branches obliques vers la ligne médiane, de plus en plus fines
+    for k in (2, 4, 6, 8):
+        z0 = zs[k]
+        pts = [sous(f * w(z0) * 0.62, z0 + (1 - f) * 0.012 * (1 if k % 4 else -1)) for f in (1.0, 0.75, 0.5, 0.3)]
+        m.ajouter(tube(pts, [0.0007, 0.0006, 0.0005, 0.0003], cotes=4), materiau=2)
     return m
 
 
@@ -1112,8 +1133,8 @@ def construire():
     pieces = {
         "Corps": (corps(), ["Peau", "Ventre", "Oeil", "Pupille", "Gorge", "Tache", "Flanc"], (0, 0, 0)),
         "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate", "Larynx", "Vessie", "Muscle", "Os", "Pupille", "Ventre", "Gorge", "Tache", "Flanc"], (0, 0, 0)),
-        "Rabat_G": (rabat_x_positif(), ["Ventre", "Muscle"], (0.0425, PIVOT_Y, 0)),
-        "Rabat_D": (rabat_x_positif().miroir_x(), ["Ventre", "Muscle"], (-0.0425, PIVOT_Y, 0)),
+        "Rabat_G": (rabat_x_positif(), ["Ventre", "Muscle", "Vaisseau"], (0.0425, PIVOT_Y, 0)),
+        "Rabat_D": (rabat_x_positif().miroir_x(), ["Ventre", "Muscle", "Vaisseau"], (-0.0425, PIVOT_Y, 0)),
         "Patte_Arriere_G": (patte_arriere(), ["Peau", "Ventre", "Tache"], DECALAGE_PATTE_ARRIERE),
         "Patte_Arriere_D": (patte_arriere().miroir_x(), ["Peau", "Ventre", "Tache"], (-0.12, 0.005, -0.13)),
         "Patte_Avant_G": (patte_avant(), ["Peau", "Ventre", "Tache"], DECALAGE_PATTE_AVANT),

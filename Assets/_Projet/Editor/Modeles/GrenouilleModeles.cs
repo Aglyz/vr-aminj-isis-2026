@@ -269,7 +269,8 @@ namespace Projet.EditorTools
                     Mat("Vessie", new Color(0.95f, 0.92f, 0.7f)), Mat("Muscle_Paroi", new Color(0.62f, 0.18f, 0.2f)),
                     Mat("Os", new Color(0.93f, 0.9f, 0.8f)), pupille, ventre, gorge, tache, flanc };
                 // Rabats de peau : 0 dessus (peau pâle du ventre), 1 face interne musculaire (visible rabat ouvert)
-                case "Rabat_": return new[] { ventre, Mat("Muscle_Paroi", new Color(0.62f, 0.18f, 0.2f)) };
+                // 2 : vaisseaux de la face interne de la peau (itération 53), visibles rabat ouvert
+                case "Rabat_": return new[] { ventre, Mat("Muscle_Paroi", new Color(0.62f, 0.18f, 0.2f)), Mat("Vaisseaux_Peau", new Color(0.45f, 0.05f, 0.12f)) };
                 // Pattes : 0 peau du dessus, 1 dessous pâle (tourné vers le haut, grenouille sur le dos)
                 case "Patte_Arriere_":
                 case "Patte_Avant_": return new[] { actuel, ventre, tache };
