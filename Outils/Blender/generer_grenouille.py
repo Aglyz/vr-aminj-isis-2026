@@ -586,6 +586,17 @@ def sur_la_peau(p):
     return (p[0] * f, p[1] * f, p[2])
 
 
+def au_dessus_de_la_cavite(p, marge=0.03):
+    """Vrai si un point de la peau (repère Grenouille) est sur le ventre ouvert du modèle ouvert
+    (même zone que celle creusée par cavite(), élargie de « marge » pour garder le bord net)."""
+    if p[1] <= 0:
+        return False
+    uz = max(-0.999, min(0.999, p[2] / DEMI_LONGUEUR))
+    ux = p[0] / (DEMI_LARGEUR * largeur(uz))
+    r = math.sqrt(ux * ux + (uz * 1.05) ** 2)
+    return smoothstep(0.95 + marge, 0.8 + marge, r) * smoothstep(0.82 + marge, 0.7 + marge, uz) > 0.02
+
+
 LARGEUR_CONGE = 0.006   # le congé s'étale sur 6 mm du corps et 6 mm du membre (itération 43)
 
 
@@ -634,7 +645,13 @@ def conge(chemin, rayons, decalage, cotes, aplatir, rangees=4):
         glisse = sub(radial, mul(n_corps, dot(radial, n_corps)))
         if dot(glisse, glisse) < 1e-12:
             glisse = radial
-        p_corps = sub(sur_la_peau(add(add(x0, mul(norm(glisse), LARGEUR_CONGE)), decalage)), decalage)
+        # Itération 47 : le bord du congé ne s'étale pas au-dessus du trou de la cavité (modèle ouvert).
+        largeur_ici = LARGEUR_CONGE
+        while True:
+            p_corps = sub(sur_la_peau(add(add(x0, mul(norm(glisse), largeur_ici)), decalage)), decalage)
+            if not au_dessus_de_la_cavite(add(p_corps, decalage)) or largeur_ici < 0.0015:
+                break
+            largeur_ici *= 0.7
         t_corps = norm(sub(x0, p_corps))
         # courbe de Hermite du corps vers le membre
         lgc = math.dist(p_corps, p_membre) * 0.6  # tangentes modérées : pas de dépassement en languette

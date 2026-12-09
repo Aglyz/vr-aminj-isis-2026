@@ -947,6 +947,44 @@ namespace Projet.Tests
             }
         }
 
+        [Test]
+        public void Org47_LeCongeNeCouvrePasLaCaviteOuverte()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform tCav = grenouille.transform.Find("Modele_Ouvert/Cavite");
+            Mesh cav = tCav.GetComponent<MeshFilter>().sharedMesh;
+            Vector3[] vc = cav.vertices;
+            var interieur = new System.Collections.Generic.HashSet<Vector3>();
+            foreach (int sm in new[] { 1, 8 })   // intérieur de la cavité et paroi coupée
+                foreach (int i in cav.GetIndices(sm)) interieur.Add(grenouille.transform.InverseTransformPoint(tCav.TransformPoint(vc[i])));
+            foreach (string chemin in new[] { "Patte_ArriereG", "Patte_ArriereD", "Patte_AvantG", "Patte_AvantD" })
+            {
+                Transform t = grenouille.transform.Find(chemin);
+                Mesh mesh = t.GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] v = mesh.vertices;
+                var tri = new System.Collections.Generic.List<Vector3>();
+                foreach (int sm in new[] { 0, 1 })
+                    foreach (int i in mesh.GetIndices(sm)) tri.Add(grenouille.transform.InverseTransformPoint(t.TransformPoint(v[i])));
+                int caches = 0;
+                foreach (Vector3 p in interieur)
+                {
+                    for (int k = 0; k < tri.Count; k += 3)
+                    {
+                        Vector3 a = tri[k], b = tri[k + 1], c = tri[k + 2];
+                        float d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+                        if (Mathf.Abs(d) < 1e-12f) continue;
+                        float l1 = ((b.z - c.z) * (p.x - c.x) + (c.x - b.x) * (p.z - c.z)) / d;
+                        float l2 = ((c.z - a.z) * (p.x - c.x) + (a.x - c.x) * (p.z - c.z)) / d;
+                        float l3 = 1f - l1 - l2;
+                        if (l1 < 0 || l2 < 0 || l3 < 0) continue;
+                        if (l1 * a.y + l2 * b.y + l3 * c.y > p.y + 0.001f) { caches++; break; }
+                    }
+                }
+                // Le bord du congé reste hors du trou : seul le bout arrondi de la cuisse frôle le bord de la cavité.
+                Assert.LessOrEqual(caches, 3, $"{chemin} : {caches} points de la cavité cachés sous la patte");
+            }
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;
