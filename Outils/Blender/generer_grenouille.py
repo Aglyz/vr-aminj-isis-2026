@@ -669,7 +669,7 @@ def conge(chemin, rayons, decalage, cotes, aplatir, rangees=4):
 DECALAGE_PATTE_ARRIERE = (0.12, 0.005, -0.13)   # position de l'objet patte gauche dans le repère Grenouille
 DECALAGE_PATTE_AVANT = (0.1, 0.005, 0.12)
 RACINE_PATTE_ARRIERE = (-0.085, 0.0034, 0.0217)   # premier point du membre, caché dans le corps mais hors de la cavité
-RACINE_PATTE_AVANT = (-0.0675, 0.0036, -0.0318)
+RACINE_PATTE_AVANT = (-0.048, 0.0036, -0.062)   # itération 45 : épaule reculée derrière le tympan
 
 
 def patte_arriere():
@@ -703,7 +703,7 @@ def patte_avant():
             return 0.0095 + 0.0015 * math.sin(math.pi * t / 0.5) - 0.003 * t
         return lerp(0.0075, 0.0045, (t - 0.5) / 0.5)
     ctrl = [RACINE_PATTE_AVANT,  # racine enfoncée sous la peau (itération 41)
-            (-0.062, 0.004, -0.03), (-0.025, 0.007, -0.018), (0.008, 0.008, -0.008),  # épaule -> coude
+            (-0.04, 0.004, -0.058), (-0.028, 0.007, -0.034), (0.008, 0.008, -0.01),  # épaule (derrière le tympan) -> coude
             (0.016, 0.007, 0.012), (0.02, 0.005, 0.03)]                               # avant-bras -> poignet
     m, chemin = membre(ctrl, profil, cotes=10, pas=6, decalage=DECALAGE_PATTE_AVANT)
     taches_membre(m, chemin, m.rayons, (0.3, 0.7), 2)
@@ -1140,7 +1140,7 @@ def rendus(dossier, objets, positions):
     vue("0_tete.png", ["Corps"] + pattes, (0.2, 0.12, 0.3), (0, 0, 0.07))
     # Gros plans de la liaison membre-corps (itérations 41 à 50)
     vue("6_hanche.png", ["Corps"] + pattes, (0.12, 0.1, -0.03), (0.045, 0.005, -0.105))
-    vue("7_epaule.png", ["Corps"] + pattes, (0.11, 0.1, 0.17), (0.04, 0.005, 0.09))
+    vue("7_epaule.png", ["Corps"] + pattes, (0.12, 0.1, 0.14), (0.05, 0.005, 0.07))
     # Rabats ouverts : rotation autour de leur pivot (comme FlapOpener)
     for nom, signe in (("Rabat_G", -1), ("Rabat_D", 1)):
         ob = objets[nom]

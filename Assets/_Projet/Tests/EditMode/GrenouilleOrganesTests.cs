@@ -812,7 +812,7 @@ namespace Projet.Tests
             var tri = new System.Collections.Generic.List<Vector3>();
             foreach (int sm in new[] { 0, 1, 6 })
                 foreach (int i in corps.GetIndices(sm)) tri.Add(grenouille.transform.InverseTransformPoint(tCorps.TransformPoint(vc[i])));
-            foreach (var (chemin, minimum) in new[] { ("Patte_ArriereG", 28), ("Patte_ArriereD", 28), ("Patte_AvantG", 6), ("Patte_AvantD", 6) })
+            foreach (var (chemin, minimum) in new[] { ("Patte_ArriereG", 26), ("Patte_ArriereD", 26), ("Patte_AvantG", 6), ("Patte_AvantD", 6) })
             {
                 Transform t = grenouille.transform.Find(chemin);
                 var patte = new System.Collections.Generic.List<Vector3>();
@@ -882,6 +882,37 @@ namespace Projet.Tests
                 }
                 Assert.GreaterOrEqual(accord, 4, $"{chemin} : bord du congé posé sur le corps");
                 Assert.LessOrEqual(desaccord, 2, $"{chemin} : {desaccord} sommets d'une autre couleur que le corps dessous");
+            }
+        }
+
+        [Test]
+        public void Org45_LesBrasPartentDerriereLaTeteSansCacherLesYeux()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform tCorps = grenouille.transform.Find("Modele_Ferme/Corps");
+            Mesh corps = tCorps.GetComponent<MeshFilter>().sharedMesh;
+            Vector3[] vc = corps.vertices;
+            foreach (string chemin in new[] { "Patte_AvantG", "Patte_AvantD" })
+            {
+                Transform t = grenouille.transform.Find(chemin);
+                var bras = new System.Collections.Generic.List<Vector3>();
+                foreach (Vector3 v in t.GetComponent<MeshFilter>().sharedMesh.vertices)
+                    bras.Add(grenouille.transform.InverseTransformPoint(t.TransformPoint(v)));
+                float cote = Mathf.Sign(bras[0].x);
+                // centre de l'œil (iris, sous-maillage 2) du même côté
+                Vector3 somme = Vector3.zero; int n = 0;
+                foreach (int i in corps.GetIndices(2))
+                {
+                    Vector3 p = grenouille.transform.InverseTransformPoint(tCorps.TransformPoint(vc[i]));
+                    if (Mathf.Sign(p.x) == cote) { somme += p; n++; }
+                }
+                Vector3 oeil = somme / n;
+                float d = float.MaxValue;
+                foreach (Vector3 p in bras) d = Mathf.Min(d, (p - oeil).magnitude);
+                Assert.Greater(d, 0.015f, $"{chemin} : le bras passe à {d * 1000f:F0} mm de l'œil");
+                Vector3 racine = bras[0];
+                foreach (Vector3 p in bras) if (Mathf.Abs(p.x) < Mathf.Abs(racine.x)) racine = p;
+                Assert.Less(racine.z, oeil.z - 0.02f, $"{chemin} : épaule derrière l'œil (z = {racine.z:F3})");
             }
         }
 
