@@ -15,12 +15,47 @@ namespace Projet.Interactions
         [Tooltip("Au-delà de cette distance entre la main et l'objet (m), la saisie est une saisie à distance.")]
         public float distanceTelekinesie = 0.3f;
 
+        [Tooltip("Durée du vol vers la main par mètre de distance (s/m), bornée entre 0,15 et 0,45 s.")]
+        public float dureeParMetre = 0.35f;
+        [Tooltip("Vibration de la main qui attire l'objet.")]
+        public float amplitudeAttraction = 0.25f;
+        public float dureeVibration = 0.15f;
+
+        /// <summary>Vrai si la dernière saisie préparée se fait à distance (l'objet vole vers la main).</summary>
+        public bool SaisieADistance { get; private set; }
+        /// <summary>Nombre d'objets attirés à la main (tests).</summary>
+        public int Attractions { get; private set; }
+
         private XRGrabInteractable grab;
+        private float attacheProche;
 
         private void Awake()
         {
             grab = GetComponent<XRGrabInteractable>();
+            attacheProche = grab.attachEaseInTime;
             MettreAJour();
+            // Le survol précède toujours la saisie : on règle la durée du vol à ce moment-là.
+            grab.hoverEntered.AddListener(args => PreparerSaisie(args.interactorObject.transform));
+            grab.selectEntered.AddListener(args =>
+            {
+                if (args.interactorObject is UnityEngine.XR.Interaction.Toolkit.Interactors.XRSocketInteractor) return;
+                PreparerSaisie(args.interactorObject.transform);
+                if (!SaisieADistance) return;
+                Attractions++;
+                XRBindings.PulseInteractor(args.interactorObject.transform.gameObject, amplitudeAttraction, dureeVibration);
+            });
+        }
+
+        /// <summary>
+        /// Saisie depuis cette main : de près, l'objet arrive tout de suite ; de loin, il vole vers la main
+        /// en un temps qui dépend de la distance (on le voit venir, sans téléportation brutale).
+        /// </summary>
+        public void PreparerSaisie(Transform main)
+        {
+            if (grab == null || main == null) return;
+            float distance = Vector3.Distance(main.position, transform.position);
+            SaisieADistance = Attirable && distance > distanceTelekinesie;
+            grab.attachEaseInTime = SaisieADistance ? Mathf.Clamp(distance * dureeParMetre, 0.15f, 0.45f) : attacheProche;
         }
 
         /// <summary>Vrai si l'objet peut être attiré à la main maintenant (un organe encore attaché ne vole pas).</summary>

@@ -345,5 +345,33 @@ namespace Projet.Tests
             Assert.AreEqual(1, hands.HoverPulseCount, "Délai entre deux effleurements");
             FinSurvol(proche);
         }
+
+        // Mains itération 12
+        [UnityTest]
+        public IEnumerator Mains12_ObjetAttireDeLoin_VoleVersLaMainEtFaitVibrer()
+        {
+            yield return CreerRig();
+            XRGrabInteractable scalpel = CreerObjet("Scalpel_Test");
+            scalpel.attachEaseInTime = 0.05f;
+            var tele = scalpel.gameObject.AddComponent<Telekinesie>();
+
+            var proche = scene.Create("Main_Proche").transform;
+            proche.position = scalpel.transform.position + new Vector3(0.1f, 0f, 0f);
+            tele.PreparerSaisie(proche);
+            Assert.IsFalse(tele.SaisieADistance);
+            Assert.AreEqual(0.05f, scalpel.attachEaseInTime, 0.001f, "De près : dans la main tout de suite");
+
+            var loin = scene.Create("Main_Loin").transform;
+            loin.position = scalpel.transform.position + new Vector3(0f, 0f, 1f);
+            tele.PreparerSaisie(loin);
+            Assert.IsTrue(tele.SaisieADistance);
+            Assert.That(scalpel.attachEaseInTime, Is.InRange(0.15f, 0.45f), "De loin : on le voit voler vers la main");
+
+            // Vraie saisie depuis la main de test (50 m plus bas) : attraction comptée et main qui vibre.
+            Saisir(scalpel);
+            yield return null;
+            Assert.AreEqual(1, tele.Attractions);
+            Lacher(scalpel);
+        }
     }
 }

@@ -54,3 +54,4 @@ Viser un objet au rayon et serrer le grip pour l'attirer dans la main, y compris
 | # | Changement | Tests | Commit |
 |---|---|---|---|
 | 11 | Un instrument, une épingle ou les gants visés au rayon viennent dans la main au lieu de rester au bout du rayon ; la grenouille ne vole pas | en cours | |
+| 12 | Vol vers la main : de près l'objet arrive tout de suite, de loin il vole en 0,15 à 0,45 s selon la distance (on le voit venir), et la main qui attire vibre | en cours | |
