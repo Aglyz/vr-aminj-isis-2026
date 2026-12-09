@@ -52,9 +52,9 @@ Le quiz d'identification des organes est exclu (refusé par l'équipe).
 | 17 | Défi bonus : déposer un organe détaché dans une boîte de Petri (les organes détachables servent enfin) | EditMode 21/21 + 1 ignoré, PlayMode 67/67 | Boucle 7,5 → 8,5, Rejouabilité 7 → 7,5 ; 15,4 → 15,8 | 26f6aa3 + scène 8e646e7 |
 | 18 | Bilan de fin compact : score, erreurs et temps sur une ligne, pas de ligne vide | EditMode 21/21 + 1 ignoré, PlayMode 68/68 | Ergonomie 8 → 8,25 ; 15,8 → 15,8 (gain faible) | ed29afc + scène 6185c8f |
 | 19 | Test PlayMode qui joue la vraie scène de bout en bout, sans faute (tutoriel → rangement) | EditMode 21/21 + 1 ignoré, PlayMode 69/69 | Qualité technique 7,5 → 8,5 ; 15,8 → 16,1 | bb758b4 + scène 6fbb589 |
-| 20 | La première consigne du tutoriel présente les boutons « Ajuster la hauteur » et « Gaucher / Droitier » | En attente : tests mis en pause pendant que l'équipe teste au casque (la scène doit être régénérée) | Accessibilité 7 → 7,25 ; 16,1 → 16,1 | 0b7ad2e |
+| 20 | La première consigne du tutoriel présente les boutons « Ajuster la hauteur » et « Gaucher / Droitier » | EditMode 22/22 + 1 ignoré, PlayMode 69/69 | Accessibilité 7 → 7,25 ; 16,1 → 16,1 | 902fa81 + scène 019db62 |
 
-## Note finale (après l'itération 19, tous les tests verts)
+## Note finale (après l'itération 20, tous les tests verts)
 
 | Critère | Départ | Fin |
 |---|---|---|
