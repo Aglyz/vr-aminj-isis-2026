@@ -735,6 +735,38 @@ namespace Projet.Tests
             }
         }
 
+        [Test]
+        public void Org41_LaRacineDesPattesEntreSousLaPeauEnDomeArrondi()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform tCorps = grenouille.transform.Find("Modele_Ferme/Corps");
+            Mesh corps = tCorps.GetComponent<MeshFilter>().sharedMesh;
+            Vector3[] vc = corps.vertices;
+            var peauCorps = new System.Collections.Generic.List<Vector3>();
+            foreach (int sm in new[] { 0, 1, 6 })
+                foreach (int i in corps.GetIndices(sm)) peauCorps.Add(grenouille.transform.InverseTransformPoint(tCorps.TransformPoint(vc[i])));
+            foreach (var (chemin, enfoncement) in new[] { ("Patte_ArriereG", 0.011f), ("Patte_ArriereD", 0.011f), ("Patte_AvantG", 0.015f), ("Patte_AvantD", 0.015f) })
+            {
+                Transform t = grenouille.transform.Find(chemin);
+                Mesh mesh = t.GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] v = mesh.vertices;
+                var patte = new System.Collections.Generic.List<Vector3>();
+                foreach (int sm in new[] { 0, 1 })
+                    foreach (int i in mesh.GetIndices(sm)) patte.Add(grenouille.transform.InverseTransformPoint(t.TransformPoint(v[i])));
+                Vector3 racine = patte[0];
+                foreach (Vector3 p in patte) if (Mathf.Abs(p.x) < Mathf.Abs(racine.x)) racine = p;
+                float largeur = 0f;
+                foreach (Vector3 p in peauCorps) if (Mathf.Abs(p.z - racine.z) < 0.006f) largeur = Mathf.Max(largeur, Mathf.Abs(p.x));
+                // Pas de jour à la jonction : le bout du membre est bien caché sous la peau du corps.
+                Assert.Greater(largeur - Mathf.Abs(racine.x), enfoncement, $"{chemin} : racine à {(largeur - Mathf.Abs(racine.x)) * 1000f:F1} mm sous la peau");
+                // Bout en dôme, pas un disque plat : près du bout, la section est étroite.
+                float zMin = float.MaxValue, zMax = float.MinValue;
+                foreach (Vector3 p in patte)
+                    if (Mathf.Abs(p.x) < Mathf.Abs(racine.x) + 0.002f) { zMin = Mathf.Min(zMin, p.z); zMax = Mathf.Max(zMax, p.z); }
+                Assert.Less(zMax - zMin, 0.02f, $"{chemin} : bout arrondi ({(zMax - zMin) * 1000f:F1} mm de large)");
+            }
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;

@@ -526,12 +526,38 @@ def doigts(base, directions, longueur, rayon, palmure):
     return m
 
 
-def membre(ctrl, profil, cotes=8, aplatir=0.75, pas=5):
+def profondeur_corps(p):
+    """Position d'un point (repère Grenouille) par rapport à la peau du corps : < 1 dedans, 1 sur la peau, > 1 dehors."""
+    uz = p[2] / DEMI_LONGUEUR
+    uy = p[1] / (DEMI_HAUTEUR * hauteur(uz) * (0.55 if p[1] < 0 else 1.0))
+    ux = p[0] / (DEMI_LARGEUR * largeur(uz))
+    return math.sqrt(ux * ux + uy * uy + uz * uz)
+
+
+EVASEMENT_RACINE = 0.35   # la racine d'un membre s'évase de 35 % là où elle entre dans le corps (itération 41)
+
+
+def membre(ctrl, profil, cotes=8, aplatir=0.75, pas=5, decalage=None):
     """Membre lisse : profil(t) donne le rayon le long du membre (t de 0 à 1).
-    La face tournée vers le haut (le dessous de la patte, grenouille sur le dos) est pâle (matériau 1)."""
+    La face tournée vers le haut (le dessous de la patte, grenouille sur le dos) est pâle (matériau 1).
+    decalage : position de l'objet patte dans le repère Grenouille ; la racine s'évase alors en congé
+    là où elle traverse la peau du corps, au lieu d'y entrer comme un tuyau coupé net."""
     chemin = catmull(ctrl, pas)
     n = len(chemin) - 1
     rayons = [profil(i / n) for i in range(n + 1)]
+    if decalage is not None:
+        for i, c in enumerate(chemin):
+            s = profondeur_corps(add(c, decalage))
+            if s < 1.25:
+                rayons[i] *= 1.0 + EVASEMENT_RACINE * math.exp(-((s - 1.0) / 0.12) ** 2)
+        # Bout arrondi en dôme (au lieu d'un disque plat) : ce qui dépasse de la peau reste rond.
+        r0, lg = rayons[0], 0.0
+        for i in range(len(chemin)):
+            if i:
+                lg += math.sqrt(dot(sub(chemin[i], chemin[i - 1]), sub(chemin[i], chemin[i - 1])))
+            if lg >= r0:
+                break
+            rayons[i] *= max(0.2, math.sqrt(1.0 - (1.0 - lg / r0) ** 2))
     m = tube(chemin, rayons, cotes=cotes, aplatir=aplatir)
     m.rayons = rayons
     for idx in range(n * cotes):
@@ -543,6 +569,12 @@ def membre(ctrl, profil, cotes=8, aplatir=0.75, pas=5):
         if d[1] > 0.45 * math.sqrt(dot(d, d)):
             m.m[idx] = 1
     return m, chemin
+
+
+DECALAGE_PATTE_ARRIERE = (0.12, 0.005, -0.13)   # position de l'objet patte gauche dans le repère Grenouille
+DECALAGE_PATTE_AVANT = (0.1, 0.005, 0.12)
+RACINE_PATTE_ARRIERE = (-0.085, 0.0034, 0.0217)   # premier point du membre, caché dans le corps mais hors de la cavité
+RACINE_PATTE_AVANT = (-0.0675, 0.0036, -0.0318)
 
 
 def patte_arriere():
@@ -557,10 +589,11 @@ def patte_arriere():
             u = (t - 0.45) / 0.35
             return 0.0092 + 0.0028 * math.sin(math.pi * u) - 0.0045 * u + genou + talon
         return lerp(0.005, 0.0038, (t - 0.8) / 0.2) + talon  # tarse
-    ctrl = [(-0.078, 0.004, 0.022), (-0.03, 0.008, 0.024), (0.03, 0.009, 0.012),   # hanche -> genou
+    ctrl = [RACINE_PATTE_ARRIERE,  # racine enfoncée sous la peau (itération 41 : plus de jour à la hanche)
+            (-0.078, 0.004, 0.022), (-0.03, 0.008, 0.024), (0.03, 0.009, 0.012),   # hanche -> genou
             (0.012, 0.008, -0.03), (-0.004, 0.006, -0.06),                        # jambe -> cheville
             (0.004, 0.004, -0.09)]                                                 # tarse
-    m, chemin = membre(ctrl, profil, cotes=12, pas=7)
+    m, chemin = membre(ctrl, profil, cotes=12, pas=7, decalage=DECALAGE_PATTE_ARRIERE)
     taches_membre(m, chemin, m.rayons, (0.15, 0.3, 0.55, 0.7), 2)  # bandes sombres de la cuisse et de la jambe
     pied = chemin[-1]
     dirs = [((0.75, 0, -1), 0.6), ((0.4, 0, -1), 0.85), ((0.1, 0, -1), 1.0), ((-0.2, 0, -1), 0.8), ((-0.5, 0, -0.9), 0.55)]
@@ -574,9 +607,10 @@ def patte_avant():
         if t < 0.5:
             return 0.0095 + 0.0015 * math.sin(math.pi * t / 0.5) - 0.003 * t
         return lerp(0.0075, 0.0045, (t - 0.5) / 0.5)
-    ctrl = [(-0.062, 0.004, -0.03), (-0.025, 0.007, -0.018), (0.008, 0.008, -0.008),  # épaule -> coude
+    ctrl = [RACINE_PATTE_AVANT,  # racine enfoncée sous la peau (itération 41)
+            (-0.062, 0.004, -0.03), (-0.025, 0.007, -0.018), (0.008, 0.008, -0.008),  # épaule -> coude
             (0.016, 0.007, 0.012), (0.02, 0.005, 0.03)]                               # avant-bras -> poignet
-    m, chemin = membre(ctrl, profil, cotes=10, pas=6)
+    m, chemin = membre(ctrl, profil, cotes=10, pas=6, decalage=DECALAGE_PATTE_AVANT)
     taches_membre(m, chemin, m.rayons, (0.3, 0.7), 2)
     main = chemin[-1]
     dirs = [((0.9, 0, 0.5), 0.6), ((0.4, 0, 1), 0.95), ((-0.05, 0, 1), 1.0), ((-0.5, 0, 0.8), 0.7)]
@@ -926,9 +960,9 @@ def construire():
         "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate", "Larynx", "Vessie", "Muscle", "Os", "Pupille", "Ventre", "Gorge", "Tache", "Flanc"], (0, 0, 0)),
         "Rabat_G": (rabat_x_positif(), ["Ventre", "Muscle"], (0.0425, PIVOT_Y, 0)),
         "Rabat_D": (rabat_x_positif().miroir_x(), ["Ventre", "Muscle"], (-0.0425, PIVOT_Y, 0)),
-        "Patte_Arriere_G": (patte_arriere(), ["Peau", "Ventre", "Tache"], (0.12, 0.005, -0.13)),
+        "Patte_Arriere_G": (patte_arriere(), ["Peau", "Ventre", "Tache"], DECALAGE_PATTE_ARRIERE),
         "Patte_Arriere_D": (patte_arriere().miroir_x(), ["Peau", "Ventre", "Tache"], (-0.12, 0.005, -0.13)),
-        "Patte_Avant_G": (patte_avant(), ["Peau", "Ventre", "Tache"], (0.1, 0.005, 0.12)),
+        "Patte_Avant_G": (patte_avant(), ["Peau", "Ventre", "Tache"], DECALAGE_PATTE_AVANT),
         "Patte_Avant_D": (patte_avant().miroir_x(), ["Peau", "Ventre", "Tache"], (-0.1, 0.005, 0.12)),
         "Coeur": (coeur(), ["Coeur", "Oreillette", "Bulbe"], POSITIONS["Coeur"]),
         "Poumon_G": (poumon_gauche(), ["Poumon"], (px, py, pz)),
