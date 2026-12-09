@@ -174,5 +174,35 @@ namespace Projet.Tests
             CollectionAssert.AreEqual(new[] { SocketEpingle.MessageMauvaisSens }, infos);
             Assert.IsEmpty(scene.Mistakes, "Un conseil, pas une erreur");
         }
+
+        // Itération 9
+        [UnityTest]
+        public IEnumerator Ep09_EpingleRetireeTropTot_Rappel_SansPenalite()
+        {
+            scene = new TestScene("epingler", "incision-peau", "ranger");
+            var infos = new System.Collections.Generic.List<string>();
+            GameEvents.InfoShown += (title, body) => infos.Add(body);
+            PinSocket socket = Socket("epingler", out _);
+            socket.counter.Target = 2; // 4 pattes en vrai : une seule épingle ne finit pas l'étape
+            GameObject pin = NewPin();
+            yield return null;
+
+            socket.OnPinPlaced(pin);
+            socket.OnPinRemoved(pin);
+            Assert.IsEmpty(infos, "Pendant l'étape, on peut replacer son épingle librement");
+
+            socket.OnPinPlaced(pin);
+            scene.Scenario.TryCompleteStep("epingler");
+            Assert.AreEqual("incision-peau", scene.Scenario.CurrentStep.id);
+            socket.OnPinRemoved(pin);
+            CollectionAssert.AreEqual(new[] { PinSocket.MessageRetrait }, infos, "Rappel pendant la dissection");
+            Assert.IsEmpty(scene.Mistakes, "Un rappel, pas une erreur");
+
+            socket.OnPinPlaced(pin);
+            scene.Scenario.TryCompleteStep("incision-peau");
+            Assert.AreEqual("ranger", scene.Scenario.CurrentStep.id);
+            socket.OnPinRemoved(pin);
+            Assert.AreEqual(1, infos.Count, "Au rangement, on retire les épingles sans rappel");
+        }
     }
 }

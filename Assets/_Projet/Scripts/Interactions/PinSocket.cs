@@ -44,6 +44,23 @@ namespace Projet.Interactions
         /// <summary>Distance (m) qu'il reste à enfoncer : 0 quand l'épingle est plantée à fond.</summary>
         public float LiftRemaining => attach != null ? Vector3.Distance(attach.localPosition, restLocal) : 0f;
 
+        [Header("Pédagogie")]
+        [Tooltip("Retirer l'épingle après son étape et avant celle-ci affiche un rappel (sans pénalité). Vide = jusqu'à la fin.")]
+        public string keepUntilStepId = "ranger";
+
+        public const string MessageRetrait = "Laisse les épingles en place jusqu'au rangement : sans elles, la grenouille et la peau bougent pendant la dissection. Replante-la.";
+
+        /// <summary>Vrai si le retrait d'une épingle maintenant mérite un rappel : son étape est passée, le rangement pas encore commencé.</summary>
+        public bool RemovalNeedsReminder()
+        {
+            ScenarioManager manager = ScenarioManager.Instance;
+            if (manager == null || !manager.IsRunning || counter == null) return false;
+            string id = counter.StepId;
+            bool stepDone = !manager.IsAhead(id) && !manager.IsCurrent(id) && manager.Steps.Exists(st => st.id == id);
+            bool beforeCleanup = string.IsNullOrEmpty(keepUntilStepId) || manager.IsAhead(keepUntilStepId);
+            return stepDone && beforeCleanup;
+        }
+
         /// <summary>Nombre d'épingles plantées ici en ce moment.</summary>
         public int Planted { get; private set; }
 
@@ -94,6 +111,7 @@ namespace Projet.Interactions
             if (removed == null || removed.GetComponent<Pin>() == null) return;
             Planted = Mathf.Max(0, Planted - 1);
             if (attach != null) { plantStart = -1f; SetLift(0f); }
+            if (RemovalNeedsReminder()) GameEvents.RaiseInfo("Épingle retirée", MessageRetrait);
             if (counter != null) counter.Decrement();
             UpdateGuide();
         }
