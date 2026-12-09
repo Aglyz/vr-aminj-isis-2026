@@ -656,5 +656,26 @@ namespace Projet.Tests
                 Assert.Greater(flanc.max.x, 0.06f, $"{chemin} : flanc gauche");
             }
         }
+
+        [Test]
+        public void Org36_SilhouetteAvecUnCreuxALaTailleDevantLesHanches()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (string chemin in new[] { "Modele_Ferme/Corps", "Modele_Ouvert/Cavite" })
+            {
+                Mesh mesh = grenouille.transform.Find(chemin).GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] v = mesh.vertices;
+                int[] peau = mesh.GetIndices(0);
+                float Largeur(float z)
+                {
+                    float l = 0f;
+                    foreach (int i in peau) if (Mathf.Abs(v[i].z - z) < 0.003f) l = Mathf.Max(l, Mathf.Abs(v[i].x));
+                    return l;
+                }
+                // Trois anneaux du maillage : sans creux, la largeur au milieu serait au-dessus de la moyenne (profil bombé).
+                float avant = Largeur(-0.0834f), taille = Largeur(-0.106f), hanches = Largeur(-0.1247f);
+                Assert.Less(taille, (avant + hanches) / 2f - 0.001f, $"{chemin} : creux de la taille ({avant:F4} / {taille:F4} / {hanches:F4})");
+            }
+        }
     }
 }
