@@ -433,5 +433,21 @@ namespace Projet.Tests
             Assert.Less(colonne.max.y, reins.max.y + 0.002f, "Au fond, pas plus haute que les reins");
             Assert.Less(colonne.min.z, reins.min.z, "L'urostyle descend plus bas que les reins");
         }
+
+        [Test]
+        public void Org24_LeFondDeLaCaviteEstCreuseDeLogesSousLesOrganes()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform ouvert = grenouille.transform.Find("Modele_Ouvert");
+            Mesh cavite = ouvert.Find("Cavite").GetComponent<MeshFilter>().sharedMesh;
+            Vector3[] v = cavite.vertices;
+            // Sans loges, le point le plus bas du fond serait au centre (sous la colonne).
+            Vector3 plusBas = cavite.GetIndices(1).Select(i => v[i]).OrderBy(p => p.y).First();
+            Assert.Greater(Mathf.Abs(plusBas.x), 0.01f, "Le point le plus bas n'est plus sur la ligne médiane");
+            float distance = new[] { "Foie", "Poumon_G", "Poumon_D", "Estomac" }
+                .Select(n => ouvert.Find(n).localPosition)
+                .Min(p => Vector2.Distance(new Vector2(p.x, p.z), new Vector2(plusBas.x, plusBas.z)));
+            Assert.Less(distance, 0.04f, $"Le creux le plus profond est sous un organe ({distance * 100f:0.0} cm)");
+        }
     }
 }

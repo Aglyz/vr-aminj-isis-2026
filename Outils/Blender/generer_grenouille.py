@@ -282,6 +282,21 @@ FOND_CAVITE = -0.007   # fond de la cavité (le dos est à -0,014 : paroi dorsal
 ENFONCEMENT = 0.019    # les organes sont enfoncés de 1,9 cm dans la cavité creuse (itération 21)
 
 
+# Loges : creux du fond de la cavité qui épousent les organes posés dessus (centre x, z ; demi-tailles ; profondeur).
+# Pas sous la colonne, les reins ni les corps gras, qui restent posés sur le fond.
+LOGES = [
+    ((0.044, 0.09), (0.016, 0.022), 0.0026),    # poumon gauche
+    ((-0.044, 0.09), (0.016, 0.022), 0.0026),   # poumon droit
+    ((0.028, 0.042), (0.02, 0.024), 0.002),     # lobes gauches du foie
+    ((-0.028, 0.04), (0.02, 0.026), 0.002),     # lobe droit du foie
+    ((0.042, 0.0), (0.014, 0.022), 0.0018),     # estomac
+]
+
+
+def loges(x, z):
+    return sum(p * math.exp(-((x - cx) / sx) ** 2 - ((z - cz) / sz) ** 2) for (cx, cz), (sx, sz), p in LOGES)
+
+
 def cavite():
     """Modèle ouvert : même silhouette, ventre creusé en vraie cavité (matériau 1 = intérieur) :
     parois presque verticales et fond bas, pour que les organes soient DANS le corps et pas posés dessus."""
@@ -290,7 +305,7 @@ def cavite():
         if uy > 0:
             r = math.sqrt(ux * ux + (uz * 1.05) ** 2)
             poids = smoothstep(0.95, 0.8, r) * smoothstep(0.82, 0.7, uz)
-            y = lerp(y, FOND_CAVITE + 0.004 * r * r, poids)
+            y = lerp(y, FOND_CAVITE + 0.004 * r * r - loges(x, z), poids)
         return (x, y, z)
 
     m = sphere_uv(SEGMENTS_CORPS, ANNEAUX_CORPS, d)
