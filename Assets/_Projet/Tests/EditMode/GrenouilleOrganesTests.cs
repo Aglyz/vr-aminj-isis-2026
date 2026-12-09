@@ -425,7 +425,7 @@ namespace Projet.Tests
             GameObject grenouille = ConstruireScene();
             Transform cavite = grenouille.transform.Find("Modele_Ouvert/Cavite");
             Mesh mesh = cavite.GetComponent<MeshFilter>().sharedMesh;
-            Assert.AreEqual(10, mesh.subMeshCount);
+            Assert.GreaterOrEqual(mesh.subMeshCount, 10);
             Assert.AreEqual("Os", cavite.GetComponent<Renderer>().sharedMaterials[9].name);
             Bounds colonne = mesh.GetSubMesh(9).bounds, reins = mesh.GetSubMesh(4).bounds;
             Assert.AreEqual(0f, colonne.center.x, 0.002f, "Sur la ligne médiane");
@@ -448,6 +448,27 @@ namespace Projet.Tests
                 .Select(n => ouvert.Find(n).localPosition)
                 .Min(p => Vector2.Distance(new Vector2(p.x, p.z), new Vector2(plusBas.x, plusBas.z)));
             Assert.Less(distance, 0.04f, $"Le creux le plus profond est sous un organe ({distance * 100f:0.0} cm)");
+        }
+
+        [Test]
+        public void Org25_LesYeuxOntUnIrisDoreEtUnePupilleNoireVersLExterieur()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (var (chemin, indice) in new[] { ("Modele_Ferme/Corps", 3), ("Modele_Ouvert/Cavite", 10) })
+            {
+                Transform t = grenouille.transform.Find(chemin);
+                Mesh mesh = t.GetComponent<MeshFilter>().sharedMesh;
+                Material[] mats = t.GetComponent<Renderer>().sharedMaterials;
+                Assert.AreEqual(indice + 1, mesh.subMeshCount, chemin);
+                Assert.AreEqual("Iris_Grenouille", mats[2].name, chemin);
+                Assert.AreEqual("Pupille_Grenouille", mats[indice].name, chemin);
+                Assert.Less(mats[indice].color.grayscale, 0.1f, "Pupille noire");
+                Assert.Greater(mats[2].color.r, 0.5f, "Iris doré");
+
+                Bounds yeux = mesh.GetSubMesh(2).bounds, pupilles = mesh.GetSubMesh(indice).bounds;
+                Assert.Greater(pupilles.size.x, yeux.size.x, $"{chemin} : une pupille sur la face extérieure de chaque œil");
+                Assert.Greater(pupilles.size.z, pupilles.size.y, $"{chemin} : pupille horizontale (allongée vers la tête)");
+            }
         }
     }
 }

@@ -30,7 +30,8 @@ SORTIE = os.path.join(RACINE, "Assets", "_Projet", "Models", "Grenouille")
 COULEURS = {
     "Peau": (0.35, 0.6, 0.25),
     "Ventre": (0.86, 0.85, 0.66),
-    "Oeil": (0.3, 0.2, 0.06),
+    "Oeil": (0.78, 0.58, 0.16),
+    "Pupille": (0.02, 0.02, 0.02),
     "Cavite": (0.55, 0.3, 0.3),
     "Coeur": (0.8, 0.1, 0.15),
     "Poumon": (0.95, 0.6, 0.65),
@@ -236,14 +237,16 @@ SEGMENTS_CORPS, ANNEAUX_CORPS = 28, 16
 DEBUT_BOUCHE = 0.62  # la bouche fait le tour du museau à partir de uz = 0.62
 
 
-def yeux_et_bouche(m):
-    """Yeux globuleux (matériau 2) sous leurs paupières et tympans, sur les côtés de la tête.
+def yeux_et_bouche(m, pupille):
+    """Yeux globuleux (matériau 2 : iris doré) sous leurs paupières et tympans, sur les côtés de la tête,
+    avec une pupille noire horizontale (matériau « pupille ») tournée vers l'extérieur.
     Grenouille sur le dos : les yeux dépassent sur les côtés."""
     for s in (1, -1):
         uz = 0.7
         x = s * DEMI_LARGEUR * largeur(uz) * 0.74
         oeil = (x, -0.002, uz * DEMI_LONGUEUR)
-        m.ajouter(ellipsoide(oeil, (0.0085, 0.0085, 0.0095), 10, 7), materiau=2)
+        m.ajouter(ellipsoide(oeil, (0.0085, 0.0085, 0.0095), 12, 8), materiau=2)
+        m.ajouter(ellipsoide(add(oeil, (s * 0.0072, 0.0004, 0.0)), (0.0018, 0.0026, 0.0048), 8, 5), materiau=pupille)
         # paupière (couleur de peau) qui recouvre le dessus (côté dos) de l'œil
         m.ajouter(ellipsoide(add(oeil, (s * -0.0015, -0.0028, -0.0008)), (0.009, 0.0062, 0.0102), 10, 6), materiau=0)
         # tympan : disque à peine bombé derrière l'œil
@@ -252,9 +255,9 @@ def yeux_et_bouche(m):
     return m
 
 
-def marquer_ventre_et_bouche(m, materiau_ventre):
+def marquer_ventre_et_bouche(m, materiau_ventre, materiau_bouche):
     """Ventre et gorge pâles : bande longitudinale qui suit les méridiens (bord net, sans escalier).
-    Bouche : une rangée de faces sombres le long du bord du museau (matériau 2)."""
+    Bouche : une rangée de faces sombres le long du bord du museau (matériau des pupilles)."""
     seg = SEGMENTS_CORPS
     for idx in range(len(m.f)):
         face = m.f[idx]
@@ -267,15 +270,15 @@ def marquer_ventre_et_bouche(m, materiau_ventre):
         if materiau_ventre is not None and math.sin(th) > 0.6:
             m.m[idx] = materiau_ventre
         if uz > DEBUT_BOUCHE and j in (0, seg // 2 - 1):
-            m.m[idx] = 2
+            m.m[idx] = materiau_bouche  # bouche sombre (même matériau que les pupilles)
     return m
 
 
 def corps():
     """Modèle fermé : corps lisse, ventre et gorge pâles (matériau 1), yeux et bouche (matériau 2)."""
     m = sphere_uv(SEGMENTS_CORPS, ANNEAUX_CORPS, point_corps)
-    marquer_ventre_et_bouche(m, 1)
-    return yeux_et_bouche(m)
+    marquer_ventre_et_bouche(m, 1, 3)
+    return yeux_et_bouche(m, pupille=3)
 
 
 FOND_CAVITE = -0.007   # fond de la cavité (le dos est à -0,014 : paroi dorsale d'environ 7 mm)
@@ -318,8 +321,8 @@ def cavite():
             # Paroi coupée (matériau 8) : le bord de la cavité, entre la peau et le fond, montre le muscle.
             if any(c < 0.002 for c in creux) or max(m.v[i][1] for i in face) > FOND_CAVITE + 0.0065:
                 m.m[idx] = 8
-    marquer_ventre_et_bouche(m, None)
-    yeux_et_bouche(m)
+    marquer_ventre_et_bouche(m, None, 10)
+    yeux_et_bouche(m, pupille=10)
     return fond_de_cavite(m)
 
 
@@ -802,8 +805,8 @@ def construire():
     Suffixe _G / _D = côté GAUCHE / DROIT DE L'ANIMAL (sur le dos : gauche en X+, droite en X-)."""
     px, py, pz = POSITIONS["Poumon"]
     pieces = {
-        "Corps": (corps(), ["Peau", "Ventre", "Oeil"], (0, 0, 0)),
-        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate", "Larynx", "Vessie", "Muscle", "Os"], (0, 0, 0)),
+        "Corps": (corps(), ["Peau", "Ventre", "Oeil", "Pupille"], (0, 0, 0)),
+        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate", "Larynx", "Vessie", "Muscle", "Os", "Pupille"], (0, 0, 0)),
         "Rabat_G": (rabat_x_positif(), ["Peau"], (0.0425, PIVOT_Y, 0)),
         "Rabat_D": (rabat_x_positif().miroir_x(), ["Peau"], (-0.0425, PIVOT_Y, 0)),
         "Patte_Arriere_G": (patte_arriere(), ["Peau"], (0.12, 0.005, -0.13)),

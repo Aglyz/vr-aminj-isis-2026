@@ -46,3 +46,4 @@ Le test ignoré est Iter10 (module Android absent), comme dans `ITERATIONS.md`. 
 | 22 | Bord de la cavité : la paroi coupée (muscle rouge sombre) fait le tour, entre la peau et le fond | en cours | |
 | 23 | Colonne vertébrale au fond de la cavité : 9 vertèbres et l'urostyle entre les reins (seuil par pièce du test de budget passé à 4 000, cavité 3 420 ; total toujours sous 20 000) | en cours | |
 | 24 | Loges : le fond de la cavité est creusé sous les poumons, le foie et l'estomac (pas sous la colonne ni les reins) | en cours | |
+| 25 | Yeux : iris doré et pupille noire horizontale tournée vers l'extérieur ; bouche sombre bien marquée | en cours | |
