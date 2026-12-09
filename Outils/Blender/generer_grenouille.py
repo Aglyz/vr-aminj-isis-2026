@@ -423,13 +423,18 @@ def doigts(base, directions, longueur, rayon, palmure):
     if palmure:
         h = (0, 0.0008, 0)
         for (d1, l1), (d2, l2) in zip(bouts, bouts[1:]):
-            a = add(add(base, mul(d1, l1 * 0.78)), h)
-            b = add(add(base, mul(d2, l2 * 0.78)), h)
+            a = add(add(base, mul(d1, l1 * 0.82)), h)
+            b = add(add(base, mul(d2, l2 * 0.82)), h)
             milieu = norm(add(d1, d2))
-            c = add(add(base, mul(milieu, min(l1, l2) * 0.45)), h)  # feston entre les doigts
+            c = add(add(base, mul(milieu, min(l1, l2) * 0.4)), h)  # creux du feston entre les doigts
             o = add(base, h)
-            m.ajouter(plaque([o, a, c], 0.0012))
-            m.ajouter(plaque([o, c, b], 0.0012))
+            # Bord festonné en arc (courbe de Bézier a -> c -> b), en éventail depuis la base des doigts.
+            bord = []
+            for k in range(7):
+                t = k / 6
+                bord.append(add(add(mul(a, (1 - t) ** 2), mul(c, 2 * t * (1 - t))), mul(b, t * t)))
+            for p, q in zip(bord, bord[1:]):
+                m.ajouter(plaque([o, p, q], 0.001))
     return m
 
 

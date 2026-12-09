@@ -503,5 +503,19 @@ namespace Projet.Tests
                 Assert.IsTrue(cloaque, $"{chemin} : orifice sombre au bout du corps");
             }
         }
+
+        [Test]
+        public void Org28_LesPiedsArrieresSontLargementPalmes()
+        {
+            GameObject grenouille = ConstruireScene();
+            Mesh arriere = grenouille.transform.Find("Patte_ArriereG").GetComponent<MeshFilter>().sharedMesh;
+            Vector3[] v = arriere.vertices;
+            float bout = v.Min(p => p.z);
+            var pied = v.Where(p => p.z < bout + 0.035f).ToArray();
+            float largeur = pied.Max(p => p.x) - pied.Min(p => p.x);
+            Assert.Greater(largeur, 0.035f, $"Pied arrière étalé ({largeur * 100f:0.0} cm)");
+            // Palmure : beaucoup de sommets dans le plan du pied entre les orteils (plaques fines).
+            Assert.Greater(pied.Length, 150, "Orteils + palmures festonnées");
+        }
     }
 }

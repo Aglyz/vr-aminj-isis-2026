@@ -49,3 +49,4 @@ Le test ignoré est Iter10 (module Android absent), comme dans `ITERATIONS.md`. 
 | 25 | Yeux : iris doré et pupille noire horizontale tournée vers l'extérieur ; bouche sombre bien marquée | en cours | |
 | 26 | Pattes : cuisses plus musclées, genou et talon marqués, dessous pâle comme le ventre (tourné vers le haut) | en cours | |
 | 27 | Cloaque : petit orifice sombre au bout du corps, entre les cuisses (corps fermé et ouvert) | en cours | |
+| 28 | Pieds arrière : palmures au bord festonné en arc entre les orteils, jusqu'au bout des doigts | en cours | |
