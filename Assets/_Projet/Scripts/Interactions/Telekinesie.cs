@@ -1,5 +1,7 @@
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Attachment;
+using UnityEngine.XR.Interaction.Toolkit.Filtering;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 namespace Projet.Interactions
@@ -10,7 +12,7 @@ namespace Projet.Interactions
     /// et les organes une fois détachés. La grenouille, elle, ne vole pas.
     /// </summary>
     [RequireComponent(typeof(XRGrabInteractable))]
-    public class Telekinesie : MonoBehaviour
+    public class Telekinesie : MonoBehaviour, IXRSelectFilter
     {
         [Tooltip("Au-delà de cette distance entre la main et l'objet (m), la saisie est une saisie à distance.")]
         public float distanceTelekinesie = 0.3f;
@@ -42,6 +44,7 @@ namespace Projet.Interactions
             grab = GetComponent<XRGrabInteractable>();
             attacheProche = grab.attachEaseInTime;
             MettreAJour();
+            grab.selectFilters.Add(this); // une épingle plantée ne s'arrache pas à distance
             // Le survol précède toujours la saisie : on règle la durée du vol à ce moment-là.
             grab.hoverEntered.AddListener(args =>
             {
@@ -62,10 +65,30 @@ namespace Projet.Interactions
             });
         }
 
+        // --- Filtre de saisie : un objet posé dans un emplacement (épingle plantée) ne se prend qu'à la main ---
+
+        public bool canProcess => isActiveAndEnabled;
+
+        public bool Process(IXRSelectInteractor interactor, IXRSelectInteractable interactable)
+            => interactor is XRSocketInteractor || PeutEtrePris(interactor.transform);
+
+        /// <summary>
+        /// Faux si l'objet est planté dans un emplacement et que la main est loin : on ne défait pas
+        /// le travail (épingle plantée, organe dans la boîte de Petri) d'un geste au rayon par erreur.
+        /// </summary>
+        public bool PeutEtrePris(Transform main)
+        {
+            if (main == null || grab == null || !grab.isSelected) return true;
+            bool dansUnEmplacement = false;
+            foreach (var selecteur in grab.interactorsSelecting)
+                if (selecteur is XRSocketInteractor) dansUnEmplacement = true;
+            return !dansUnEmplacement || Vector3.Distance(main.position, transform.position) <= distanceTelekinesie;
+        }
+
         /// <summary>Une main commence à viser l'objet : lueur s'il est attirable et loin.</summary>
         public void DebutVisee(Transform main)
         {
-            if (main == null || !Attirable || XRBindings.IsSelectedNow(gameObject)) return;
+            if (main == null || !Attirable || XRBindings.IsSelectedNow(gameObject) || !PeutEtrePris(main)) return;
             if (Vector3.Distance(main.position, transform.position) <= distanceTelekinesie) return;
             mainsQuiVisent.Add(main);
             AllumerLueur(true);

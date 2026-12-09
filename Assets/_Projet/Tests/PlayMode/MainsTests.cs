@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics;
 using UnityEngine.XR.Interaction.Toolkit.Attachment;
+using UnityEngine.XR.Interaction.Toolkit.Filtering;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
@@ -423,6 +424,32 @@ namespace Projet.Tests
             Assert.IsNull(tele.Lueur.GetComponent<Collider>());
             tele.FinVisee(loin);
             Assert.IsFalse(tele.LueurAllumee, "Plus visé : la lueur s'éteint");
+        }
+
+        // Mains itération 15
+        [UnityTest]
+        public IEnumerator Mains15_EpinglePlantee_NeSArrachePasADistance()
+        {
+            yield return CreerRig(etape: "epingler");
+            XRGrabInteractable epingle = CreerObjet("Epingle_Test");
+            var tele = epingle.gameObject.AddComponent<Telekinesie>();
+            GameObject emplacementGo = scene.Create("Emplacement_Test");
+            emplacementGo.transform.position = epingle.transform.position;
+            emplacementGo.AddComponent<SphereCollider>().isTrigger = true;
+            var emplacement = emplacementGo.AddComponent<XRSocketInteractor>();
+            yield return null;
+
+            main.interactionManager.SelectEnter((IXRSelectInteractor)emplacement, (IXRSelectInteractable)epingle);
+            yield return null;
+            Assert.IsTrue(emplacement.IsSelecting((IXRSelectInteractable)epingle), "Épingle plantée");
+
+            Assert.IsFalse(tele.PeutEtrePris(main.transform), "De loin (rayon) : on ne l'arrache pas");
+            Assert.IsFalse(((IXRSelectFilter)tele).Process(main, epingle));
+            var proche = scene.Create("Main_Proche").transform;
+            proche.position = epingle.transform.position + new Vector3(0.05f, 0f, 0f);
+            Assert.IsTrue(tele.PeutEtrePris(proche), "À la main, de près : on peut la retirer");
+            tele.DebutVisee(main.transform);
+            Assert.IsFalse(tele.LueurAllumee, "Pas de lueur sur une épingle plantée");
         }
     }
 }
