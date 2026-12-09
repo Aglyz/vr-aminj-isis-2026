@@ -116,10 +116,10 @@ cavité et la charnière des rabats rabattus (de sous les bras jusqu'aux cuisses
 | 64 | Veine musculo-cutanée continue du rabat à la paroi par le pli ; pli sans creux, allégé (19 550 triangles sur 20 000) | EditMode 79/80 +1 ignoré, PlayMode 81/81 | 1956b78 + scène 7d297e7 |
 | 65 | À l'aisselle aussi, le pli part du bord de la cavité (plus de fente sombre sous le bras) | EditMode 81/82 +1 ignoré, PlayMode 81/81 | dcb19c6 + scène 5f6180d |
 | 66 | Rendu rasant du flanc `9_pli_rasant.png` ; garde-fou : le pli ne passe au-dessus d'aucun organe | idem | a8a2937 + scène 5f6180d |
-| 67 | Lèvre fine (0,9 mm) qui s'épaissit vers le rabat : plus de marche sur le ventre | à tester sur le PC | e949e01 |
-| 68 | Le pli apparaît quand le rabat est presque couché (`FlapOpener.activateNearEnd`), plus d'un coup à la fin | à tester sur le PC | b482898 |
-| 69 | Garde-fou : le pli reste couché entre la planche et le ventre | à tester sur le PC | c49b8c1 |
-| 70 | Documentation : README, journal, rendus | à tester sur le PC | (ce commit) |
+| 67 | Lèvre fine (0,9 mm) qui s'épaissit vers le rabat : plus de marche sur le ventre | EditMode 82/83 +1 ignoré, PlayMode 82/82 | e949e01 + scène fe36464 |
+| 68 | Le pli apparaît quand le rabat est presque couché (`FlapOpener.activateNearEnd`), plus d'un coup à la fin | idem | b482898 + scène fe36464 |
+| 69 | Garde-fou : le pli reste couché entre la planche et le ventre | EditMode 83/84 +1 ignoré, PlayMode 82/82 | c49b8c1 + scène fe36464 |
+| 70 | Documentation : README, journal, rendus | idem | 0c2902c + scène fe36464 |
 
 Limite connue : le pli est figé. Pendant l'ouverture (0,6 s), le vide reste visible jusqu'à ce que le rabat soit
 presque couché ; le pli ne se déforme pas avec le rabat.
