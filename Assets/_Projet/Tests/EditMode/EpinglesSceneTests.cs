@@ -61,5 +61,31 @@ namespace Projet.Tests
             var mode = Object.FindAnyObjectByType<ModeGaucher>();
             Assert.Contains(box.transform, mode.objets, "La boîte passe de l'autre côté avec les épingles en mode gaucher");
         }
+
+        // Itération 3
+        [Test]
+        public void Ep03_EmplacementsInclinesA45DegresVersLExterieur_PointeDansLeLiege()
+        {
+            BuildPins();
+            Vector3 frog = GameObject.Find("Grenouille").transform.position;
+            float boardTop = frog.y + DissectionSceneBuilder.BoardTopLocalY;
+            var sockets = Object.FindObjectsByType<PinSocket>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.AreEqual(6, sockets.Length);
+            foreach (PinSocket socket in sockets)
+            {
+                Transform attach = socket.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactors.XRSocketInteractor>().attachTransform;
+                Assert.IsNotNull(attach, $"{socket.name} sans point d'attache");
+                Assert.AreNotEqual(socket.transform, attach, $"{socket.name} : l'épingle ne doit pas être posée droite au centre");
+                Assert.AreEqual(45f, Vector3.Angle(attach.up, Vector3.up), 1f, $"{socket.name} : épingle à 45°");
+                Vector3 away = attach.position - frog; away.y = 0f;
+                Vector3 lean = attach.up; lean.y = 0f;
+                Assert.Greater(Vector3.Dot(lean.normalized, away.normalized), 0.7f, $"{socket.name} : tête penchée vers l'extérieur");
+                Vector3 tip = attach.position - attach.up * DissectionSceneBuilder.PinLength * 0.5f;
+                Vector3 head = attach.position + attach.up * DissectionSceneBuilder.PinLength * 0.5f;
+                Assert.Less(tip.y, boardTop, $"{socket.name} : pointe plantée dans le liège");
+                Assert.Greater(tip.y, boardTop - 0.015f, $"{socket.name} : pointe pas au travers de la planche");
+                Assert.Greater(head.y, boardTop + 0.015f, $"{socket.name} : tête bien visible au-dessus");
+            }
+        }
     }
 }

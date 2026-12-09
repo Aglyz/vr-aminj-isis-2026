@@ -1,5 +1,6 @@
 using Projet.Interactions;
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 namespace Projet.EditorTools
 {
@@ -73,6 +74,31 @@ namespace Projet.EditorTools
             float spacing = PinBoxInnerSize.x / count;
             float x = PinBoxCenter.x - PinBoxInnerSize.x * 0.5f + spacing * (i + 0.5f);
             return new Vector3(x, PinBoxCenter.y + 0.002f + PinGrabRadius + 0.001f, PinBoxCenter.z);
+        }
+
+        // Comme en vrai TP : l'épingle traverse la patte (ou la peau) et se plante dans le liège,
+        // inclinée à 45° vers l'extérieur pour que les têtes ne gênent pas les instruments au-dessus du ventre.
+        public const float PinTiltDegrees = 45f;
+        public const float BoardTopLocalY = -0.005f; // dessus de la planche de liège, repère Grenouille
+        public const float PinIntoCork = 0.006f;     // la pointe s'enfonce de 6 mm dans le liège
+
+        /// <summary>
+        /// Point d'attache de l'emplacement (là où le socket pose l'épingle) : l'épingle entre en « entry »
+        /// (repère du parent de l'emplacement, donc Grenouille) et penche de 45° vers « outward ».
+        /// </summary>
+        private static Transform AddPinAttach(GameObject socketGo, Vector3 entry, Vector3 outward)
+        {
+            outward.y = 0f;
+            outward.Normalize();
+            float tilt = PinTiltDegrees * Mathf.Deg2Rad;
+            Vector3 axis = (Vector3.up * Mathf.Cos(tilt) + outward * Mathf.Sin(tilt)).normalized;
+            float depth = (entry.y - BoardTopLocalY + PinIntoCork) / Mathf.Cos(tilt); // longueur plantée
+            var attach = new GameObject("Attache_Epingle").transform;
+            attach.SetParent(socketGo.transform, false);
+            attach.localPosition = entry - socketGo.transform.localPosition + axis * (PinLength * 0.5f - depth);
+            attach.localRotation = Quaternion.FromToRotation(Vector3.up, axis);
+            socketGo.GetComponent<XRSocketInteractor>().attachTransform = attach;
+            return attach;
         }
 
         private static Material MatMetal(string name, Color color, float smoothness)
