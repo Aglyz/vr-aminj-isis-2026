@@ -836,6 +836,55 @@ namespace Projet.Tests
             }
         }
 
+        [Test]
+        public void Org44_LeCongePrendLaCouleurDuCorpsLaOuIlSePose()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform tCorps = grenouille.transform.Find("Modele_Ferme/Corps");
+            Mesh corps = tCorps.GetComponent<MeshFilter>().sharedMesh;
+            Vector3[] vc = corps.vertices;
+            var tri = new System.Collections.Generic.List<(Vector3 a, Vector3 b, Vector3 c, bool pale)>();
+            foreach (int sm in new[] { 0, 1, 6 })
+            {
+                int[] idx = corps.GetIndices(sm);
+                for (int k = 0; k < idx.Length; k += 3)
+                    tri.Add((grenouille.transform.InverseTransformPoint(tCorps.TransformPoint(vc[idx[k]])),
+                             grenouille.transform.InverseTransformPoint(tCorps.TransformPoint(vc[idx[k + 1]])),
+                             grenouille.transform.InverseTransformPoint(tCorps.TransformPoint(vc[idx[k + 2]])), sm == 1));
+            }
+            foreach (string chemin in new[] { "Patte_ArriereG", "Patte_ArriereD", "Patte_AvantG", "Patte_AvantD" })
+            {
+                Transform t = grenouille.transform.Find(chemin);
+                Mesh mesh = t.GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] v = mesh.vertices;
+                // couleurs de chaque position (un sommet à la frontière vert / pâle est ignoré)
+                var couleurs = new System.Collections.Generic.Dictionary<Vector3Int, (Vector3 p, int masque)>();
+                foreach (int sm in new[] { 0, 1, 2 })
+                    foreach (int i in mesh.GetIndices(sm))
+                    {
+                        Vector3 p = grenouille.transform.InverseTransformPoint(t.TransformPoint(v[i]));
+                        var cle = Vector3Int.RoundToInt(p * 10000f);
+                        couleurs[cle] = (p, (couleurs.TryGetValue(cle, out var e) ? e.masque : 0) | (1 << sm));
+                    }
+                int accord = 0, desaccord = 0;
+                foreach (var (p, masque) in couleurs.Values)
+                {
+                    if (masque != 1 && masque != 2) continue;
+                    float d = float.MaxValue; bool pale = false;
+                    foreach (var tr in tri)
+                    {
+                        if (Mathf.Abs(tr.a.z - p.z) > 0.02f) continue;
+                        float dt = DistanceTriangle(p, tr.a, tr.b, tr.c);
+                        if (dt < d) { d = dt; pale = tr.pale; }
+                    }
+                    if (d > 0.0008f) continue;
+                    if ((masque == 2) == pale) accord++; else desaccord++;
+                }
+                Assert.GreaterOrEqual(accord, 4, $"{chemin} : bord du congé posé sur le corps");
+                Assert.LessOrEqual(desaccord, 2, $"{chemin} : {desaccord} sommets d'une autre couleur que le corps dessous");
+            }
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;

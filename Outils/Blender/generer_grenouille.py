@@ -635,7 +635,7 @@ def conge(chemin, rayons, decalage, cotes, aplatir, rangees=4):
         p_corps = sub(sur_la_peau(add(add(x0, mul(norm(glisse), LARGEUR_CONGE)), decalage)), decalage)
         t_corps = norm(sub(x0, p_corps))
         # courbe de Hermite du corps vers le membre
-        lgc = math.dist(p_corps, p_membre)
+        lgc = math.dist(p_corps, p_membre) * 0.6  # tangentes modérées : pas de dépassement en languette
         ligne = []
         for r in range(rangees + 1):
             u = r / rangees
@@ -651,11 +651,18 @@ def conge(chemin, rayons, decalage, cotes, aplatir, rangees=4):
         k2 = (k + 1) % cotes
         for r in range(rangees):
             m.f.append([k * n + r, k2 * n + r, k2 * n + r + 1, k * n + r + 1])
-            # pâle si la facette regarde vers le haut (dessous de la patte et ventre, grenouille sur le dos)
+            # Couleur : côté corps, celle du corps (ventre pâle) ; côté membre, celle du membre (dessus pâle).
             c = mul(add(add(rang[k][r], rang[k2][r]), add(rang[k][r + 1], rang[k2][r + 1])), 0.25)
-            axe = chemin[0]
-            dd = sub(c, axe)
-            m.m.append(1 if dd[1] > 0.45 * math.sqrt(dot(dd, dd)) else 0)
+            if r < rangees // 2:
+                q = add(c, decalage)
+                uz = max(-0.999, min(0.999, q[2] / DEMI_LONGUEUR))
+                ux = q[0] / (DEMI_LARGEUR * largeur(uz))
+                uy = q[1] / (DEMI_HAUTEUR * hauteur(uz))
+                pale = uy > 0.6 * math.sqrt(ux * ux + uy * uy)
+            else:
+                dd = sub(c, chemin[0])
+                pale = dd[1] > 0.45 * math.sqrt(dot(dd, dd))
+            m.m.append(1 if pale else 0)
     return m
 
 
@@ -1131,6 +1138,9 @@ def rendus(dossier, objets, positions):
     organes += [n for n in objets if (n.startswith("Liaison_") and not n.endswith("_Coupee")) or n.startswith("Repere_")]
     vue("1_fermee.png", ["Corps"] + pattes, (0.0, 0.42, -0.42), (0, 0, 0.0))
     vue("0_tete.png", ["Corps"] + pattes, (0.2, 0.12, 0.3), (0, 0, 0.07))
+    # Gros plans de la liaison membre-corps (itérations 41 à 50)
+    vue("6_hanche.png", ["Corps"] + pattes, (0.12, 0.1, -0.03), (0.045, 0.005, -0.105))
+    vue("7_epaule.png", ["Corps"] + pattes, (0.11, 0.1, 0.17), (0.04, 0.005, 0.09))
     # Rabats ouverts : rotation autour de leur pivot (comme FlapOpener)
     for nom, signe in (("Rabat_G", -1), ("Rabat_D", 1)):
         ob = objets[nom]
