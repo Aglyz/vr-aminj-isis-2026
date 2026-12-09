@@ -48,6 +48,7 @@ COULEURS = {
     "Pancreas": (0.97, 0.88, 0.75),
     "Section": (0.4, 0.04, 0.08),
     "Larynx": (0.93, 0.72, 0.72),
+    "Vessie": (0.95, 0.92, 0.7),
     "Repere": (0.9, 0.15, 0.15),
 }
 
@@ -319,6 +320,10 @@ def fond_de_cavite(m):
     # Larynx et pharynx (matériau 6) : là où les deux bronches et l'œsophage se rejoignent, à l'avant.
     m.ajouter(ellipsoide((0.0, 0.016, 0.128), (0.006, 0.0042, 0.005), 10, 6), materiau=6)
     m.ajouter(ellipsoide((0.0, 0.0175, 0.121), (0.0045, 0.0032, 0.0045), 8, 5), materiau=6)
+    # Cloaque (même muqueuse, matériau 6) au bout du rectum, et vessie à deux lobes juste devant (matériau 7).
+    m.ajouter(ellipsoide((0.0, 0.0115, -0.147), (0.0055, 0.0038, 0.005), 10, 6), materiau=6)
+    for s in (1, -1):
+        m.ajouter(ellipsoide((s * 0.0085, FOND_CAVITE + 0.0035, -0.128), (0.0065, 0.0035, 0.0085), 10, 6), materiau=7)
     return m
 
 
@@ -756,7 +761,7 @@ def construire():
     px, py, pz = POSITIONS["Poumon"]
     pieces = {
         "Corps": (corps(), ["Peau", "Ventre", "Oeil"], (0, 0, 0)),
-        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate", "Larynx"], (0, 0, 0)),
+        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate", "Larynx", "Vessie"], (0, 0, 0)),
         "Rabat_G": (rabat_x_positif(), ["Peau"], (0.0425, PIVOT_Y, 0)),
         "Rabat_D": (rabat_x_positif().miroir_x(), ["Peau"], (-0.0425, PIVOT_Y, 0)),
         "Patte_Arriere_G": (patte_arriere(), ["Peau"], (0.12, 0.005, -0.13)),

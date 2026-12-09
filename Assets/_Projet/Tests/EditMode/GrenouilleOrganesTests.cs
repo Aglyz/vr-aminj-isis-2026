@@ -300,9 +300,9 @@ namespace Projet.Tests
             GameObject grenouille = ConstruireScene();
             Transform ouvert = grenouille.transform.Find("Modele_Ouvert");
             Mesh cavite = ouvert.Find("Cavite").GetComponent<MeshFilter>().sharedMesh;
-            Assert.AreEqual(7, cavite.subMeshCount);
+            Assert.GreaterOrEqual(cavite.subMeshCount, 7);
             Assert.AreEqual("Larynx", ouvert.Find("Cavite").GetComponent<Renderer>().sharedMaterials[6].name);
-            Bounds larynx = cavite.GetSubMesh(6).bounds;
+            Bounds larynx = AvantDe(cavite, 6);
             larynx.Expand(0.006f);
             foreach (string nom in new[] { "Liaison_Poumon_G", "Liaison_Poumon_D", "Liaison_Estomac" })
             {
@@ -310,6 +310,46 @@ namespace Projet.Tests
                 Vector3[] v = t.GetComponent<MeshFilter>().sharedMesh.vertices;
                 Assert.IsTrue(v.Any(p => larynx.Contains(t.localPosition + p)), $"{nom} aboutit au larynx");
             }
+        }
+
+        /// <summary>Boîte des sommets d'un sous-maillage situés à l'avant (z > 0) : le larynx, sans le cloaque.</summary>
+        private static Bounds AvantDe(Mesh mesh, int sousMaillage)
+        {
+            Vector3[] v = mesh.vertices;
+            int[] indices = mesh.GetIndices(sousMaillage);
+            Bounds b = default;
+            bool premier = true;
+            foreach (int i in indices)
+            {
+                if (v[i].z <= 0f) continue;
+                if (premier) { b = new Bounds(v[i], Vector3.zero); premier = false; }
+                else b.Encapsulate(v[i]);
+            }
+            return b;
+        }
+
+        [Test]
+        public void Org18_LeRectumAboutitAuCloaque_AvecLaVessieDevant()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform ouvert = grenouille.transform.Find("Modele_Ouvert");
+            Mesh cavite = ouvert.Find("Cavite").GetComponent<MeshFilter>().sharedMesh;
+            Assert.AreEqual(8, cavite.subMeshCount);
+            Assert.AreEqual("Vessie", ouvert.Find("Cavite").GetComponent<Renderer>().sharedMaterials[7].name);
+
+            Bounds vessie = cavite.GetSubMesh(7).bounds;
+            Assert.Less(vessie.center.z, -0.1f, "Vessie à l'arrière");
+            Assert.Greater(vessie.size.x, 0.02f, "Deux lobes, de part et d'autre");
+
+            Vector3[] v = cavite.vertices;
+            Vector3 cloaque = Vector3.zero; int n = 0;
+            foreach (int i in cavite.GetIndices(6)) if (v[i].z < 0f) { cloaque += v[i]; n++; }
+            Assert.Greater(n, 0, "Cloaque à l'arrière");
+            cloaque /= n;
+            Assert.Less(cloaque.z, vessie.min.z + 0.004f, "Le cloaque est derrière la vessie");
+            Transform rectum = ouvert.Find("Liaison_Intestin");
+            float d = rectum.GetComponent<MeshFilter>().sharedMesh.vertices.Min(p => Vector3.Distance(rectum.localPosition + p, cloaque));
+            Assert.Less(d, 0.008f, $"Le rectum aboutit au cloaque ({d * 100f:0.0} cm)");
         }
     }
 }

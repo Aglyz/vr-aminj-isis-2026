@@ -34,3 +34,4 @@ Le test ignoré est Iter10 (module Android absent), comme dans `ITERATIONS.md`. 
 | 15 | La bague « coupe ici » bat doucement quand on a le droit de couper (étape d'identification atteinte, organe attaché) | en cours | |
 | 16 | Bronches : anneaux de cartilage réguliers (gardés sur le moignon) | en cours | |
 | 17 | Larynx et pharynx à l'avant de la cavité, là où aboutissent les bronches et l'œsophage | en cours | |
+| 18 | Cloaque au bout du rectum et vessie à deux lobes juste devant | en cours | |
