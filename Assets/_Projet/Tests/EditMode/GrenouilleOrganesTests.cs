@@ -479,7 +479,7 @@ namespace Projet.Tests
             {
                 Transform patte = grenouille.transform.Find(nom);
                 Mesh mesh = patte.GetComponent<MeshFilter>().sharedMesh;
-                Assert.AreEqual(2, mesh.subMeshCount, $"{nom} : peau + dessous pâle");
+                Assert.GreaterOrEqual(mesh.subMeshCount, 2, $"{nom} : peau + dessous pâle");
                 Material[] mats = patte.GetComponent<Renderer>().sharedMaterials;
                 Assert.AreEqual("Ventre_Grenouille", mats[1].name, nom);
                 Assert.Greater(mesh.GetSubMesh(1).bounds.center.y, mesh.GetSubMesh(0).bounds.center.y,
@@ -551,6 +551,27 @@ namespace Projet.Tests
                 float dessus = mesh.GetIndices(0).Average(i => n[i].y);
                 Assert.Greater(dessus, 0.5f, $"{rabat} : la peau pâle est sur le dessus (rabat fermé)");
             }
+        }
+
+        [Test]
+        public void Org31_LaPeauVerteEstTacheteeSurLesFlancsEtLesPattes()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (var (chemin, indice) in new[] { ("Modele_Ferme/Corps", 5), ("Modele_Ouvert/Cavite", 13),
+                ("Patte_ArriereG", 2), ("Patte_ArriereD", 2), ("Patte_AvantG", 2), ("Patte_AvantD", 2) })
+            {
+                Transform t = grenouille.transform.Find(chemin);
+                Mesh mesh = t.GetComponent<MeshFilter>().sharedMesh;
+                Material[] mats = t.GetComponent<Renderer>().sharedMaterials;
+                Assert.AreEqual(mesh.subMeshCount, mats.Length, chemin);
+                Assert.AreEqual("Taches_Grenouille", mats[indice].name, chemin);
+                Assert.Greater(mesh.GetIndices(indice).Length / 3, 100, $"{chemin} : plusieurs taches");
+            }
+            Mesh corps = grenouille.transform.Find("Modele_Ferme/Corps").GetComponent<MeshFilter>().sharedMesh;
+            Bounds taches = corps.GetSubMesh(5).bounds;
+            Assert.Less(taches.min.x, -0.07f, "Taches sur le flanc droit");
+            Assert.Greater(taches.max.x, 0.07f, "et sur le flanc gauche");
+            Assert.Less(taches.max.y, corps.bounds.max.y * 0.6f, "Sur les flancs, pas sur le ventre pâle");
         }
     }
 }

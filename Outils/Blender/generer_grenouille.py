@@ -33,6 +33,7 @@ COULEURS = {
     "Oeil": (0.78, 0.58, 0.16),
     "Pupille": (0.02, 0.02, 0.02),
     "Gorge": (0.9, 0.86, 0.55),
+    "Tache": (0.12, 0.25, 0.1),
     "Cavite": (0.55, 0.3, 0.3),
     "Coeur": (0.8, 0.1, 0.15),
     "Poumon": (0.95, 0.6, 0.65),
@@ -276,6 +277,46 @@ def marquer_ventre_et_bouche(m, materiau_ventre, materiau_bouche, materiau_gorge
     return m
 
 
+TACHES_CORPS = [  # (ux, uy, uz, taille) : taches sombres sur les flancs (le dos est contre la planche)
+    (0.97, -0.25, 0.35, 1.0), (0.98, 0.05, 0.12, 0.8), (0.96, -0.35, -0.1, 1.2), (0.99, 0.0, -0.32, 0.9),
+    (0.95, -0.4, -0.55, 1.1), (0.98, -0.1, 0.5, 0.7), (0.97, 0.1, -0.7, 0.8),
+]
+
+
+def taches_corps(m, materiau):
+    """Taches sombres arrondies (léopard) posées sur la peau verte des flancs, des deux côtés."""
+    for ux, uy, uz, k in TACHES_CORPS:
+        u0 = norm((ux, uy, uz))  # sur la sphère unité du corps
+        e2 = norm(sub((0.0, 0.0, 1.0), mul(u0, u0[2])))  # tangente vers la tête
+        e1 = cross(e2, u0)  # tangente verticale
+        for s in (1, -1):
+            c = (s * u0[0], u0[1], u0[2])
+            t1 = (s * e1[0], e1[1], e1[2])
+            t2 = (s * e2[0], e2[1], e2[2])
+
+            def d(x, y, z, c=c, t1=t1, t2=t2, k=k):
+                # La tache épouse la courbure du flanc : chaque sommet est reprojeté sur la peau,
+                # puis poussé de moins d'un millimètre vers l'extérieur.
+                q = point_corps(*norm(add(c, add(mul(t1, y * 0.2 * k), mul(t2, z * 0.06 * k)))))
+                t = 1.0 + 0.004 + x * 0.006
+                return (q[0] * t, q[1] * t, q[2])
+            m.ajouter(sphere_uv(6, 3, d), materiau=materiau)
+    return m
+
+
+def taches_membre(m, chemin, rayons, positions, materiau):
+    """Taches (bandes sombres) sur le côté extérieur et le dessous d'un membre, aux fractions « positions »."""
+    n = len(chemin) - 1
+    for t in positions:
+        i = min(n - 1, int(t * n))
+        c, d = chemin[i], norm(sub(chemin[i + 1], chemin[i]))
+        cote = norm(cross(d, (0.0, 1.0, 0.0)))
+        for sens in (1, -1):
+            p = add(c, add(mul(cote, sens * rayons[i] * 0.7), (0.0, -rayons[i] * 0.25, 0.0)))
+            m.ajouter(ellipsoide(p, (0.0042, 0.0032, 0.0042), 7, 4), materiau=materiau)
+    return m
+
+
 def cloaque_externe(m, materiau):
     """Orifice du cloaque, petite fente sombre au bout du corps, entre les cuisses."""
     m.ajouter(ellipsoide((0.0, 0.0025, -DEMI_LONGUEUR + 0.0015), (0.0032, 0.0022, 0.0022), 8, 5), materiau=materiau)
@@ -287,6 +328,7 @@ def corps():
     m = sphere_uv(SEGMENTS_CORPS, ANNEAUX_CORPS, point_corps)
     marquer_ventre_et_bouche(m, 1, 3, 4)
     cloaque_externe(m, 3)
+    taches_corps(m, 5)
     return yeux_et_bouche(m, pupille=3)
 
 
@@ -333,6 +375,7 @@ def cavite():
     marquer_ventre_et_bouche(m, 11, 10, 12)  # peau du ventre restée autour de la cavité : pâle comme le corps fermé
     yeux_et_bouche(m, pupille=10)
     cloaque_externe(m, 10)
+    taches_corps(m, 13)
     return fond_de_cavite(m)
 
 
@@ -355,7 +398,7 @@ def fond_de_cavite(m):
     for k in range(9):
         z = 0.075 - k * 0.0135
         m.ajouter(ellipsoide((0.0, FOND_CAVITE + 0.001, z), (0.0042, 0.0018, 0.0052), 6, 4), materiau=9)
-        m.ajouter(ellipsoide((0.0, FOND_CAVITE + 0.0005, z), (0.009, 0.001, 0.0018), 6, 3), materiau=9)  # apophyses
+        m.ajouter(ellipsoide((0.0, FOND_CAVITE + 0.0005, z), (0.009, 0.001, 0.0018), 4, 3), materiau=9)  # apophyses
     uro = [(0.0, FOND_CAVITE + 0.0012, -0.047), (0.0, FOND_CAVITE + 0.0012, -0.075), (0.0, FOND_CAVITE + 0.001, -0.1)]
     m.ajouter(tube(uro, [0.0028, 0.0022, 0.0012], cotes=6, aplatir=0.6), materiau=9)
     # Larynx et pharynx (matériau 6) : là où les deux bronches et l'œsophage se rejoignent, à l'avant.
@@ -447,7 +490,9 @@ def membre(ctrl, profil, cotes=8, aplatir=0.75, pas=5):
     La face tournée vers le haut (le dessous de la patte, grenouille sur le dos) est pâle (matériau 1)."""
     chemin = catmull(ctrl, pas)
     n = len(chemin) - 1
-    m = tube(chemin, [profil(i / n) for i in range(n + 1)], cotes=cotes, aplatir=aplatir)
+    rayons = [profil(i / n) for i in range(n + 1)]
+    m = tube(chemin, rayons, cotes=cotes, aplatir=aplatir)
+    m.rayons = rayons
     for idx in range(n * cotes):
         i = idx // cotes
         face = m.f[idx]
@@ -475,6 +520,7 @@ def patte_arriere():
             (0.012, 0.008, -0.03), (-0.004, 0.006, -0.06),                        # jambe -> cheville
             (0.004, 0.004, -0.09)]                                                 # tarse
     m, chemin = membre(ctrl, profil, cotes=12, pas=7)
+    taches_membre(m, chemin, m.rayons, (0.15, 0.3, 0.55, 0.7), 2)  # bandes sombres de la cuisse et de la jambe
     pied = chemin[-1]
     dirs = [((0.75, 0, -1), 0.6), ((0.4, 0, -1), 0.85), ((0.1, 0, -1), 1.0), ((-0.2, 0, -1), 0.8), ((-0.5, 0, -0.9), 0.55)]
     m.ajouter(doigts(pied, dirs, 0.05, 0.0024, palmure=True))
@@ -490,6 +536,7 @@ def patte_avant():
     ctrl = [(-0.062, 0.004, -0.03), (-0.025, 0.007, -0.018), (0.008, 0.008, -0.008),  # épaule -> coude
             (0.016, 0.007, 0.012), (0.02, 0.005, 0.03)]                               # avant-bras -> poignet
     m, chemin = membre(ctrl, profil, cotes=10, pas=6)
+    taches_membre(m, chemin, m.rayons, (0.3, 0.7), 2)
     main = chemin[-1]
     dirs = [((0.9, 0, 0.5), 0.6), ((0.4, 0, 1), 0.95), ((-0.05, 0, 1), 1.0), ((-0.5, 0, 0.8), 0.7)]
     m.ajouter(doigts(main, dirs, 0.026, 0.0021, palmure=False))
@@ -834,14 +881,14 @@ def construire():
     Suffixe _G / _D = côté GAUCHE / DROIT DE L'ANIMAL (sur le dos : gauche en X+, droite en X-)."""
     px, py, pz = POSITIONS["Poumon"]
     pieces = {
-        "Corps": (corps(), ["Peau", "Ventre", "Oeil", "Pupille", "Gorge"], (0, 0, 0)),
-        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate", "Larynx", "Vessie", "Muscle", "Os", "Pupille", "Ventre", "Gorge"], (0, 0, 0)),
+        "Corps": (corps(), ["Peau", "Ventre", "Oeil", "Pupille", "Gorge", "Tache"], (0, 0, 0)),
+        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate", "Larynx", "Vessie", "Muscle", "Os", "Pupille", "Ventre", "Gorge", "Tache"], (0, 0, 0)),
         "Rabat_G": (rabat_x_positif(), ["Ventre", "Muscle"], (0.0425, PIVOT_Y, 0)),
         "Rabat_D": (rabat_x_positif().miroir_x(), ["Ventre", "Muscle"], (-0.0425, PIVOT_Y, 0)),
-        "Patte_Arriere_G": (patte_arriere(), ["Peau", "Ventre"], (0.12, 0.005, -0.13)),
-        "Patte_Arriere_D": (patte_arriere().miroir_x(), ["Peau", "Ventre"], (-0.12, 0.005, -0.13)),
-        "Patte_Avant_G": (patte_avant(), ["Peau", "Ventre"], (0.1, 0.005, 0.12)),
-        "Patte_Avant_D": (patte_avant().miroir_x(), ["Peau", "Ventre"], (-0.1, 0.005, 0.12)),
+        "Patte_Arriere_G": (patte_arriere(), ["Peau", "Ventre", "Tache"], (0.12, 0.005, -0.13)),
+        "Patte_Arriere_D": (patte_arriere().miroir_x(), ["Peau", "Ventre", "Tache"], (-0.12, 0.005, -0.13)),
+        "Patte_Avant_G": (patte_avant(), ["Peau", "Ventre", "Tache"], (0.1, 0.005, 0.12)),
+        "Patte_Avant_D": (patte_avant().miroir_x(), ["Peau", "Ventre", "Tache"], (-0.1, 0.005, 0.12)),
         "Coeur": (coeur(), ["Coeur", "Oreillette", "Bulbe"], POSITIONS["Coeur"]),
         "Poumon_G": (poumon_gauche(), ["Poumon"], (px, py, pz)),
         "Poumon_D": (poumon_gauche().miroir_x(), ["Poumon"], (-px, py, pz)),
