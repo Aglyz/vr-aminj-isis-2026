@@ -84,3 +84,21 @@ Triangles : cavité 4 416, corps fermé 2 476, grenouille ouverte 18 222 (budget
 | 48 | Pattes allégées (taches des cuisses, anneaux du membre) : grenouille ouverte à 18 574 triangles | EditMode 66/67 +1 ignoré, PlayMode 81/81 | e12338c + scène cfcb4b3 |
 | 49 | Congé soudé à l'anneau du membre (mêmes sommets, donc plus de couture d'ombrage) | idem | 616432a + scène cfcb4b3 |
 | 50 | Documentation : README, journal, rendus `6_hanche.png` et `7_epaule.png` | idem | 8637a99 + scène cfcb4b3 |
+
+## Itérations 51 à 60 : ouverture du corps (les deux rabats de peau)
+
+| # | Changement | Tests | Commit |
+|---|---|---|---|
+| 51 | Rabat ouvert couché sur la planche (charnière relevée de 6 mm, ouverture à 168°) au lieu de la traverser | EditMode vert, PlayMode 81/81 | 6a8b0cd + scène a0df372 |
+| 52 | Contour des rabats calé sur l'ouverture de la cavité (bouts arrondis), qui la recouvrent entièrement une fois fermés ; rendu `8_rabats_fermes.png` | EditMode 71/72 +1 ignoré, PlayMode 81/81 | 5b86edb + scène 840513d |
+| 53 | Vaisseaux sur la face interne de la peau (matériau `Vaisseaux_Peau`) | 1er essai : Org53 mal posé (centres de boîtes), corrigé dans 5fe83e2 ; puis idem | 2e78e76 + scène 840513d |
+| 54 | La peau s'amincit vers le bord de l'incision (1,2 mm au bord coupé) | idem | c4554d7 + scène 840513d |
+| 55 | Tranche des rabats couleur peau : plus de liseré rouge autour des rabats fermés | idem | 5fe83e2 + scène 840513d |
+| 56 | Les bords de l'incision s'écartent en une fente de 2,4 mm entre les rabats fermés | à tester sur le PC | b4aa575 |
+| 57 | Genou relevé et jambe écartée : les rabats ouverts ne rentrent plus dans les cuisses (de 9,8 mm à moins de 0,1 mm) | à tester sur le PC | b93a6d0 |
+| 58 | Bout arrière des rabats élargi (12,7 → 22 mm) : la tranche rouge de la cavité ne dépasse plus sur les côtés | à tester sur le PC | 27ae709 |
+| 59 | Garde-fou : les deux rabats ouverts sont symétriques et restent sous 1 000 triangles chacun (test seul) | à tester sur le PC | 47e5d91 |
+| 60 | Documentation : README, journal, rendus | à tester sur le PC | (ce commit) |
+
+Limite connue : juste derrière le bout des rabats fermés, une fine bande rouge de la cavité reste visible de la
+caméra arrière. Allonger les rabats vers l'arrière les refait rentrer dans les cuisses une fois ouverts.

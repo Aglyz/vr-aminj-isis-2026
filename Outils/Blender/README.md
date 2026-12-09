@@ -74,3 +74,13 @@ Itérations 41 à 50 (liaison des pattes au corps) :
 - **Congé** (`conge()`) : collerette de peau de `LARGEUR_CONGE` qui part du corps à plat et rejoint un anneau du
   membre, soudée à ses sommets ; aux couleurs du corps côté corps, jamais au-dessus du trou de la cavité.
 - `--rendus` produit aussi `6_hanche.png` et `7_epaule.png` (gros plans de la jonction).
+
+Itérations 51 à 60 (ouverture du corps, les deux rabats de peau) :
+
+- **Charnière** : `CHARNIERE_X/Y` et `ANGLE_OUVERTURE` recopient `DissectionSceneBuilder.FlapHingeX/Y` et
+  `FlapOpenAngle` ; ouvert, le rabat se couche sur la planche, face musculaire et vaisseaux vers le haut.
+- **Contour** (`rabat_x_positif()`) : calé sur l'ouverture de la cavité (`Z_RABAT`), bout arrière élargi,
+  fente `FENTE_INCISION` au milieu, peau amincie vers l'incision (`epaisseur_rabat`), tranche couleur peau.
+- **Vaisseaux** (`vaisseaux_cutanes()`) : veine cutanée et ses branches sur la face interne.
+- La jambe arrière (genou, cheville) est écartée pour ne pas croiser les rabats ouverts.
+- `--rendus` produit aussi `8_rabats_fermes.png`.
