@@ -26,7 +26,23 @@ namespace Projet.Tests
             Assert.AreEqual(6, Object.FindObjectsByType<Pin>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Épingles");
             foreach (var flap in Object.FindObjectsByType<FlapOpener>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
-                Assert.Greater(Mathf.Abs(flap.openAngle), 180f, "Rabat rabattu à plat sur la planche, pas à la verticale");
+                Assert.Greater(Mathf.Abs(flap.openAngle), 150f, "Rabat rabattu à plat sur la planche, pas à la verticale");
+                Assert.Less(flap.transform.localPosition.y, 0.01f, "Charnière au ras de la planche (sinon le rabat retourné reste en l'air)");
+                // Une fois ouvert, toute la peau est couchée entre la planche et 2 cm au-dessus
+                Quaternion closed = flap.transform.localRotation;
+                flap.transform.localRotation = closed * Quaternion.AngleAxis(flap.openAngle, flap.axis);
+                // (sommets du maillage : le modèle ouvert est inactif, Renderer.bounds serait vide)
+                MeshFilter skinMesh = flap.GetComponentInChildren<MeshFilter>(true);
+                float minY = float.MaxValue, maxY = float.MinValue;
+                foreach (Vector3 v in skinMesh.sharedMesh.vertices)
+                {
+                    float y = skinMesh.transform.TransformPoint(v).y;
+                    minY = Mathf.Min(minY, y); maxY = Mathf.Max(maxY, y);
+                }
+                float board = flap.transform.parent.position.y - 0.005f;
+                Assert.Less(maxY - board, 0.03f, $"{flap.name} : rabat couché sur la planche");
+                Assert.Greater(minY - board, -0.01f, $"{flap.name} : rabat pas enfoncé dans la planche");
+                flap.transform.localRotation = closed;
                 Assert.AreEqual(1, flap.activateWhenOpen.Length, "Un emplacement d'épingle par rabat");
                 Assert.IsFalse(flap.activateWhenOpen[0].activeSelf, "Emplacement caché tant que le rabat est fermé");
                 Assert.AreEqual("epingler-peau", flap.activateWhenOpen[0].GetComponent<PinSocket>().counter.StepId);

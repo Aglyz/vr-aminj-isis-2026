@@ -151,8 +151,8 @@ namespace Projet.EditorTools
             var skinPinCounter = skinPinCounterGo.AddComponent<CounterStep>();
             skinPinCounter.StepId = "epingler-peau";
             skinPinCounter.Target = 2;
-            Flap(open.transform, "Rabat_Gauche", -0.085f, 0.0425f, 195f, skin, flapCounter, skinPinCounter);
-            Flap(open.transform, "Rabat_Droit", 0.085f, -0.0425f, -195f, skin, flapCounter, skinPinCounter);
+            Flap(open.transform, "Rabat_Gauche", -0.085f, 0.0425f, FlapOpenAngle, skin, flapCounter, skinPinCounter);
+            Flap(open.transform, "Rabat_Droit", 0.085f, -0.0425f, -FlapOpenAngle, skin, flapCounter, skinPinCounter);
             open.SetActive(false);
 
             var swap = frog.AddComponent<ModelSwap>();
@@ -390,12 +390,22 @@ namespace Projet.EditorTools
             info.system = system;
         }
 
+        // Charnière des rabats (repère Grenouille) : bord du ventre, à 5 mm au-dessus de la planche (planche à y = -0,005).
+        public const float FlapHingeX = 0.08f, FlapHingeY = 0.0f;
+        // 162° et pas 180° : la peau épouse le ventre bombé, une fois retournée sa corde doit être à l'horizontale.
+        public const float FlapOpenAngle = 162f;
+
         private static void Flap(Transform parent, string name, float pivotX, float childX, float angle, Material skin, CounterStep counter, CounterStep pinCounter)
         {
+            // Charnière au bord extérieur de la peau, au ras de la planche : en tournant autour d'elle, le rabat
+            // se retourne et se couche sur la planche, à côté de la grenouille (et pas debout en l'air).
+            // La peau garde exactement sa place d'avant (les modèles 3D sont calés sur elle).
+            float side = Mathf.Sign(pivotX);
+            var hinge = new Vector3(side * FlapHingeX, FlapHingeY, 0f);
             var pivot = new GameObject(name);
             pivot.transform.SetParent(parent, false);
-            pivot.transform.localPosition = new Vector3(pivotX, 0.048f, 0);
-            Prim(PrimitiveType.Cube, "Peau", pivot.transform, new Vector3(childX, 0, 0), new Vector3(0.085f, 0.006f, 0.27f), skin, local: true);
+            pivot.transform.localPosition = hinge;
+            Prim(PrimitiveType.Cube, "Peau", pivot.transform, new Vector3(pivotX + childX - hinge.x, 0.048f - hinge.y, 0), new Vector3(0.085f, 0.006f, 0.27f), skin, local: true);
             pivot.AddComponent<XRSimpleInteractable>();
             var opener = pivot.AddComponent<FlapOpener>();
             opener.axis = Vector3.forward;
@@ -406,11 +416,9 @@ namespace Projet.EditorTools
             // Emplacement d'épingle au bord libre du rabat, une fois rabattu sur la planche.
             // Frère du rabat (pas enfant) pour que son collider ne soit pas pris par le XRSimpleInteractable du rabat.
             // Caché jusqu'à l'ouverture : pas d'épingle possible sur la peau encore fermée.
-            float edge = 2f * childX * 0.85f;
-            float rad = angle * Mathf.Deg2Rad;
             var socketGo = new GameObject($"Emplacement_{name}");
             socketGo.transform.SetParent(parent, false);
-            socketGo.transform.localPosition = new Vector3(pivotX + edge * Mathf.Cos(rad), 0.048f + edge * Mathf.Sin(rad) + 0.012f, 0f);
+            socketGo.transform.localPosition = hinge + new Vector3(side * 0.06f, 0.015f, 0f); // sur la peau couchée
             var sphere = socketGo.AddComponent<SphereCollider>();
             sphere.isTrigger = true;
             sphere.radius = 0.035f;

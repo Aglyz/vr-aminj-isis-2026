@@ -15,8 +15,8 @@ namespace Projet.Interactions
         public string stepId = "rabats";
         public CounterStep counter;
         public Vector3 axis = Vector3.forward;
-        [Tooltip("Angle d'ouverture. Au-delà de 180°, le rabat retombe à plat sur la planche, comme dans une vraie dissection.")]
-        public float openAngle = 195f;
+        [Tooltip("Angle d'ouverture. Vers 160-180°, le rabat (charnière au ras de la planche) se couche à plat, comme dans une vraie dissection.")]
+        public float openAngle = 162f;
         public float duration = 0.6f;
 
         [Tooltip("Activés à l'ouverture (ex. : emplacements d'épingle pour fixer le rabat).")]
