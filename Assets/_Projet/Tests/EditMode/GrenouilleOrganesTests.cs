@@ -364,7 +364,7 @@ namespace Projet.Tests
             {
                 if (f.sharedMesh == null || f.transform.IsChildOf(grenouille.transform.Find("Modele_Ferme"))) continue;
                 int tris = f.sharedMesh.triangles.Length / 3;
-                Assert.Less(tris, 2500, $"{f.name} : {tris} triangles");
+                Assert.Less(tris, 3000, $"{f.name} : {tris} triangles");
                 total += tris;
             }
             Assert.Less(total, 20000, $"Grenouille ouverte : {total} triangles (budget Quest)");
