@@ -37,7 +37,17 @@ namespace Projet.Interactions
         [Tooltip("Temps (s) avant que l'organe perdu revienne à sa place.")]
         public float delaiRetour = 2f;
 
+        [Tooltip("Son de la section (vide : son de découpe procédural, comme l'incision).")]
+        public AudioClip sonCoupe;
+        [Tooltip("Petite vibration des manettes quand la liaison cède.")]
+        public float vibrationCoupe = 0.45f;
+
         public UnityEvent onDetache = new UnityEvent();
+
+        /// <summary>Son joué à la dernière section (tests).</summary>
+        public AudioClip DernierSonCoupe { get; private set; }
+        /// <summary>Nombre de manettes qui ont vibré à la dernière section (tests).</summary>
+        public int DernieresVibrations { get; private set; }
 
         public bool EstDetache { get; private set; }
         public int Retours { get; private set; }
@@ -107,7 +117,12 @@ namespace Projet.Interactions
         {
             if (EstDetache) return;
             EstDetache = true;
+            Vector3 ou = pointSection != null ? pointSection.transform.position : transform.position;
             if (pointSection != null) pointSection.SetActive(false);
+            // Retour de la section : petit « clac » de découpe à l'endroit coupé et vibration courte.
+            DernierSonCoupe = sonCoupe != null ? sonCoupe : Core.ProceduralAudio.Cut(name.GetHashCode());
+            AudioSource.PlayClipAtPoint(DernierSonCoupe, ou, 0.8f);
+            DernieresVibrations = XRBindings.PulseControllers(vibrationCoupe, 0.08f);
             if (grab != null)
             {
                 grab.trackPosition = true;

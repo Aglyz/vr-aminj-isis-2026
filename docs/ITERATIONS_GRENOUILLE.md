@@ -14,3 +14,4 @@ sont `GrenouilleOrganesTests` (EditMode) et `GrenouilleOrganesPlayTests` (PlayMo
 | 2 | Foie : lobes en feuille (bords fins, effilés vers l'arrière) et vésicule biliaire verte entre les lobes | en cours | |
 | 3 | Fond de la cavité : corps gras jaune-orangé en doigts et deux reins rouge sombre le long de la colonne, découverts quand on retire l'intestin | en cours | |
 | 4 | Point d'attache : bague rouge « coupe ici » autour de la liaison au lieu d'une boule (même zone de coupe de 5,4 mm) | en cours | |
+| 5 | Section d'un organe : son de découpe à l'endroit coupé (comme l'incision) et courte vibration des manettes | en cours | |

@@ -79,5 +79,28 @@ namespace Projet.Tests
             Object.Destroy(entiere);
             Object.Destroy(coupee);
         }
+
+        [UnityTest]
+        public IEnumerator Org05_CouperLOrgane_JoueUnSonDeDecoupe()
+        {
+            scene = new TestScene("identifier");
+            GameObject frog = scene.Create("Grenouille");
+            OrganeDetachable organe = CreerOrgane(frog.transform);
+            yield return null;
+            Assert.IsNull(organe.DernierSonCoupe);
+
+            organe.Couper();
+            Assert.IsNotNull(organe.DernierSonCoupe, "Son de section joué");
+            StringAssert.StartsWith("Decoupe_", organe.DernierSonCoupe.name, "Même famille de sons que l'incision");
+            Assert.GreaterOrEqual(organe.DernieresVibrations, 0, "Pas de manette en test : aucune vibration, sans erreur");
+
+            var clip = AudioClip.Create("Snip", 10, 1, 44100, false);
+            OrganeDetachable autre = CreerOrgane(frog.transform);
+            autre.sonCoupe = clip;
+            autre.Couper();
+            Assert.AreSame(clip, autre.DernierSonCoupe, "Son personnalisable");
+            yield return null;
+            Object.Destroy(clip);
+        }
     }
 }
