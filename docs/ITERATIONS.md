@@ -35,3 +35,9 @@ Le quiz d'identification des organes est exclu (refusé par l'équipe).
 |---|---|---|---|---|
 | 1 | Message de réussite propre à chaque étape (« Grenouille bien fixée ! ») au lieu de « Bravo ! » partout | EditMode 10/10, PlayMode 52/52 | Feedback 7,5 → 8 ; 11,9 → 12,0 | 5657b32 + scène 1336ed5 |
 | 2 | Bilan des erreurs par étape à la fin (« À revoir : Incision (2 erreurs) ») | EditMode 10/10, PlayMode 53/53 | Apprentissage 5 → 6 ; 12,0 → 12,3 | c090356 + scène 4919f82 |
+| 3 | Repères d'incision jaune → bleu, le point validé rétrécit (lisible par les daltoniens) | EditMode 16/16, PlayMode 59/59 (testé avec 4 à 8) | Accessibilité 4 → 5 ; 12,3 → 12,5 | c8acaa8 |
+| 4 | Record (meilleur score et temps) gardé entre les parties ; textes du panneau qui rétrécissent au lieu de déborder | idem | Rejouabilité 3,5 → 4,5 ; 12,5 → 12,8 | b79cacb |
+| 5 | Étape finale « Rangement » : jeter la lame dans le collecteur OPCT jaune | idem | Boucle 6,5 → 7, Serious game 6,5 → 7 ; 12,8 → 13,0 | df81bee |
+| 6 | Fiche organe flottante au-dessus de l'organe survolé | idem | Ergonomie 7 → 7,5 ; 13,0 → 13,1 | 0363218 |
+| 7 | Mode examen : sans tutoriel ni aide visuelle, record séparé, bouton en fin de partie | idem | Rejouabilité 4,5 → 6 ; 13,1 → 13,5 | 44ddcda |
+| 8 | Veine abdominale sous la ligne d'incision : lame trop enfoncée = erreur | EditMode 16/16, PlayMode 59/59 | Apprentissage 6 → 6,5, Boucle 7 → 7,5 ; 13,5 → 13,8 | e300a0d + scène f7c908d |
