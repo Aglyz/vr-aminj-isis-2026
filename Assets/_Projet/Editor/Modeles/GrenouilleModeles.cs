@@ -34,6 +34,8 @@ namespace Projet.EditorTools
             ("Modele_Ouvert/Cavite", "Cavite"),
             ("Modele_Ouvert/Rabat_Gauche/Peau", "Rabat_"),
             ("Modele_Ouvert/Rabat_Droit/Peau", "Rabat_"),
+            ("Modele_Ouvert/Pli_Rabat_Gauche", "Pli_"),
+            ("Modele_Ouvert/Pli_Rabat_Droit", "Pli_"),
             ("Patte_ArriereG", "Patte_Arriere_"),
             ("Patte_ArriereD", "Patte_Arriere_"),
             ("Patte_AvantG", "Patte_Avant_"),
@@ -53,11 +55,12 @@ namespace Projet.EditorTools
         /// </summary>
         public static readonly (string organe, Vector3 position)[] Positions =
         {
-            ("Coeur", new Vector3(0f, 0.04f, 0.078f)),
-            ("Foie", new Vector3(0f, 0.03f, 0.045f)),
-            ("Poumon_", new Vector3(0.044f, 0.022f, 0.09f)),
-            ("Estomac", new Vector3(0.034f, 0.027f, -0.012f)),
-            ("Intestin", new Vector3(-0.006f, 0.024f, -0.072f)),
+            // Y : enfoncés dans la cavité creuse (itération 21 de la boucle grenouille).
+            ("Coeur", new Vector3(0f, 0.021f, 0.078f)),
+            ("Foie", new Vector3(0f, 0.011f, 0.045f)),
+            ("Poumon_", new Vector3(0.044f, 0.006f, 0.09f)),
+            ("Estomac", new Vector3(0.034f, 0.009f, -0.012f)),
+            ("Intestin", new Vector3(-0.006f, 0.006f, -0.072f)),
         };
 
         /// <summary>
@@ -72,6 +75,9 @@ namespace Projet.EditorTools
             ("Estomac", new Vector3(-0.022f, 0.005f, 0.05f)),  // œsophage
             ("Intestin", new Vector3(0f, 0.003f, -0.05f)),     // gros intestin, vers le cloaque
         };
+
+        /// <summary>Rayon (m) de la zone de coupe autour du point d'attache (comme l'ancienne boule de 9 mm x 1,2).</summary>
+        public const float RayonZoneCoupe = 0.0054f;
 
         /// <summary>Nom du FBX pour une pièce : ajoute G ou D selon le côté de l'animal où elle se trouve.</summary>
         public static string ModelePour(Transform piece, string modele)
@@ -122,6 +128,7 @@ namespace Projet.EditorTools
                 rendu.sharedMaterials = Materiaux(modele, rendu.sharedMaterial, peau, mesh.subMeshCount);
                 RemplacerCollider(piece.gameObject, mesh);
                 if (modele == "Cavite") ColliderCavite(piece.gameObject, mesh);
+                AjouterLiaison(piece, modele); // après les matériaux : l'organe détaché les reprend
                 appliquees++;
             }
             AjouterLameAuxCiseaux();
@@ -171,8 +178,59 @@ namespace Projet.EditorTools
             var sphere = (SphereCollider)marque.GetComponent<Collider>();
             sphere.isTrigger = true;
             sphere.radius = 1.2f; // un peu plus large que la marque : plus facile à couper en VR
+            // Bague rouge « coupe ici » autour de la liaison, à la place de la boule (même zone de coupe).
+            Mesh bague = AssetDatabase.LoadAssetAtPath<Mesh>($"{DossierModeles}/Repere_Coupe_{ModelePour(piece, modele)}.fbx");
+            if (bague != null)
+            {
+                marque.GetComponent<MeshFilter>().sharedMesh = bague;
+                marque.transform.localScale = Vector3.one;
+                sphere.radius = RayonZoneCoupe;
+            }
             marque.AddComponent<PointSection>().organe = detachable;
+            marque.AddComponent<PulsationRepere>().organe = detachable; // la bague bat quand on peut couper
             detachable.pointSection = marque;
+        }
+
+        /// <summary>
+        /// Liaison visible de l'organe (vaisseaux, bronche, œsophage...) : modèle « Liaison_&lt;organe&gt; » dans le
+        /// repère de Modele_Ouvert, placée à côté de l'organe. Une fois l'organe détaché, elle devient le moignon
+        /// « Liaison_&lt;organe&gt;_Coupee ».
+        /// </summary>
+        private static void AjouterLiaison(Transform piece, string modele)
+        {
+            var detachable = piece.GetComponent<OrganeDetachable>();
+            if (detachable == null) return;
+            string nomModele = "Liaison_" + ModelePour(piece, modele);
+            Mesh entiere = AssetDatabase.LoadAssetAtPath<Mesh>($"{DossierModeles}/{nomModele}.fbx");
+            Mesh coupee = AssetDatabase.LoadAssetAtPath<Mesh>($"{DossierModeles}/{nomModele}_Coupee.fbx");
+            if (entiere == null) return;
+
+            string nom = $"Liaison_{piece.name}";
+            Transform ancienne = piece.parent.Find(nom);
+            if (ancienne != null) Object.DestroyImmediate(ancienne.gameObject);
+            var go = new GameObject(nom);
+            go.transform.SetParent(piece.parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = entiere;
+            Color couleur = modele == "Coeur" ? new Color(0.7f, 0.12f, 0.18f) : new Color(0.92f, 0.75f, 0.7f);
+            Material materiau = Mat(modele == "Coeur" ? "Liaison_Vaisseau" : "Liaison_Conduit", couleur);
+            go.AddComponent<MeshRenderer>().sharedMaterial = materiau;
+            var liaison = go.AddComponent<LiaisonOrgane>();
+            liaison.organe = detachable;
+            liaison.maillageCoupe = coupee;
+            // Côté organe : modèle « <organe>_Detache » avec le bout de liaison, montré une fois coupé.
+            Mesh detache = AssetDatabase.LoadAssetAtPath<Mesh>($"{DossierModeles}/{ModelePour(piece, modele)}_Detache.fbx");
+            if (detache != null)
+            {
+                Material[] actuels = piece.GetComponent<Renderer>().sharedMaterials;
+                var mats = new Material[actuels.Length + 1];
+                actuels.CopyTo(mats, 0);
+                mats[actuels.Length] = materiau;
+                detachable.maillageDetache = detache;
+                detachable.materiauxDetache = mats;
+            }
+            // Tranche du moignon plus sombre (sous-maillage 1 du moignon).
+            if (coupee != null && coupee.subMeshCount > 1)
+                liaison.materiauxCoupe = new[] { materiau, Mat("Section_Moignon", new Color(0.4f, 0.04f, 0.08f)) };
         }
 
         /// <summary>Les ciseaux de la scène coupent aussi les points d'attache.</summary>
@@ -196,12 +254,39 @@ namespace Projet.EditorTools
         private static Material[] Materiaux(string modele, Material actuel, Material peau, int sousMaillages)
         {
             if (sousMaillages < 2) return new[] { actuel };
-            Material oeil = Mat("Oeil_Grenouille", new Color(0.3f, 0.2f, 0.06f));
+            Material oeil = Mat("Iris_Grenouille", new Color(0.78f, 0.58f, 0.16f)); // iris doré
+            Material pupille = Mat("Pupille_Grenouille", new Color(0.02f, 0.02f, 0.02f));
+            Material ventre = Mat("Ventre_Grenouille", new Color(0.86f, 0.85f, 0.66f));
+            Material gorge = Mat("Gorge_Grenouille", new Color(0.9f, 0.86f, 0.55f)); // un peu plus jaune que le ventre
+            Material tache = Mat("Taches_Grenouille", new Color(0.12f, 0.25f, 0.1f));  // taches sombres de la peau
+            Material flanc = Mat("Flanc_Grenouille", new Color(0.6f, 0.72f, 0.45f));   // dégradé vert -> crème sur les flancs
             switch (modele)
             {
                 // Sous-maillages : 0 peau, 1 ventre (ou intérieur de la cavité), 2 yeux et bouche
-                case "Corps": return new[] { actuel, Mat("Ventre_Grenouille", new Color(0.86f, 0.85f, 0.66f)), oeil };
-                case "Cavite": return new[] { peau != null ? peau : actuel, actuel, oeil };
+                case "Corps": return new[] { actuel, ventre, oeil, pupille, gorge, tache, flanc };
+                // Cavité : 0 peau, 1 intérieur, 2 yeux, 3 corps gras, 4 reins, 5 rate (au fond, visibles sous l'intestin), 6 larynx et cloaque, 7 vessie, 8 paroi coupée (muscle), 9 colonne vertébrale, 10 pupilles, 11 ventre et 12 gorge (peau restée autour), 13 taches, 14 flancs
+                case "Cavite": return new[] { peau != null ? peau : actuel, actuel, oeil,
+                    Mat("Corps_Gras", new Color(0.98f, 0.72f, 0.25f)), Mat("Rein", new Color(0.45f, 0.1f, 0.1f)),
+                    Mat("Rate", new Color(0.55f, 0.08f, 0.2f)), Mat("Larynx", new Color(0.93f, 0.72f, 0.72f)),
+                    Mat("Vessie", new Color(0.95f, 0.92f, 0.7f)), Mat("Muscle_Paroi", new Color(0.62f, 0.18f, 0.2f)),
+                    Mat("Os", new Color(0.93f, 0.9f, 0.8f)), pupille, ventre, gorge, tache, flanc };
+                // Rabats de peau : 0 dessus (peau pâle du ventre), 1 face interne musculaire (visible rabat ouvert)
+                // 2 : vaisseaux de la face interne de la peau (itération 53), visibles rabat ouvert
+                // Pli entre le flanc et le rabat couché (itération 61) : 0 peau (dessous), 1 face interne (dessus)
+                // 2 : veine musculo-cutanée qui passe du rabat à la paroi du corps (itération 64)
+                case "Pli_": return new[] { ventre, Mat("Muscle_Paroi", new Color(0.62f, 0.18f, 0.2f)), Mat("Vaisseaux_Peau", new Color(0.45f, 0.05f, 0.12f)) };
+                case "Rabat_": return new[] { ventre, Mat("Muscle_Paroi", new Color(0.62f, 0.18f, 0.2f)), Mat("Vaisseaux_Peau", new Color(0.45f, 0.05f, 0.12f)) };
+                // Pattes : 0 peau du dessus, 1 dessous pâle (tourné vers le haut, grenouille sur le dos)
+                case "Patte_Arriere_":
+                case "Patte_Avant_": return new[] { actuel, ventre, tache };
+                // Cœur : 0 ventricule, 1 oreillettes (rouge sombre), 2 bulbe artériel et troncs (rose clair)
+                case "Coeur": return new[] { actuel, Mat("Oreillettes", new Color(0.45f, 0.05f, 0.12f)), Mat("Bulbe_Arteriel", new Color(0.95f, 0.55f, 0.6f)) };
+                // Intestin : 0 anses, 1 mésentère (membrane pâle), 2 vaisseaux du mésentère
+                case "Intestin": return new[] { actuel, Mat("Mesentere", new Color(0.96f, 0.82f, 0.78f)), Mat("Liaison_Vaisseau", new Color(0.7f, 0.12f, 0.18f)) };
+                // Estomac : 0 paroi plissée, 1 pylore (anneau vers le duodénum), 2 pancréas le long du duodénum
+                case "Estomac": return new[] { actuel, Mat("Pylore", new Color(0.85f, 0.6f, 0.45f)), Mat("Pancreas", new Color(0.97f, 0.88f, 0.75f)) };
+                // Foie : 0 lobes, 1 vésicule biliaire (verte, stocke la bile)
+                case "Foie": return new[] { actuel, Mat("Vesicule_Biliaire", new Color(0.25f, 0.55f, 0.2f)) };
                 default: return new[] { actuel, actuel };
             }
         }

@@ -406,10 +406,11 @@ namespace Projet.EditorTools
             info.system = system;
         }
 
-        // Charnière des rabats (repère Grenouille) : bord du ventre, à 5 mm au-dessus de la planche (planche à y = -0,005).
-        public const float FlapHingeX = 0.08f, FlapHingeY = 0.0f;
-        // 162° et pas 180° : la peau épouse le ventre bombé, une fois retournée sa corde doit être à l'horizontale.
-        public const float FlapOpenAngle = 162f;
+        // Charnière des rabats (repère Grenouille) : bord du ventre, à 11 mm au-dessus de la planche (planche à y = -0,005).
+        // Itération 51 : relevée de 6 mm et angle porté à 168° pour que le rabat retourné se couche SUR la planche (il la traversait de 5 mm).
+        public const float FlapHingeX = 0.08f, FlapHingeY = 0.006f;
+        // Moins de 180° : la peau épouse le ventre bombé, une fois retournée sa corde doit être à l'horizontale.
+        public const float FlapOpenAngle = 168f;
 
         private static void Flap(Transform parent, string name, float pivotX, float childX, float angle, Material skin, CounterStep counter, CounterStep pinCounter)
         {
@@ -443,7 +444,14 @@ namespace Projet.EditorTools
             // Entre dans la peau couchée sur la planche, penchée vers l'extérieur
             AddPinAttach(socketGo, new Vector3(socketGo.transform.localPosition.x, 0.003f, 0f), new Vector3(side, 0f, 0f));
             socketGo.SetActive(false);
+
+            // Pli de peau entre le flanc et le rabat couché (itération 61) : comble le vide entre le bord de la cavité
+            // et la charnière. Modèle Pli_G / Pli_D (repère : la charnière), sans collider, visible quand le rabat est presque couché.
+            var fold = Prim(PrimitiveType.Cube, $"Pli_{name}", parent, hinge, new Vector3(0.01f, 0.002f, 0.2f), skin, local: true);
+            NoCollider(fold);
+            fold.SetActive(false);
             opener.activateWhenOpen = new[] { socketGo };
+            opener.activateNearEnd = new[] { fold }; // itération 68 : apparaît quand le rabat est presque couché
         }
 
         private static InstructionPanel CreatePanel(EvaluationManager evaluation)

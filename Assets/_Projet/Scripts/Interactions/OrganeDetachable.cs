@@ -37,7 +37,26 @@ namespace Projet.Interactions
         [Tooltip("Temps (s) avant que l'organe perdu revienne à sa place.")]
         public float delaiRetour = 2f;
 
+        [Tooltip("Modèle montré une fois coupé : l'organe avec le bout de liaison qui lui reste (vide : inchangé).")]
+        public Mesh maillageDetache;
+        [Tooltip("Matériaux de maillageDetache (ceux de l'organe + celui du bout de liaison).")]
+        public Material[] materiauxDetache;
+
+        [Tooltip("Son de la section (vide : son de découpe procédural, comme l'incision).")]
+        public AudioClip sonCoupe;
+        [Tooltip("Petite vibration des manettes quand la liaison cède.")]
+        public float vibrationCoupe = 0.45f;
+
+        [Tooltip("Petit sursaut de l'organe quand sa liaison cède (grossit puis revient), pour montrer qu'il est libre.")]
+        public float sursaut = 0.1f;
+        public float dureeSursaut = 0.3f;
+
         public UnityEvent onDetache = new UnityEvent();
+
+        /// <summary>Son joué à la dernière section (tests).</summary>
+        public AudioClip DernierSonCoupe { get; private set; }
+        /// <summary>Nombre de manettes qui ont vibré à la dernière section (tests).</summary>
+        public int DernieresVibrations { get; private set; }
 
         public bool EstDetache { get; private set; }
         public int Retours { get; private set; }
@@ -110,7 +129,19 @@ namespace Projet.Interactions
         {
             if (EstDetache) return;
             EstDetache = true;
+            Vector3 ou = pointSection != null ? pointSection.transform.position : transform.position;
             if (pointSection != null) pointSection.SetActive(false);
+            // Retour de la section : petit « clac » de découpe à l'endroit coupé et vibration courte.
+            DernierSonCoupe = sonCoupe != null ? sonCoupe : Core.ProceduralAudio.Cut(name.GetHashCode());
+            AudioSource.PlayClipAtPoint(DernierSonCoupe, ou, 0.8f);
+            DernieresVibrations = XRBindings.PulseControllers(vibrationCoupe, 0.08f);
+            if (maillageDetache != null && TryGetComponent(out MeshFilter filtre))
+            {
+                filtre.sharedMesh = maillageDetache; // le collider garde la forme de l'organe seul
+                if (materiauxDetache != null && materiauxDetache.Length > 0 && TryGetComponent(out Renderer rendu))
+                    rendu.sharedMaterials = materiauxDetache;
+            }
+            if (isActiveAndEnabled && sursaut > 0f && dureeSursaut > 0f) StartCoroutine(Sursaut());
             if (grab != null)
             {
                 grab.trackPosition = true;
@@ -124,6 +155,29 @@ namespace Projet.Interactions
             onDetache.Invoke();
             Detache?.Invoke(this);
             Core.GameEvents.RaiseInfo("Organe détaché", "Saisis-le pour le sortir et l'observer.");
+        }
+
+        /// <summary>Vrai pendant le sursaut qui suit la section (tests).</summary>
+        public bool EnSursaut { get; private set; }
+
+        /// <summary>L'organe grossit un instant puis revient exactement à sa taille : « il est libre ».</summary>
+        private IEnumerator Sursaut()
+        {
+            EnSursaut = true;
+            Vector3 taille = transform.localScale;
+            Transform parent = transform.parent;
+            float facteur = 1f;
+            for (float t = 0f; t < dureeSursaut; t += Time.deltaTime)
+            {
+                // Lâché pendant le sursaut (changement de parent) : on repart de la taille actuelle sans le sursaut.
+                if (transform.parent != parent) { taille = transform.localScale / facteur; parent = transform.parent; }
+                facteur = 1f + sursaut * Mathf.Sin(Mathf.PI * t / dureeSursaut);
+                transform.localScale = taille * facteur;
+                yield return null;
+            }
+            if (transform.parent != parent) taille = transform.localScale / facteur;
+            transform.localScale = taille;
+            EnSursaut = false;
         }
 
         /// <summary>Remet l'organe à sa place dans la grenouille, immobile (reste détaché).</summary>

@@ -28,6 +28,7 @@ namespace Projet.Interactions
             {
                 foreach (OrganInfo organ in openModel.GetComponentsInChildren<OrganInfo>(true)) Hide(organ.gameObject);
                 foreach (PointSection point in openModel.GetComponentsInChildren<PointSection>(true)) Hide(point.gameObject);
+                foreach (LiaisonOrgane liaison in openModel.GetComponentsInChildren<LiaisonOrgane>(true)) Hide(liaison.gameObject);
             }
             if (flaps != null)
                 foreach (FlapOpener flap in flaps)

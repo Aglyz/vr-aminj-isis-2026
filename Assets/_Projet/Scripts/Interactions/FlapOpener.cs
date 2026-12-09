@@ -22,6 +22,10 @@ namespace Projet.Interactions
         [Tooltip("Activés à l'ouverture (ex. : emplacements d'épingle pour fixer le rabat).")]
         public GameObject[] activateWhenOpen;
 
+        [Tooltip("Activés quand le rabat est presque couché (ex. : pli de peau entre le flanc et le rabat), pour qu'ils n'apparaissent pas d'un coup à la fin.")]
+        public GameObject[] activateNearEnd;
+        [Range(0f, 1f)] public float nearEndProgress = 0.85f;
+
         public UnityEvent onOpened = new UnityEvent();
         [Tooltip("Son d'ouverture (vide = son généré).")]
         public AudioClip peelClip;
@@ -54,16 +58,25 @@ namespace Projet.Interactions
             while (t < duration)
             {
                 t += Time.deltaTime;
-                transform.localRotation = closedRotation * Quaternion.AngleAxis(openAngle * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / duration)), axis);
+                float progress = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / duration));
+                transform.localRotation = closedRotation * Quaternion.AngleAxis(openAngle * progress, axis);
+                if (progress >= nearEndProgress) Activate(activateNearEnd);
                 yield return null;
             }
             transform.localRotation = closedRotation * Quaternion.AngleAxis(openAngle, axis);
+            Activate(activateNearEnd);
             opening = false;
             IsOpen = true;
             if (activateWhenOpen != null)
                 foreach (GameObject go in activateWhenOpen) if (go != null) go.SetActive(true);
             onOpened?.Invoke();
             if (counter != null) counter.Increment();
+        }
+
+        private static void Activate(GameObject[] objects)
+        {
+            if (objects == null) return;
+            foreach (GameObject go in objects) if (go != null && !go.activeSelf) go.SetActive(true);
         }
     }
 }
