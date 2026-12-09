@@ -702,6 +702,23 @@ namespace Projet.Tests
             }
         }
 
+        [Test]
+        public void Org38_LevreSuperieurePaleAuDessusDeLaBouche()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (var (chemin, indice) in new[] { ("Modele_Ferme/Corps", 1), ("Modele_Ouvert/Cavite", 11) })
+            {
+                Mesh mesh = grenouille.transform.Find(chemin).GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] v = mesh.vertices;
+                int gauche = 0, droite = 0;
+                // Peau pâle juste côté dos de la bouche (y légèrement négatif), sur le museau : le liseré de la lèvre.
+                foreach (int i in mesh.GetIndices(indice))
+                    if (v[i].z > 0.1f && v[i].y < -0.0005f && v[i].y > -0.005f) { if (v[i].x > 0) gauche++; else droite++; }
+                Assert.GreaterOrEqual(gauche, 4, $"{chemin} : lèvre gauche");
+                Assert.GreaterOrEqual(droite, 4, $"{chemin} : lèvre droite");
+            }
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;

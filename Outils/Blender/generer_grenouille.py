@@ -283,6 +283,8 @@ def marquer_ventre_et_bouche(m, materiau_ventre, materiau_bouche, materiau_gorge
             m.m[idx] = materiau_flanc  # bande vert pâle : dégradé du vert du dos au crème du ventre
         if uz > DEBUT_BOUCHE and j in (0, seg // 2 - 1):
             m.m[idx] = materiau_bouche  # bouche sombre (même matériau que les pupilles)
+        elif materiau_ventre is not None and uz > DEBUT_BOUCHE and j in (seg - 1, seg // 2) and m.m[idx] == 0:
+            m.m[idx] = materiau_ventre  # lèvre supérieure pâle : liseré clair au-dessus de la bouche (itération 38)
     return m
 
 
