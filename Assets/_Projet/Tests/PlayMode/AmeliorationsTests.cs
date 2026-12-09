@@ -427,7 +427,7 @@ namespace Projet.Tests
                 StringAssert.Contains("Erreurs Fixer", lines[0]);
                 string[] first = lines[1].Split(';');
                 Assert.AreEqual("Entraînement", first[1]);
-                Assert.AreEqual("18", first[2]);
+                Assert.AreEqual("20", first[2], "Erreur à 0 point : le score ne descend pas sous 0");
                 Assert.AreEqual("20", first[3]);
                 Assert.AreEqual("1", first[5]);
                 Assert.AreEqual("1", first[7], "Erreur comptée à l'étape « Fixer »");
