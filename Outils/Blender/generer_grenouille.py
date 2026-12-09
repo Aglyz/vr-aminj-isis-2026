@@ -636,7 +636,19 @@ def liaison(organe, cote=1, coupee=False):
                 if face[0] == debut:
                     t.m[idx] = 1
         m.ajouter(t)
+        if organe == "Poumon":  # bronche : anneaux de cartilage réguliers
+            for i in range(1, n - 1, 2):
+                m.ajouter(anneau(chemin[i], norm(sub(chemin[i + 1], chemin[i - 1])), rayons[i] * 1.3, 0.0005))
     return m
+
+
+def anneau(centre, axe, rayon, epaisseur, n=8):
+    """Petit tore autour de « axe » (anneau de cartilage, sphincter...)."""
+    ref = (0.0, 1.0, 0.0) if abs(axe[1]) < 0.9 else (1.0, 0.0, 0.0)
+    u = norm(cross(axe, ref))
+    v = cross(axe, u)
+    cercle = [add(centre, add(mul(u, rayon * math.cos(2 * math.pi * k / n)), mul(v, rayon * math.sin(2 * math.pi * k / n)))) for k in range(n + 1)]
+    return tube(cercle, [epaisseur] * (n + 1), cotes=3, fermer=False)
 
 
 def bout_de_liaison(organe, cote=1):

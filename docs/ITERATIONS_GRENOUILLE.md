@@ -32,3 +32,4 @@ Le test ignoré est Iter10 (module Android absent), comme dans `ITERATIONS.md`. 
 | 13 | Moignon : tranche rouge sombre au bout coupé de la liaison | en cours | |
 | 14 | L'organe coupé garde un bout de sa liaison (modèle « _Detache » montré à la section, collider inchangé) | en cours | |
 | 15 | La bague « coupe ici » bat doucement quand on a le droit de couper (étape d'identification atteinte, organe attaché) | en cours | |
+| 16 | Bronches : anneaux de cartilage réguliers (gardés sur le moignon) | en cours | |

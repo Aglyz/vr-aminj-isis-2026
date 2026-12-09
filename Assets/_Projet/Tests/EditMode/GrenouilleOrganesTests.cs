@@ -277,5 +277,21 @@ namespace Projet.Tests
                 Assert.Less(bout.size.magnitude, 0.04f, $"{organe.name} : juste un bout");
             }
         }
+
+        [Test]
+        public void Org16_LesBronchesOntDesAnneauxDeCartilage()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform ouvert = grenouille.transform.Find("Modele_Ouvert");
+            int foie = ouvert.Find("Liaison_Foie").GetComponent<MeshFilter>().sharedMesh.triangles.Length;
+            foreach (string poumon in new[] { "Poumon_G", "Poumon_D" })
+            {
+                var liaison = ouvert.Find($"Liaison_{poumon}").GetComponent<LiaisonOrgane>();
+                int bronche = liaison.GetComponent<MeshFilter>().sharedMesh.triangles.Length;
+                Assert.Greater(bronche, foie * 2, $"{poumon} : tube + anneaux (le cholédoque, même longueur, n'en a pas)");
+                Assert.Greater(liaison.maillageCoupe.triangles.Length, liaison.maillageCoupe.GetSubMesh(1).indexCount * 4,
+                    $"{poumon} : le moignon garde ses anneaux");
+            }
+        }
     }
 }
