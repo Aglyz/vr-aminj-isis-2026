@@ -1,5 +1,6 @@
 using System.Collections;
 using NUnit.Framework;
+using Projet.Core;
 using Projet.Interactions;
 using Projet.Pedagogie;
 using UnityEngine;
@@ -92,6 +93,30 @@ namespace Projet.Tests
             Assert.Less(socket.LiftRemaining, socket.plantLift, "En train de s'enfoncer");
             yield return new WaitForSeconds(0.25f);
             Assert.AreEqual(0f, socket.LiftRemaining, 1e-5f, "Plantée à fond");
+        }
+
+        // Itération 6
+        [UnityTest]
+        public IEnumerator Ep06_EpinglePlantee_FaitToc_SeulementPourUneEpingle()
+        {
+            scene = new TestScene("epingler", "suite");
+            PinSocket socket = Socket("epingler", out _);
+            yield return null;
+
+            float[] samples = ProceduralAudio.PinPlantSamples();
+            float seconds = samples.Length / (float)ProceduralAudio.SampleRate;
+            Assert.That(seconds, Is.InRange(0.05f, 0.2f), "Son court");
+            float peak = 0f;
+            foreach (float v in samples) { Assert.IsFalse(float.IsNaN(v)); peak = Mathf.Max(peak, Mathf.Abs(v)); }
+            Assert.That(peak, Is.InRange(0.3f, 0.95f), "Audible sans saturer");
+
+            socket.OnPinPlaced(scene.Create("Scalpel"));
+            Assert.AreEqual(0, socket.PlantSoundCount, "Rien pour un objet qui n'est pas une épingle");
+            socket.OnPinPlaced(NewPin());
+            Assert.AreEqual(1, socket.PlantSoundCount);
+            var source = socket.GetComponent<AudioSource>();
+            Assert.IsNotNull(source);
+            Assert.AreEqual(1f, source.spatialBlend, "Son placé sur la patte");
         }
     }
 }

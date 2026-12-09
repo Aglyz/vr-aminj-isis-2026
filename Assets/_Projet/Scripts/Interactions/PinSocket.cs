@@ -1,3 +1,4 @@
+using Projet.Core;
 using Projet.Pedagogie;
 using UnityEngine;
 
@@ -22,6 +23,14 @@ namespace Projet.Interactions
         [Tooltip("Durée (s) de l'enfoncement.")]
         public float plantDuration = 0.15f;
 
+        [Header("Retour")]
+        [Tooltip("Son joué quand l'épingle se plante (vide = son généré par ProceduralAudio).")]
+        public AudioClip plantClip;
+
+        /// <summary>Nombre de fois où le son de plantage a été joué (tests).</summary>
+        public int PlantSoundCount { get; private set; }
+
+        private AudioSource audioSource;
         private Vector3 restLocal;
         private float plantStart = -1f;
 
@@ -67,6 +76,7 @@ namespace Projet.Interactions
                 SetLift(plantLift); // l'épingle arrive posée sur la peau...
                 plantStart = Time.time; // ... et s'enfonce
             }
+            PlayPlantSound();
             if (counter != null) counter.Increment();
             UpdateGuide();
         }
@@ -78,6 +88,20 @@ namespace Projet.Interactions
             if (attach != null) { plantStart = -1f; SetLift(0f); }
             if (counter != null) counter.Decrement();
             UpdateGuide();
+        }
+
+        private void PlayPlantSound()
+        {
+            if (audioSource == null)
+            {
+                audioSource = gameObject.AddComponent<AudioSource>();
+                audioSource.playOnAwake = false;
+                audioSource.spatialBlend = 1f; // le son vient de la patte
+                audioSource.minDistance = 0.3f;
+            }
+            AudioClip clip = plantClip != null ? plantClip : ProceduralAudio.PinPlant;
+            if (clip != null) audioSource.PlayOneShot(clip, 0.8f);
+            PlantSoundCount++;
         }
 
         private void UpdateGuide()

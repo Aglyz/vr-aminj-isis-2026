@@ -13,13 +13,14 @@ namespace Projet.Core
         public const int SampleRate = 22050;
         public const float MusicLength = 32f; // 4 accords x 4 s, joués 2 fois, en boucle parfaite
 
-        private static AudioClip success, mistake, complete, peel, music;
+        private static AudioClip success, mistake, complete, peel, music, pin;
         private static readonly AudioClip[] cuts = new AudioClip[3];
 
         public static AudioClip Success => success != null ? success : (success = Make("Succes", SuccessSamples()));
         public static AudioClip Mistake => mistake != null ? mistake : (mistake = Make("Erreur", MistakeSamples()));
         public static AudioClip Complete => complete != null ? complete : (complete = Make("Fin", CompleteSamples()));
         public static AudioClip Peel => peel != null ? peel : (peel = Make("Rabat", PeelSamples(7)));
+        public static AudioClip PinPlant => pin != null ? pin : (pin = Make("Epingle_Plantee", PinPlantSamples()));
         public static AudioClip Music => music != null ? music : (music = Make("Musique_Labo", MusicSamples()));
 
         /// <summary>Un des 3 sons de découpe (variations pour ne pas entendre toujours le même).</summary>
@@ -60,6 +61,26 @@ namespace Projet.Core
                 data[i] = (band * 1.6f + squish) * envelope * 0.7f;
             }
             return Normalize(data, 0.8f);
+        }
+
+        /// <summary>Épingle plantée dans le liège : petit « tic » métallique de la pointe, puis « toc » sourd du liège.</summary>
+        public static float[] PinPlantSamples()
+        {
+            var rng = new System.Random(3);
+            int n = (int)(0.12f * SampleRate);
+            var data = new float[n];
+            float low = 0f;
+            for (int i = 0; i < n; i++)
+            {
+                float t = i / (float)SampleRate;
+                float tick = Mathf.Sin(2f * Mathf.PI * 3200f * t) * Mathf.Exp(-t * 180f) * 0.5f;      // pointe métallique
+                float thud = Mathf.Sin(2f * Mathf.PI * (190f - 300f * t) * t) * Mathf.Exp(-t * 45f); // liège qui encaisse
+                float noise = (float)(rng.NextDouble() * 2 - 1);
+                low += 0.25f * (noise - low);
+                float grain = low * Mathf.Exp(-t * 70f) * 0.6f;                                    // fibres du liège
+                data[i] = (tick + thud + grain) * Mathf.Min(1f, t / 0.0015f);
+            }
+            return Normalize(data, 0.7f);
         }
 
         /// <summary>Ouverture d'un rabat de peau : froissement doux et irrégulier.</summary>
