@@ -207,6 +207,8 @@ namespace Projet.EditorTools
             marque.transform.SetParent(ouvert, false);
             marque.transform.localPosition = organe.localPosition + organe.localRotation * meilleur;
             marque.transform.localScale = Vector3.one * 0.006f;
+            // La sphère par défaut compte 768 triangles : huit bagues dépasseraient le budget Quest de la grenouille.
+            marque.GetComponent<MeshFilter>().sharedMesh = BagueLegere();
             marque.GetComponent<Renderer>().sharedMaterial = GrenouilleModeles.Mat("Point_Section", new Color(0.9f, 0.15f, 0.15f));
             var sphere = (SphereCollider)marque.GetComponent<Collider>();
             sphere.isTrigger = true;
@@ -214,6 +216,47 @@ namespace Projet.EditorTools
             marque.AddComponent<PointSection>().organe = detachable;
             marque.AddComponent<PulsationRepere>().organe = detachable;
             return marque;
+        }
+
+        /// <summary>
+        /// Boule de 20 triangles (icosaèdre, normales lissées, rayon 0,5 comme la sphère de Unity), partagée par
+        /// toutes les bagues des organes profonds : à 6 mm, elle se lit comme une boule.
+        /// </summary>
+        private static Mesh BagueLegere()
+        {
+            float t = (1f + Mathf.Sqrt(5f)) / 2f;
+            var sommets = new List<Vector3>
+            {
+                new Vector3(-1, t, 0), new Vector3(1, t, 0), new Vector3(-1, -t, 0), new Vector3(1, -t, 0),
+                new Vector3(0, -1, t), new Vector3(0, 1, t), new Vector3(0, -1, -t), new Vector3(0, 1, -t),
+                new Vector3(t, 0, -1), new Vector3(t, 0, 1), new Vector3(-t, 0, -1), new Vector3(-t, 0, 1),
+            };
+            var normales = new List<Vector3>();
+            for (int i = 0; i < sommets.Count; i++)
+            {
+                normales.Add(sommets[i].normalized);
+                sommets[i] = sommets[i].normalized * 0.5f;
+            }
+            int[] triangles =
+            {
+                0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11,
+                1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8,
+                3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9,
+                4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1,
+            };
+            // Faces tournées vers l'extérieur dans la convention de Unity.
+            for (int i = 0; i < triangles.Length; i += 3)
+            {
+                Vector3 a = sommets[triangles[i]], b = sommets[triangles[i + 1]], c = sommets[triangles[i + 2]];
+                if (Vector3.Dot(Vector3.Cross(b - a, c - a), a + b + c) < 0f)
+                    (triangles[i + 1], triangles[i + 2]) = (triangles[i + 2], triangles[i + 1]);
+            }
+            var mesh = new Mesh { name = "Bague_Organe_Profond" };
+            mesh.SetVertices(sommets);
+            mesh.SetNormals(normales);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateBounds();
+            return Enregistrer(mesh, DossierGeneres);
         }
 
         /// <summary>Triangles du sous-maillage (du bon côté), recentrés sur leur boîte. centre : dans le repère de la source.</summary>

@@ -91,7 +91,9 @@ namespace Projet.Interactions
             if (grab != null)
             {
                 grab.selectEntered.AddListener(_ => { if (EstDetache) IgnorerGrenouille(true); });
-                grab.selectExited.AddListener(_ => StartCoroutine(ApresLacher()));
+                // Lâché parce que l'organe est désactivé ou détruit (fin de scène) : plus rien à reposer.
+                // (isActiveAndEnabled reste vrai pendant la désactivation : on lit l'objet lui-même.)
+                grab.selectExited.AddListener(_ => { if (enabled && gameObject.activeInHierarchy) StartCoroutine(ApresLacher()); });
             }
         }
 

@@ -1,5 +1,6 @@
 using System.Linq;
 using NUnit.Framework;
+using Projet.Core;
 using Projet.EditorTools;
 using Projet.Interactions;
 using Projet.Pedagogie;
