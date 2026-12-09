@@ -63,6 +63,7 @@ namespace Projet.EditorTools
             var managers = new GameObject("Managers");
             var scenario = managers.AddComponent<ScenarioManager>();
             var evaluation = managers.AddComponent<EvaluationManager>();
+            managers.AddComponent<ExportResultats>().evaluation = evaluation; // resultats.csv pour le professeur
             managers.AddComponent<AideAutomatique>(); // aide affichée seule après 20 s sans progrès
             managers.AddComponent<AudioSource>().playOnAwake = false;
             managers.AddComponent<AudioFeedback>();

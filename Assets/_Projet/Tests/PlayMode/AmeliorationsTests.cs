@@ -396,5 +396,49 @@ namespace Projet.Tests
             yield return new WaitForSeconds(0.5f);
             Assert.AreEqual(before, infos.Count, "Pas d'aide en mode examen");
         }
+
+        // Itération 13 : résultats exportés dans un CSV pour le professeur
+        [UnityTest]
+        public IEnumerator Iter13_ExportResultats_UneLigneParPartie()
+        {
+            scene = new TestScene("tuto", "a", "b");
+            scene.Scenario.Steps[0].isTutorial = true;
+            scene.Scenario.Steps[1].title = "Fixer";
+            scene.Evaluation.recordKey = "Test_Record";
+            string path = System.IO.Path.Combine(Application.temporaryCachePath, "test_resultats.csv");
+            if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+            var export = scene.Scenario.gameObject.AddComponent<ExportResultats>();
+            export.evaluation = scene.Evaluation;
+            export.filePath = path;
+            try
+            {
+                yield return null;
+                scene.Scenario.TryCompleteStep("tuto");
+                scene.Scenario.TryCompleteStep("x");
+                scene.Scenario.TryCompleteStep("a");
+                scene.Scenario.TryCompleteStep("b");
+                scene.Scenario.StartScenario();
+                scene.Scenario.TryCompleteStep("tuto");
+                scene.Scenario.TryCompleteStep("a");
+                scene.Scenario.TryCompleteStep("b");
+
+                string[] lines = System.IO.File.ReadAllLines(path);
+                Assert.AreEqual(3, lines.Length, "En-tête + 2 parties");
+                StringAssert.Contains("Erreurs Fixer", lines[0]);
+                string[] first = lines[1].Split(';');
+                Assert.AreEqual("Entraînement", first[1]);
+                Assert.AreEqual("18", first[2]);
+                Assert.AreEqual("20", first[3]);
+                Assert.AreEqual("1", first[5]);
+                Assert.AreEqual("1", first[7], "Erreur comptée à l'étape « Fixer »");
+                Assert.AreEqual("0", first[8]);
+                Assert.AreEqual("20", lines[2].Split(';')[2]);
+            }
+            finally
+            {
+                scene.Evaluation.ClearRecord();
+                if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
+            }
+        }
     }
 }

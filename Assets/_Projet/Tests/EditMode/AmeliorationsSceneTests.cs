@@ -171,5 +171,16 @@ namespace Projet.Tests
             foreach (ScenarioStep step in scenario.Steps)
                 Assert.IsFalse(string.IsNullOrEmpty(step.hint), $"Étape {step.id} sans aide");
         }
+
+        // Itération 13
+        [Test]
+        public void Iter13_ExportResultats_RelieALEvaluation()
+        {
+            ScenarioManager scenario = BuildScene();
+            var export = scenario.GetComponent<ExportResultats>();
+            Assert.IsNotNull(export, "Export des résultats manquant");
+            Assert.AreEqual(scenario.GetComponent<EvaluationManager>(), export.evaluation);
+            Assert.IsTrue(string.IsNullOrEmpty(export.filePath), "Fichier par défaut dans persistentDataPath");
+        }
     }
 }
