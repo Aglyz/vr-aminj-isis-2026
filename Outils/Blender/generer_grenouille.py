@@ -543,6 +543,32 @@ def pli_rabat_x_positif():
         x, y, z = ferme(v)
         return (x * math.cos(ang) - y * math.sin(ang), x * math.sin(ang) + y * math.cos(ang), z)
 
+    # Itération 63 : bord de l'ouverture de la cavité (haut de la paroi coupée, matériau 8) et hauteur de sa peau,
+    # pour poser la lèvre sur le vrai bord et garder le ruban au-dessus de la peau du flanc.
+    cav = cavite()
+    paroi = {i for f, mm in zip(cav.f, cav.m) if mm == 8 for i in f}
+    rangees = {}
+    for i in paroi:
+        v = cav.v[i]
+        if v[0] >= 0:
+            rangees.setdefault(round(v[2], 3), []).append(v)
+    bord = sorted((z, max(q[0] for q in pts), max(q[1] for q in pts)) for z, pts in rangees.items())
+    peau_cav = [cav.v[i] for i in {i for f, mm in zip(cav.f, cav.m) if mm in (0, 11, 12, 13, 14) for i in f}
+                if cav.v[i][0] > 0.02]
+
+    def bord_cavite(z):
+        if z <= bord[0][0]:
+            return bord[0][1:]
+        for (z0, x0, y0), (z1, x1, y1) in zip(bord, bord[1:]):
+            if z <= z1:
+                t = (z - z0) / (z1 - z0)
+                return lerp(x0, x1, t), lerp(y0, y1, t)
+        return bord[-1][1:]
+
+    def peau_sous(x, z):
+        proches = [q[1] for q in peau_cav if abs(q[0] - x) < 0.004 and abs(q[2] - z) < 0.006]
+        return max(proches) if proches else -1.0
+
     m = Maillage()
     couches = []
     # Dessus du ruban : du dessus du rabat fermé au dessus du rabat couché (son ancienne face interne) ;
@@ -553,15 +579,24 @@ def pli_rabat_x_positif():
         couche = []
         for j in range(nv + 1):
             a = ferme(r.v[depart + j * l + nu])
+            xb, yb = bord_cavite(a[2])
+            # Calée sur le bord de la cavité côté cuisses seulement : à l'avant, elle recouvrirait les poumons.
             x = a[0] + CHARNIERE_X - LEVRE_PLI
-            couche.append((x - CHARNIERE_X, dessus_corps(x, a[2]) + ecart - CHARNIERE_Y, a[2]))
+            x = lerp(x, min(x, xb - 0.004), smoothstep(0.02, -0.02, a[2]))
+            y = max(yb, peau_sous(x, a[2])) + ecart
+            couche.append((x - CHARNIERE_X, y - CHARNIERE_Y, a[2]))
         for k in range(PAS_PLI + 1):
             t = k / PAS_PLI
             for j in range(nv + 1):
                 a = ferme(r.v[depart + j * l + nu])
                 b = ouvert(r.v[arrivee + j * l + nu])
                 p = lerp3(a, b, t)
-                couche.append((p[0], p[1] + HAUTEUR_PLI * math.sin(math.pi * t), p[2]))
+                y = p[1] + HAUTEUR_PLI * math.sin(math.pi * t)
+                # Itération 63 : le ruban ne passe jamais sous la peau du flanc (le bombé des hanches perçait
+                # le pli d'un liseré pâle) : au moins 1,5 mm au-dessus (dessus du ruban), 1,5 mm en dessous (dessous).
+                if 0 < k < PAS_PLI:   # les deux bouts restent soudés aux bords du rabat (fermé / couché)
+                    y = max(y, peau_sous(p[0] + CHARNIERE_X, p[2]) + ecart - CHARNIERE_Y)
+                couche.append((p[0], y, p[2]))
         couches.append(couche)
     rangs = PAS_PLI + 1
     m.v = couches[0] + couches[1]
