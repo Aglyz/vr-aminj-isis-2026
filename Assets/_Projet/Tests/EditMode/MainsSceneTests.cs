@@ -83,5 +83,20 @@ namespace Projet.Tests
                 Assert.IsNotNull(grab.GetComponent<TenueStable>(), $"{name} : suit les rotations rapides");
             }
         }
+
+        // Mains itération 7 : lâcher en douceur
+        [Test]
+        public void Mains07_OutilLache_NePartPasEnVol_NiNeRoule()
+        {
+            BuildScene();
+            foreach (string name in new[] { "Scalpel", "Ciseaux", "Pince", "Epingle_1" })
+            {
+                XRGrabInteractable grab = Grab(name);
+                Assert.IsTrue(grab.throwOnDetach, $"{name} : on peut toujours le lancer dans le collecteur");
+                Assert.LessOrEqual(grab.throwVelocityScale, 0.8f, $"{name} : pas projeté en le reposant");
+                Assert.LessOrEqual(grab.throwAngularVelocityScale, 0.5f, $"{name} : ne tournoie pas");
+                Assert.GreaterOrEqual(grab.GetComponent<Rigidbody>().angularDamping, 1f, $"{name} : ne roule pas hors de la table");
+            }
+        }
     }
 }

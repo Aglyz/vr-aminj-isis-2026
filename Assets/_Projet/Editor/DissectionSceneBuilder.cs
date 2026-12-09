@@ -373,6 +373,10 @@ namespace Projet.EditorTools
             grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
             grab.attachEaseInTime = AttacheRapide; // arrive dans la main presque tout de suite (0,15 s : il « glissait » vers la main)
             go.AddComponent<TenueStable>(); // suit les rotations rapides du poignet
+            // Lâcher en douceur : un outil reposé près de la grenouille ne part pas en vol ni ne roule hors de la table.
+            grab.throwVelocityScale = ElanAuLacher;
+            grab.throwAngularVelocityScale = 0.3f;
+            body.angularDamping = 1.5f;
             go.AddComponent<IgnorerCollisionsGrenouille>(); // ... mais pas sur la grenouille (incision, section, épingles)
             go.AddComponent<Reapparition>();
         }
@@ -583,6 +587,9 @@ namespace Projet.EditorTools
                 pose.Regler(p.x, p.y, p.z);
             }
         }
+
+        /// <summary>Part de la vitesse de la main gardée au lâcher (XRI : 1,5, ce qui projetait les outils).</summary>
+        public const float ElanAuLacher = 0.6f;
 
         /// <summary>Temps (s) pour qu'un objet saisi rejoigne la main.</summary>
         public const float AttacheRapide = 0.05f;
