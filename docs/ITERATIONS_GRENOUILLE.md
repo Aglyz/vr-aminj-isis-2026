@@ -94,11 +94,11 @@ Triangles : cavité 4 416, corps fermé 2 476, grenouille ouverte 18 222 (budget
 | 53 | Vaisseaux sur la face interne de la peau (matériau `Vaisseaux_Peau`) | 1er essai : Org53 mal posé (centres de boîtes), corrigé dans 5fe83e2 ; puis idem | 2e78e76 + scène 840513d |
 | 54 | La peau s'amincit vers le bord de l'incision (1,2 mm au bord coupé) | idem | c4554d7 + scène 840513d |
 | 55 | Tranche des rabats couleur peau : plus de liseré rouge autour des rabats fermés | idem | 5fe83e2 + scène 840513d |
-| 56 | Les bords de l'incision s'écartent en une fente de 2,4 mm entre les rabats fermés | à tester sur le PC | b4aa575 |
-| 57 | Genou relevé et jambe écartée : les rabats ouverts ne rentrent plus dans les cuisses (de 9,8 mm à moins de 0,1 mm) | à tester sur le PC | b93a6d0 |
-| 58 | Bout arrière des rabats élargi (12,7 → 22 mm) : la tranche rouge de la cavité ne dépasse plus sur les côtés | à tester sur le PC | 27ae709 |
-| 59 | Garde-fou : les deux rabats ouverts sont symétriques et restent sous 1 000 triangles chacun (test seul) | à tester sur le PC | 47e5d91 |
-| 60 | Documentation : README, journal, rendus | à tester sur le PC | (ce commit) |
+| 56 | Les bords de l'incision s'écartent en une fente de 2,4 mm entre les rabats fermés | EditMode 75/76 +1 ignoré, PlayMode 81/81 | b4aa575 + scène b101a45 |
+| 57 | Genou relevé et jambe écartée : les rabats ouverts ne rentrent plus dans les cuisses (de 9,8 mm à moins de 0,1 mm) | EditMode 75/76 +1 ignoré, PlayMode 81/81 | b93a6d0 + scène b101a45 |
+| 58 | Bout arrière des rabats élargi (12,7 → 22 mm) : la tranche rouge de la cavité ne dépasse plus sur les côtés | EditMode 75/76 +1 ignoré, PlayMode 81/81 | 27ae709 + scène b101a45 |
+| 59 | Garde-fou : les deux rabats ouverts sont symétriques et restent sous 1 000 triangles chacun (test seul) | EditMode 75/76 +1 ignoré, PlayMode 81/81 | 47e5d91 + scène b101a45 |
+| 60 | Documentation : README, journal, rendus | EditMode 75/76 +1 ignoré, PlayMode 81/81 | 035f450 + scène b101a45 |
 
 Limite connue : juste derrière le bout des rabats fermés, une fine bande rouge de la cavité reste visible de la
 caméra arrière. Allonger les rabats vers l'arrière les refait rentrer dans les cuisses une fois ouverts.
