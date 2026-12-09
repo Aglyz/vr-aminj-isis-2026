@@ -12,6 +12,13 @@ namespace Projet.Tests
     /// </summary>
     public class GrenouilleOrganesTests
     {
+        /// <summary>Les 6 organes principaux (avec liaison, bague et modèle détaché), sans les organes profonds.</summary>
+        private static OrganeDetachable[] Principaux(Transform racine) =>
+            racine.GetComponentsInChildren<OrganeDetachable>(true).Where(o => !OrganesProfonds.EstProfond(o)).ToArray();
+
+        /// <summary>Modèle FBX d'origine (avant que les organes profonds en soient sortis).</summary>
+        private static Mesh Fbx(string nom) => AssetDatabase.LoadAssetAtPath<Mesh>($"{GrenouilleModeles.DossierModeles}/{nom}.fbx");
+
         private static GameObject ConstruireScene()
         {
             DissectionSceneBuilder.Build(false); // appelle déjà GrenouilleModeles.Appliquer
@@ -25,7 +32,7 @@ namespace Projet.Tests
         {
             GameObject grenouille = ConstruireScene();
             Transform ouvert = grenouille.transform.Find("Modele_Ouvert");
-            var organes = ouvert.GetComponentsInChildren<OrganeDetachable>(true);
+            var organes = Principaux(ouvert);
             Assert.AreEqual(6, organes.Length);
             foreach (OrganeDetachable organe in organes)
             {
@@ -64,7 +71,7 @@ namespace Projet.Tests
         {
             GameObject grenouille = ConstruireScene();
             Transform foie = grenouille.transform.Find("Modele_Ouvert/Foie");
-            Mesh mesh = foie.GetComponent<MeshFilter>().sharedMesh;
+            Mesh mesh = Fbx("Foie");  // modèle d'origine : l'organe en est sorti (OrganesProfonds)
             Assert.AreEqual(2, mesh.subMeshCount, "Lobes + vésicule biliaire");
             Material[] mats = foie.GetComponent<Renderer>().sharedMaterials;
             Assert.AreEqual(2, mats.Length);
@@ -84,7 +91,7 @@ namespace Projet.Tests
         {
             GameObject grenouille = ConstruireScene();
             Transform cavite = grenouille.transform.Find("Modele_Ouvert/Cavite");
-            Mesh mesh = cavite.GetComponent<MeshFilter>().sharedMesh;
+            Mesh mesh = Fbx("Cavite");  // modèle d'origine : l'organe en est sorti (OrganesProfonds)
             Assert.GreaterOrEqual(mesh.subMeshCount, 5, "Peau, intérieur, yeux, corps gras, reins (+ rate, itération 11)");
             Material[] mats = cavite.GetComponent<Renderer>().sharedMaterials;
             Assert.AreEqual(mesh.subMeshCount, mats.Length);
@@ -107,7 +114,7 @@ namespace Projet.Tests
         public void Org04_LePointDAttacheEstUneBagueRougeAutourDeLaLiaison_MemeZoneDeCoupe()
         {
             GameObject grenouille = ConstruireScene();
-            foreach (OrganeDetachable organe in grenouille.GetComponentsInChildren<OrganeDetachable>(true))
+            foreach (OrganeDetachable organe in Principaux(grenouille.transform))
             {
                 GameObject point = organe.pointSection;
                 Mesh bague = point.GetComponent<MeshFilter>().sharedMesh;
@@ -208,7 +215,7 @@ namespace Projet.Tests
             GameObject grenouille = ConstruireScene();
             Transform cavite = grenouille.transform.Find("Modele_Ouvert/Cavite");
             Transform intestin = grenouille.transform.Find("Modele_Ouvert/Intestin");
-            Mesh mesh = cavite.GetComponent<MeshFilter>().sharedMesh;
+            Mesh mesh = Fbx("Cavite");  // modèle d'origine : l'organe en est sorti (OrganesProfonds)
             Assert.GreaterOrEqual(mesh.subMeshCount, 6);
             Assert.AreEqual("Rate", cavite.GetComponent<Renderer>().sharedMaterials[5].name);
             Bounds rate = mesh.GetSubMesh(5).bounds;
@@ -225,7 +232,7 @@ namespace Projet.Tests
         {
             GameObject grenouille = ConstruireScene();
             Transform estomac = grenouille.transform.Find("Modele_Ouvert/Estomac");
-            Mesh mesh = estomac.GetComponent<MeshFilter>().sharedMesh;
+            Mesh mesh = Fbx("Estomac");  // modèle d'origine : l'organe en est sorti (OrganesProfonds)
             Assert.AreEqual(3, mesh.subMeshCount, "Paroi, pylore, pancréas");
             Assert.AreEqual("Pancreas", estomac.GetComponent<Renderer>().sharedMaterials[2].name);
             Bounds pancreas = mesh.GetSubMesh(2).bounds, pylore = mesh.GetSubMesh(1).bounds;
@@ -259,7 +266,7 @@ namespace Projet.Tests
         public void Org14_UnOrganeCoupeGardeUnBoutDeSaLiaison()
         {
             GameObject grenouille = ConstruireScene();
-            foreach (OrganeDetachable organe in grenouille.GetComponentsInChildren<OrganeDetachable>(true))
+            foreach (OrganeDetachable organe in Principaux(grenouille.transform))
             {
                 Mesh avant = organe.GetComponent<MeshFilter>().sharedMesh;
                 Mesh apres = organe.maillageDetache;
@@ -334,7 +341,7 @@ namespace Projet.Tests
         {
             GameObject grenouille = ConstruireScene();
             Transform ouvert = grenouille.transform.Find("Modele_Ouvert");
-            Mesh cavite = ouvert.Find("Cavite").GetComponent<MeshFilter>().sharedMesh;
+            Mesh cavite = Fbx("Cavite");  // modèle d'origine : l'organe en est sorti (OrganesProfonds)
             Assert.GreaterOrEqual(cavite.subMeshCount, 8);
             Assert.AreEqual("Vessie", ouvert.Find("Cavite").GetComponent<Renderer>().sharedMaterials[7].name);
 
@@ -381,7 +388,7 @@ namespace Projet.Tests
             var utilises = new System.Collections.Generic.HashSet<string>();
             foreach (MeshFilter f in grenouille.GetComponentsInChildren<MeshFilter>(true)) if (f.sharedMesh != null) utilises.Add(f.sharedMesh.name);
             foreach (LiaisonOrgane l in grenouille.GetComponentsInChildren<LiaisonOrgane>(true)) utilises.Add(l.maillageCoupe.name);
-            foreach (OrganeDetachable o in grenouille.GetComponentsInChildren<OrganeDetachable>(true)) utilises.Add(o.maillageDetache.name);
+            foreach (OrganeDetachable o in Principaux(grenouille.transform)) utilises.Add(o.maillageDetache.name);
             foreach (string guid in AssetDatabase.FindAssets("t:Model", new[] { GrenouilleModeles.DossierModeles }))
             {
                 string nom = System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid));
@@ -432,7 +439,7 @@ namespace Projet.Tests
         {
             GameObject grenouille = ConstruireScene();
             Transform cavite = grenouille.transform.Find("Modele_Ouvert/Cavite");
-            Mesh mesh = cavite.GetComponent<MeshFilter>().sharedMesh;
+            Mesh mesh = Fbx("Cavite");  // modèle d'origine : l'organe en est sorti (OrganesProfonds)
             Assert.GreaterOrEqual(mesh.subMeshCount, 10);
             Assert.AreEqual("Os", cavite.GetComponent<Renderer>().sharedMaterials[9].name);
             Bounds colonne = mesh.GetSubMesh(9).bounds, reins = mesh.GetSubMesh(4).bounds;

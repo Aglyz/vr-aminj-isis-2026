@@ -70,6 +70,12 @@ namespace Projet.Tests
 
             organe.Couper();
             yield return null;
+            Assert.IsFalse(organe.EstDetache, "Pendant les rabats : aucune coupe en avance");
+            Assert.IsFalse(liaison.EstCoupee, "Pendant les rabats : liaison intacte");
+
+            scene.Scenario.TryCompleteStep("rabats");
+            organe.Couper();
+            yield return null;
             Assert.IsTrue(liaison.EstCoupee, "Organe détaché : liaison tranchée");
             Assert.AreSame(coupee, liaison.GetComponent<MeshFilter>().sharedMesh, "Il ne reste que le moignon");
             Assert.AreEqual(1, liaison.GetComponent<Renderer>().sharedMaterials.Length, "Sans materiauxCoupe : matériaux inchangés");

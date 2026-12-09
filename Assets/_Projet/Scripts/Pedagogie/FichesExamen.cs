@@ -79,6 +79,74 @@ namespace Projet.Pedagogie
                 }
             },
 
+            // --- Organes cachés sous les autres (découverts en retirant l'organe du dessus) ---------------
+            new FicheExamen
+            {
+                id = "vesicule", titre = "La vésicule biliaire", categorie = "Organe · Appareil digestif",
+                rubriques = new[]
+                {
+                    ("Rôle", "Petit sac qui stocke la bile fabriquée par le foie et la verse dans l'intestin au moment de la digestion. La bile aide à digérer les graisses."),
+                    ("Chez la grenouille", "Petite poche vert foncé cachée sous les lobes du foie : on la découvre en soulevant ou en retirant le foie."),
+                    ("Chez l'humain", "Même rôle, collée sous le foie, à droite. On peut vivre sans : la bile coule alors directement du foie vers l'intestin."),
+                    ("Le savais-tu ?", "Sa couleur verte vient des pigments de la bile, issus du recyclage des globules rouges usés."),
+                }
+            },
+            new FicheExamen
+            {
+                id = "pancreas", titre = "Le pancréas", categorie = "Organe · Appareil digestif",
+                rubriques = new[]
+                {
+                    ("Rôle", "Glande qui fabrique le suc pancréatique : ses enzymes digèrent les sucres, les graisses et les protéines dans l'intestin. Il produit aussi des hormones (insuline) qui règlent le taux de sucre dans le sang."),
+                    ("Chez la grenouille", "Bande pâle et aplatie le long du duodénum, juste après l'estomac, cachée sous l'intestin."),
+                    ("Chez l'humain", "Glande allongée derrière l'estomac, d'environ 15 cm. Quand il ne produit plus assez d'insuline, c'est le diabète."),
+                    ("Le savais-tu ?", "Le suc pancréatique est basique : il neutralise l'acidité des aliments qui sortent de l'estomac."),
+                }
+            },
+            new FicheExamen
+            {
+                id = "rate", titre = "La rate", categorie = "Organe · Défense de l'organisme",
+                rubriques = new[]
+                {
+                    ("Rôle", "Filtre le sang : elle détruit les globules rouges usés et participe à la défense de l'organisme (globules blancs)."),
+                    ("Chez la grenouille", "Petite boule rouge sombre dans le mésentère, sous les anses de l'intestin : on la voit en écartant l'intestin."),
+                    ("Chez l'humain", "Organe d'environ 12 cm en haut à gauche de l'abdomen, sous les côtes. On peut vivre sans, mais on se défend moins bien contre certaines infections."),
+                    ("Le savais-tu ?", "La rate ne fait pas partie de l'appareil digestif, même si elle est rangée parmi les organes digestifs dans la cavité."),
+                }
+            },
+            new FicheExamen
+            {
+                id = "reins", titre = "Les reins", categorie = "Organe · Appareil urinaire",
+                rubriques = new[]
+                {
+                    ("Rôle", "Filtrent le sang pour en retirer les déchets (comme l'urée) et l'eau en trop : ils fabriquent l'urine."),
+                    ("Chez la grenouille", "Deux organes allongés rouge sombre, collés contre le dos de part et d'autre de la colonne vertébrale, sous l'intestin. L'urine part vers la vessie et le cloaque."),
+                    ("Chez l'humain", "Deux reins en forme de haricot, en bas du dos. Ils filtrent environ 180 litres de sang par jour pour faire 1,5 litre d'urine."),
+                    ("Le savais-tu ?", "Une grenouille ne boit pas : elle absorbe l'eau par sa peau, et ses reins éliminent celle qui est en trop."),
+                }
+            },
+            new FicheExamen
+            {
+                id = "corps-gras", titre = "Les corps gras", categorie = "Organe · Réserves",
+                rubriques = new[]
+                {
+                    ("Rôle", "Réserves de graisse : l'énergie stockée pour passer l'hiver et pour fabriquer les œufs ou les spermatozoïdes."),
+                    ("Chez la grenouille", "Deux touffes de doigts jaune-orangé au fond de la cavité, près des reins. Gros à l'automne, presque vides au printemps après l'hibernation et la reproduction."),
+                    ("Chez l'humain", "Pas de corps gras : nos réserves de graisse sont réparties sous la peau et autour des organes (tissu adipeux)."),
+                    ("Le savais-tu ?", "On les confond souvent avec le foie : le foie est brun-rouge, les corps gras sont jaunes et en forme de doigts."),
+                }
+            },
+            new FicheExamen
+            {
+                id = "vessie", titre = "La vessie", categorie = "Organe · Appareil urinaire",
+                rubriques = new[]
+                {
+                    ("Rôle", "Poche qui stocke l'urine avant qu'elle soit évacuée."),
+                    ("Chez la grenouille", "Fine poche à deux lobes devant le cloaque, sous le gros intestin. Elle sert aussi de réserve d'eau : en cas de sécheresse, la grenouille réabsorbe l'eau de sa vessie."),
+                    ("Chez l'humain", "Poche musculaire au bas du ventre, qui contient jusqu'à environ un demi-litre d'urine. Elle se vide par l'urètre, séparé de l'anus."),
+                    ("Le savais-tu ?", "Certaines grenouilles du désert stockent dans leur vessie jusqu'à la moitié de leur poids en eau."),
+                }
+            },
+
             // --- Instruments et matériel ---------------------------------------------------------------
             new FicheExamen
             {
