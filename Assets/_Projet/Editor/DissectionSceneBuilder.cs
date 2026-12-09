@@ -428,11 +428,12 @@ namespace Projet.EditorTools
             socketGo.SetActive(false);
 
             // Pli de peau entre le flanc et le rabat couché (itération 61) : comble le vide entre le bord de la cavité
-            // et la charnière. Modèle Pli_G / Pli_D (repère : la charnière), sans collider, visible une fois ouvert.
+            // et la charnière. Modèle Pli_G / Pli_D (repère : la charnière), sans collider, visible quand le rabat est presque couché.
             var fold = Prim(PrimitiveType.Cube, $"Pli_{name}", parent, hinge, new Vector3(0.01f, 0.002f, 0.2f), skin, local: true);
             NoCollider(fold);
             fold.SetActive(false);
-            opener.activateWhenOpen = new[] { socketGo, fold };
+            opener.activateWhenOpen = new[] { socketGo };
+            opener.activateNearEnd = new[] { fold }; // itération 68 : apparaît quand le rabat est presque couché
         }
 
         private static InstructionPanel CreatePanel(EvaluationManager evaluation)

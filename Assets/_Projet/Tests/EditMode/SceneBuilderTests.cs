@@ -43,8 +43,9 @@ namespace Projet.Tests
                 Assert.Less(maxY - board, 0.03f, $"{flap.name} : rabat couché sur la planche");
                 Assert.Greater(minY - board, -0.01f, $"{flap.name} : rabat pas enfoncé dans la planche");
                 flap.transform.localRotation = closed;
-                Assert.AreEqual(2, flap.activateWhenOpen.Length, "Un emplacement d'épingle et un pli de peau par rabat (itération 61)");
-                Assert.IsFalse(flap.activateWhenOpen[1].activeSelf, "Pli de peau caché tant que le rabat est fermé");
+                Assert.AreEqual(1, flap.activateWhenOpen.Length, "Un emplacement d'épingle par rabat");
+                Assert.AreEqual(1, flap.activateNearEnd.Length, "Un pli de peau par rabat (itérations 61 et 68)");
+                Assert.IsFalse(flap.activateNearEnd[0].activeSelf, "Pli de peau caché tant que le rabat est fermé");
                 Assert.IsFalse(flap.activateWhenOpen[0].activeSelf, "Emplacement caché tant que le rabat est fermé");
                 Assert.AreEqual("epingler-peau", flap.activateWhenOpen[0].GetComponent<PinSocket>().counter.StepId);
             }

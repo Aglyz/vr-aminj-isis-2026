@@ -347,6 +347,37 @@ namespace Projet.Tests
             Assert.IsTrue(socket.activeSelf, "Emplacement d'épingle visible une fois le rabat ouvert");
         }
 
+        [UnityTest]
+        public IEnumerator Rabat_LePliDePeauApparaitQuandLeRabatEstPresqueCouche()
+        {
+            // Itération 68 de la grenouille : le pli entre le flanc et le rabat n'apparaît plus d'un coup à la fin.
+            scene = new TestScene("rabats");
+            var flap = scene.Create("Rabat").AddComponent<FlapOpener>();
+            flap.duration = 0.5f;
+            flap.openAngle = 168f;
+            GameObject pli = scene.Create("Pli_Rabat");
+            pli.SetActive(false);
+            flap.activateNearEnd = new[] { pli };
+            yield return null;
+
+            flap.Open();
+            bool avantLaFin = false, tropTot = false;
+            float debut = Time.time;
+            while (!flap.IsOpen && Time.time - debut < 3f)
+            {
+                if (pli.activeSelf)
+                {
+                    avantLaFin = true;
+                    if (Quaternion.Angle(Quaternion.identity, flap.transform.localRotation) < 120f) tropTot = true;
+                }
+                yield return null;
+            }
+            Assert.IsTrue(flap.IsOpen);
+            Assert.IsTrue(pli.activeSelf, "Pli visible rabat ouvert");
+            Assert.IsTrue(avantLaFin, "Pli déjà visible pendant la fin de l'ouverture");
+            Assert.IsFalse(tropTot, "Pas de pli tant que le rabat est encore loin de la planche");
+        }
+
         // --- Rabats ------------------------------------------------------------------------
 
         [UnityTest]
