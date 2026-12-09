@@ -34,7 +34,7 @@ namespace Projet.Tests
         [UnityTest]
         public IEnumerator Iter01_MessageDeReussite_PropreALEtape()
         {
-            scene = new TestScene("a", "b");
+            scene = new TestScene("a", "b", "fin"); // « fin » : la dernière étape ajoute l'anecdote de fin (itération 14)
             scene.Scenario.Steps[0].successMessage = "Grenouille bien fixée !";
             InstructionPanel panel = CreatePanel();
             yield return null;
@@ -439,6 +439,31 @@ namespace Projet.Tests
                 scene.Evaluation.ClearRecord();
                 if (System.IO.File.Exists(path)) System.IO.File.Delete(path);
             }
+        }
+
+        // Itération 14 : anecdote « Le savais-tu ? » en fin de partie, différente à chaque partie
+        [UnityTest]
+        public IEnumerator Iter14_LeSavaisTu_EnFinDePartie_DifferentDUnePartieALAutre()
+        {
+            scene = new TestScene("a");
+            scene.Evaluation.recordKey = "Test_Record";
+            InstructionPanel panel = CreatePanel();
+            try
+            {
+                yield return null;
+                scene.Scenario.TryCompleteStep("a");
+                string first = panel.LastFact;
+                CollectionAssert.Contains(LeSavaisTu.Faits, first);
+                StringAssert.Contains("Le savais-tu ?", panel.feedbackText.text);
+                StringAssert.Contains(first, panel.feedbackText.text);
+                StringAssert.Contains(ScenarioStep.DefaultSuccess, panel.feedbackText.text, "Le message de réussite reste");
+
+                scene.Scenario.StartScenario();
+                scene.Scenario.TryCompleteStep("a");
+                Assert.AreNotEqual(first, panel.LastFact, "Une nouvelle anecdote à chaque partie");
+                Assert.GreaterOrEqual(LeSavaisTu.Faits.Length, 6);
+            }
+            finally { scene.Evaluation.ClearRecord(); }
         }
     }
 }

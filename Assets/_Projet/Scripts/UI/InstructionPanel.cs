@@ -26,6 +26,10 @@ namespace Projet.UI
         [SerializeField] private float feedbackDuration = 4f;
 
         private Coroutine feedbackRoutine;
+        private string lastSuccess;
+
+        /// <summary>Anecdote « Le savais-tu ? » affichée à la fin de la dernière partie.</summary>
+        public string LastFact { get; private set; }
 
         private void OnEnable()
         {
@@ -56,7 +60,11 @@ namespace Projet.UI
             }
         }
 
-        private void OnStepCompleted(int index, ScenarioStep step) => ShowFeedback(step.SuccessText, successColor);
+        private void OnStepCompleted(int index, ScenarioStep step)
+        {
+            lastSuccess = step.SuccessText;
+            ShowFeedback(lastSuccess, successColor);
+        }
 
         private void OnMistake(string remediation) => ShowFeedback(remediation, errorColor);
 
@@ -67,20 +75,26 @@ namespace Projet.UI
             SetText(titleText, evaluation != null && evaluation.Passed ? "Dissection réussie !" : "Dissection terminée");
             SetText(instructionText, evaluation != null ? evaluation.GetSummary() : "Bravo, tu as terminé !");
             SetText(progressText, "Appuie sur « Recommencer » pour rejouer");
+            // Reste affiché jusqu'à la partie suivante : on a le temps de le lire.
+            LastFact = LeSavaisTu.Suivant();
+            ShowFeedback($"{lastSuccess}\n<b>Le savais-tu ?</b> {LastFact}", infoColor, float.PositiveInfinity);
         }
 
-        private void ShowFeedback(string message, Color color)
+        private void ShowFeedback(string message, Color color) => ShowFeedback(message, color, feedbackDuration);
+
+        private void ShowFeedback(string message, Color color, float duration)
         {
             if (feedbackText == null) return;
             if (feedbackRoutine != null) StopCoroutine(feedbackRoutine);
-            feedbackRoutine = StartCoroutine(FeedbackRoutine(message, color));
+            feedbackRoutine = StartCoroutine(FeedbackRoutine(message, color, duration));
         }
 
-        private IEnumerator FeedbackRoutine(string message, Color color)
+        private IEnumerator FeedbackRoutine(string message, Color color, float duration)
         {
             feedbackText.text = message;
             feedbackText.color = color;
-            yield return new WaitForSeconds(feedbackDuration);
+            if (float.IsPositiveInfinity(duration)) yield break;
+            yield return new WaitForSeconds(duration);
             feedbackText.text = string.Empty;
             feedbackRoutine = null;
         }
