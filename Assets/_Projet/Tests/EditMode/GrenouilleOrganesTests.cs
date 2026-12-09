@@ -1312,6 +1312,35 @@ namespace Projet.Tests
             }
         }
 
+        [Test]
+        public void Org62_LePliRecouvreLaBandeDePeauAuBordDeLaCavite()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform ouvert = grenouille.transform.Find("Modele_Ouvert");
+            foreach (FlapOpener rabat in grenouille.GetComponentsInChildren<FlapOpener>(true))
+            {
+                // Bord extérieur du rabat fermé, rangée par rangée (z arrondi au dixième de millimètre).
+                Transform peau = rabat.transform.Find("Peau");
+                var bord = new System.Collections.Generic.Dictionary<int, float>();
+                foreach (Vector3 v in peau.GetComponent<MeshFilter>().sharedMesh.vertices)
+                {
+                    Vector3 p = grenouille.transform.InverseTransformPoint(peau.TransformPoint(v));
+                    int cle = Mathf.RoundToInt(p.z * 10000f);
+                    bord[cle] = bord.TryGetValue(cle, out float x) ? Mathf.Max(x, Mathf.Abs(p.x)) : Mathf.Abs(p.x);
+                }
+                Transform pli = ouvert.Find($"Pli_{rabat.name}");
+                int levre = 0;
+                foreach (Vector3 v in pli.GetComponent<MeshFilter>().sharedMesh.vertices)
+                {
+                    Vector3 p = grenouille.transform.InverseTransformPoint(pli.TransformPoint(v));
+                    if (bord.TryGetValue(Mathf.RoundToInt(p.z * 10000f), out float x) && Mathf.Abs(p.x) < x - 0.004f) levre++;
+                }
+                // Une lèvre (dessus et dessous, 15 rangées) part de plus de 4 mm à l'intérieur du bord du rabat :
+                // plus de bande de peau verte entre le bord de la cavité et le pli.
+                Assert.GreaterOrEqual(levre, 30, $"Pli_{rabat.name} : {levre} sommets de lèvre");
+            }
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;

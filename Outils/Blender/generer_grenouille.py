@@ -520,6 +520,7 @@ def rabat_x_positif():
 
 HAUTEUR_PLI = 0.002   # itération 61 : léger bombé du pli entre le flanc et le rabat couché
 PAS_PLI = 4
+LEVRE_PLI = 0.006   # itération 62
 
 
 def pli_rabat_x_positif():
@@ -546,8 +547,14 @@ def pli_rabat_x_positif():
     couches = []
     # Dessus du ruban : du dessus du rabat fermé au dessus du rabat couché (son ancienne face interne) ;
     # dessous : du dessous du rabat fermé à la peau du rabat couché, tournée vers la planche.
-    for depart, arrivee in ((0, off), (off, 0)):
+    # Itération 62 : une lèvre de LEVRE_PLI vers la ligne médiane, posée sur le ventre, recouvre la bande de peau
+    # verte qui restait entre le bord de la cavité et le départ du pli.
+    for depart, arrivee, ecart in ((0, off, 0.0015), (off, 0, -0.0015)):
         couche = []
+        for j in range(nv + 1):
+            a = ferme(r.v[depart + j * l + nu])
+            x = a[0] + CHARNIERE_X - LEVRE_PLI
+            couche.append((x - CHARNIERE_X, dessus_corps(x, a[2]) + ecart - CHARNIERE_Y, a[2]))
         for k in range(PAS_PLI + 1):
             t = k / PAS_PLI
             for j in range(nv + 1):
@@ -556,25 +563,26 @@ def pli_rabat_x_positif():
                 p = lerp3(a, b, t)
                 couche.append((p[0], p[1] + HAUTEUR_PLI * math.sin(math.pi * t), p[2]))
         couches.append(couche)
+    rangs = PAS_PLI + 1
     m.v = couches[0] + couches[1]
     o = len(couches[0])
     n = nv + 1
-    for k in range(PAS_PLI):
+    for k in range(rangs):
         for j in range(nv):
             a = k * n + j
             m.f.append([a, a + 1, a + n + 1, a + n]); m.m.append(1)
             m.f.append([o + a, o + a + n, o + a + n + 1, o + a + 1]); m.m.append(0)
     # Bouts (avant / arrière) et les deux bords (côté ventre, côté rabat) : peau
-    for k in range(PAS_PLI):
+    for k in range(rangs):
         a, b = k * n, (k + 1) * n
         m.f.append([a, a + n, o + a + n, o + a]); m.m.append(0)
         a, b = k * n + nv, (k + 1) * n + nv
         m.f.append([a, o + a, o + b, b]); m.m.append(0)
-    for k in (0, PAS_PLI):
+    for k in (0, rangs):
         for j in range(nv):
             a = k * n + j
             f = [a, o + a, o + a + 1, a + 1]
-            m.f.append(f if k == 0 else list(reversed(f))); m.m.append(0)
+            m.f.append(f if k == 0 else list(reversed(f))); m.m.append(1 if k == 0 else 0)  # lèvre : face interne
     return m
 
 
