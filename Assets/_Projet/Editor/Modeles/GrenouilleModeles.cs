@@ -73,6 +73,9 @@ namespace Projet.EditorTools
             ("Intestin", new Vector3(0f, 0.003f, -0.05f)),     // gros intestin, vers le cloaque
         };
 
+        /// <summary>Rayon (m) de la zone de coupe autour du point d'attache (comme l'ancienne boule de 9 mm x 1,2).</summary>
+        public const float RayonZoneCoupe = 0.0054f;
+
         /// <summary>Nom du FBX pour une pièce : ajoute G ou D selon le côté de l'animal où elle se trouve.</summary>
         public static string ModelePour(Transform piece, string modele)
         {
@@ -172,6 +175,14 @@ namespace Projet.EditorTools
             var sphere = (SphereCollider)marque.GetComponent<Collider>();
             sphere.isTrigger = true;
             sphere.radius = 1.2f; // un peu plus large que la marque : plus facile à couper en VR
+            // Bague rouge « coupe ici » autour de la liaison, à la place de la boule (même zone de coupe).
+            Mesh bague = AssetDatabase.LoadAssetAtPath<Mesh>($"{DossierModeles}/Repere_Coupe_{ModelePour(piece, modele)}.fbx");
+            if (bague != null)
+            {
+                marque.GetComponent<MeshFilter>().sharedMesh = bague;
+                marque.transform.localScale = Vector3.one;
+                sphere.radius = RayonZoneCoupe;
+            }
             marque.AddComponent<PointSection>().organe = detachable;
             detachable.pointSection = marque;
         }

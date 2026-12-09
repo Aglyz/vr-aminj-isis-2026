@@ -40,6 +40,7 @@ COULEURS = {
     "Vesicule": (0.25, 0.55, 0.2),
     "CorpsGras": (0.98, 0.72, 0.25),
     "Rein": (0.45, 0.1, 0.1),
+    "Repere": (0.9, 0.15, 0.15),
 }
 
 
@@ -578,6 +579,21 @@ def liaison(organe, cote=1, coupee=False):
     return m
 
 
+def repere_coupe(organe, cote=1):
+    """Bague rouge autour de la liaison, au point d'attache : « coupe ici ». Centrée sur le point d'attache
+    (l'objet Point_Section_* de Unity), perpendiculaire à la liaison."""
+    chemins = chemins_liaison(organe, cote)
+    a = chemins[0][0][0]
+    axe = norm(tuple(sum(c) for c in zip(*[sub(catmull(ctrl, 4)[1], a) for ctrl, _ in chemins])))
+    r = max(r for _, r in chemins) * (1.9 if len(chemins) == 1 else 2.6)
+    ref = (0.0, 1.0, 0.0) if abs(axe[1]) < 0.9 else (1.0, 0.0, 0.0)
+    u = norm(cross(axe, ref))
+    v = cross(axe, u)
+    n = 16
+    cercle = [add(mul(u, r * math.cos(2 * math.pi * k / n)), mul(v, r * math.sin(2 * math.pi * k / n))) for k in range(n + 1)]
+    return tube(cercle, [0.0009] * (n + 1), cotes=5, fermer=False)
+
+
 # ---------------------------------------------------------------------------------------------
 # Blender : création des objets, export FBX, rendus de contrôle
 # ---------------------------------------------------------------------------------------------
@@ -665,9 +681,11 @@ def construire():
         mat = "Vaisseau" if organe == "Coeur" else "Conduit"
         pieces[f"Liaison_{organe}"] = (liaison(organe), [mat], (0, 0, 0))
         pieces[f"Liaison_{organe}_Coupee"] = (liaison(organe, coupee=True), [mat], (0, 0, 0))
+        pieces[f"Repere_Coupe_{organe}"] = (repere_coupe(organe), ["Repere"], point_section(organe))
     for suffixe, cote in (("G", 1), ("D", -1)):
         pieces[f"Liaison_Poumon_{suffixe}"] = (liaison("Poumon", cote), ["Conduit"], (0, 0, 0))
         pieces[f"Liaison_Poumon_{suffixe}_Coupee"] = (liaison("Poumon", cote, coupee=True), ["Conduit"], (0, 0, 0))
+        pieces[f"Repere_Coupe_Poumon_{suffixe}"] = (repere_coupe("Poumon", cote), ["Repere"], point_section("Poumon", cote))
     return pieces
 
 
@@ -723,7 +741,7 @@ def rendus(dossier, objets, positions):
 
     pattes = ["Patte_Arriere_G", "Patte_Arriere_D", "Patte_Avant_G", "Patte_Avant_D"]
     organes = ["Coeur", "Poumon_G", "Poumon_D", "Foie", "Estomac", "Intestin"]
-    organes += [n for n in objets if n.startswith("Liaison_") and not n.endswith("_Coupee")]
+    organes += [n for n in objets if (n.startswith("Liaison_") and not n.endswith("_Coupee")) or n.startswith("Repere_")]
     vue("1_fermee.png", ["Corps"] + pattes, (0.0, 0.42, -0.42), (0, 0, 0.0))
     vue("0_tete.png", ["Corps"] + pattes, (0.2, 0.12, 0.3), (0, 0, 0.07))
     # Rabats ouverts : rotation autour de leur pivot (comme FlapOpener)

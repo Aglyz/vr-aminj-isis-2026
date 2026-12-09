@@ -101,5 +101,26 @@ namespace Projet.Tests
             }
             Assert.Less(mesh.GetSubMesh(4).bounds.size.x, mesh.GetSubMesh(3).bounds.size.x, "Reins près de la colonne, corps gras sur les côtés");
         }
+
+        [Test]
+        public void Org04_LePointDAttacheEstUneBagueRougeAutourDeLaLiaison_MemeZoneDeCoupe()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (OrganeDetachable organe in grenouille.GetComponentsInChildren<OrganeDetachable>(true))
+            {
+                GameObject point = organe.pointSection;
+                Mesh bague = point.GetComponent<MeshFilter>().sharedMesh;
+                StringAssert.StartsWith("Repere_Coupe_", bague.name, $"{organe.name} : bague à la place de la boule");
+                Assert.AreEqual(Vector3.one, point.transform.localScale, organe.name);
+                var zone = (SphereCollider)point.GetComponent<Collider>();
+                Assert.IsTrue(zone.isTrigger);
+                Assert.AreEqual(GrenouilleModeles.RayonZoneCoupe, zone.radius, 1e-5f, $"{organe.name} : zone de coupe inchangée");
+                // Bague centrée sur le point d'attache, plus fine qu'un doigt, et creuse (la liaison passe au milieu).
+                Assert.Less(bague.bounds.center.magnitude, 0.002f, $"{organe.name} : bague centrée sur le point");
+                Assert.Less(bague.bounds.size.magnitude, 0.03f, organe.name);
+                float creux = bague.vertices.Min(v => v.magnitude);
+                Assert.Greater(creux, 0.001f, $"{organe.name} : la liaison passe dans la bague");
+            }
+        }
     }
 }
