@@ -573,7 +573,7 @@ def membre(ctrl, profil, cotes=8, aplatir=0.75, pas=5, decalage=None):
         if d[1] > 0.45 * math.sqrt(dot(d, d)):
             m.m[idx] = 1
     if decalage is not None:
-        m.ajouter(conge(chemin, rayons, decalage, cotes, aplatir))
+        m.ajouter(conge(chemin, rayons, decalage, cotes, aplatir, tube_m=m))
     return m, chemin
 
 
@@ -600,40 +600,66 @@ def au_dessus_de_la_cavite(p, marge=0.03):
 LARGEUR_CONGE = 0.006   # le congé s'étale sur 6 mm du corps et 6 mm du membre (itération 43)
 
 
-def conge(chemin, rayons, decalage, cotes, aplatir, rangees=4):
+def conge(chemin, rayons, decalage, cotes, aplatir, rangees=4, tube_m=None):
     """Congé de raccord entre la racine d'un membre et la peau du corps : une collerette de peau qui part
     du corps à plat et se relève pour épouser le membre, au lieu d'une simple intersection de deux volumes.
     Calculé dans le repère de la patte ; decalage la place dans le repère Grenouille."""
     m = Maillage()
-    # surface du membre, angle par angle, pour chaque point du chemin
-    surfs = []
-    for k in range(cotes):
-        a = 2 * math.pi * k / cotes
-        surf = []
-        for i, c in enumerate(chemin):
-            j = min(i, len(chemin) - 2)
-            d = norm(sub(chemin[j + 1], chemin[j]))
-            h = norm(cross(d, (0.0, 1.0, 0.0)))
-            v = cross(d, h)  # même sens de rotation que tube() : faces tournées vers l'extérieur
-            o = add(mul(h, math.cos(a) * rayons[i]), mul(v, math.sin(a) * rayons[i]))
-            surf.append(add(c, (o[0], o[1] * aplatir, o[2])))
-        surfs.append(surf)
-    sorties = []
-    for surf in surfs:
-        i0 = next((i for i in range(1, len(surf)) if profondeur_corps(add(surf[i], decalage)) >= 1.0), None)
-        if i0 is None:
-            return Maillage()
-        sorties.append(i0)
+
+    def repere(i):
+        j = min(i, len(chemin) - 2)
+        d = norm(sub(chemin[j + 1], chemin[j]))
+        h = norm(cross(d, (0.0, 1.0, 0.0)))
+        return h, cross(d, h)  # même sens de rotation que tube() : faces tournées vers l'extérieur
+
+    def surfaces(phase):
+        """surface du membre, angle par angle, pour chaque point du chemin"""
+        out = []
+        for k in range(cotes):
+            a = phase + 2 * math.pi * k / cotes
+            surf = []
+            for i, c in enumerate(chemin):
+                h, v = repere(i)
+                o = add(mul(h, math.cos(a) * rayons[i]), mul(v, math.sin(a) * rayons[i]))
+                surf.append(add(c, (o[0], o[1] * aplatir, o[2])))
+            out.append(surf)
+        return out
+
+    def sorties_de(surfs):
+        res = []
+        for surf in surfs:
+            i0 = next((i for i in range(1, len(surf)) if profondeur_corps(add(surf[i], decalage)) >= 1.0), None)
+            if i0 is None:
+                return None
+            res.append(i0)
+        return res
+
+    sorties = sorties_de(surfaces(0.0))
+    if sorties is None:
+        return m
     # Itération 46 : côté membre, le congé s'arrête sur UN anneau du membre, juste après la dernière sortie,
     # au lieu d'un point différent par angle (qui froissait le congé là où le membre longe le corps).
     i_anneau = min(len(chemin) - 2, max(sorties) + 2)
+    # Itération 49 : on cale les angles sur les sommets de cet anneau du tube, pour souder le congé au membre
+    # (mêmes sommets, donc mêmes normales : plus de couture visible).
+    phase = 0.0
+    if tube_m is not None:
+        h, v = repere(i_anneau)
+        w = sub(tube_m.v[i_anneau * cotes], chemin[i_anneau])
+        w = (w[0], w[1] / aplatir, w[2])
+        phase = math.atan2(dot(w, v), dot(w, h))
+    surfs = surfaces(phase)
+    sorties = sorties_de(surfs)
+    if sorties is None:
+        return m
+    sorties = [min(i0, i_anneau - 1) for i0 in sorties]
     rang = []
     for k, surf in enumerate(surfs):
         i0 = sorties[k]
         sa, sb = profondeur_corps(add(surf[i0 - 1], decalage)), profondeur_corps(add(surf[i0], decalage))
         t = (1.0 - sa) / max(1e-9, sb - sa)
         x0 = add(surf[i0 - 1], mul(sub(surf[i0], surf[i0 - 1]), t))     # sur la ligne de jonction
-        p_membre = surf[i_anneau]
+        p_membre = tube_m.v[i_anneau * cotes + k] if tube_m is not None else surf[i_anneau]
         t_membre = norm(sub(chemin[i_anneau + 1], chemin[i_anneau - 1]))
         # côté corps : on s'écarte du membre sur la peau
         axe = chemin[max(0, i0 - 1)]
@@ -662,14 +688,21 @@ def conge(chemin, rayons, decalage, cotes, aplatir, rangees=4):
             q = add(add(mul(p_corps, h00), mul(t_corps, h10 * lgc)), add(mul(p_membre, h01), mul(t_membre, h11 * lgc)))
             ligne.append(q)
         rang.append(ligne)
+    # Sommets : rangées 0 à rangees-1 propres au congé ; la dernière rangée EST l'anneau du tube (soudure).
+    base = len(tube_m.v) if tube_m is not None else 0
+    n = rangees if tube_m is not None else rangees + 1
     for k in range(cotes):
-        for r in range(rangees + 1):
+        for r in range(n):
             m.v.append(rang[k][r])
-    n = rangees + 1
+
+    def sommet(k, r):
+        if tube_m is not None and r == rangees:
+            return i_anneau * cotes + k - base  # indice relatif : ramené dans le tube par ajouter()
+        return k * n + r
     for k in range(cotes):
         k2 = (k + 1) % cotes
         for r in range(rangees):
-            m.f.append([k * n + r, k2 * n + r, k2 * n + r + 1, k * n + r + 1])
+            m.f.append([sommet(k, r), sommet(k2, r), sommet(k2, r + 1), sommet(k, r + 1)])
             # Couleur : côté corps, celle du corps (ventre pâle) ; côté membre, celle du membre (dessus pâle).
             c = mul(add(add(rang[k][r], rang[k2][r]), add(rang[k][r + 1], rang[k2][r + 1])), 0.25)
             if r < rangees // 2:

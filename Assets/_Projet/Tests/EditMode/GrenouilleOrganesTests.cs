@@ -997,6 +997,35 @@ namespace Projet.Tests
             }
         }
 
+        [Test]
+        public void Org49_LeCongeEstSoudeAuMembreSansCouture()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (var (chemin, cotes) in new[] { ("Patte_ArriereG", 12), ("Patte_ArriereD", 12), ("Patte_AvantG", 10), ("Patte_AvantD", 10) })
+            {
+                Mesh mesh = grenouille.transform.Find(chemin).GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] v = mesh.vertices;
+                Vector3Int Cle(int i) => Vector3Int.RoundToInt(v[i] * 100000f);  // soudure par position (Unity duplique des sommets)
+                var aretes = new System.Collections.Generic.Dictionary<(Vector3Int, Vector3Int), int>();
+                void Arete(int a, int b)
+                {
+                    Vector3Int ka = Cle(a), kb = Cle(b);
+                    if (ka == kb) return;
+                    var k = (ka.x < kb.x || (ka.x == kb.x && (ka.y < kb.y || (ka.y == kb.y && ka.z < kb.z)))) ? (ka, kb) : (kb, ka);
+                    aretes[k] = aretes.TryGetValue(k, out int n) ? n + 1 : 1;
+                }
+                for (int sm = 0; sm < mesh.subMeshCount; sm++)
+                {
+                    int[] idx = mesh.GetIndices(sm);
+                    for (int k = 0; k < idx.Length; k += 3) { Arete(idx[k], idx[k + 1]); Arete(idx[k + 1], idx[k + 2]); Arete(idx[k + 2], idx[k]); }
+                }
+                int bords = 0;
+                foreach (int n in aretes.Values) if (n == 1) bords++;
+                // Seul le bord du congé posé sur le corps reste ouvert (un anneau) : côté membre, il est soudé au tube.
+                Assert.LessOrEqual(bords, cotes, $"{chemin} : {bords} arêtes de bord");
+            }
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;
