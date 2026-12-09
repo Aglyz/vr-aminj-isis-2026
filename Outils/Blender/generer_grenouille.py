@@ -50,6 +50,7 @@ COULEURS = {
     "Larynx": (0.93, 0.72, 0.72),
     "Vessie": (0.95, 0.92, 0.7),
     "Muscle": (0.62, 0.18, 0.2),
+    "Os": (0.93, 0.9, 0.8),
     "Repere": (0.9, 0.15, 0.15),
 }
 
@@ -321,6 +322,14 @@ def fond_de_cavite(m):
         m.ajouter(ellipsoide((s * 0.011, FOND_CAVITE + 0.0015, -0.075), (0.0055, 0.0035, 0.02), 10, 6, bosses=0.03, graine=s), materiau=4)
     # Rate (matériau 5) : petite boule rouge sombre dans le mésentère, sous l'intestin, côté gauche.
     m.ajouter(ellipsoide((0.006, FOND_CAVITE + 0.0035, -0.05), (0.0042, 0.0034, 0.0046), 10, 6), materiau=5)
+    # Colonne vertébrale (matériau 9) vue par le ventre : 9 vertèbres sur la ligne médiane, puis l'urostyle
+    # (long os effilé vers le cloaque), entre les deux reins.
+    for k in range(9):
+        z = 0.075 - k * 0.0135
+        m.ajouter(ellipsoide((0.0, FOND_CAVITE + 0.001, z), (0.0042, 0.0018, 0.0052), 6, 4), materiau=9)
+        m.ajouter(ellipsoide((0.0, FOND_CAVITE + 0.0005, z), (0.009, 0.001, 0.0018), 6, 3), materiau=9)  # apophyses
+    uro = [(0.0, FOND_CAVITE + 0.0012, -0.047), (0.0, FOND_CAVITE + 0.0012, -0.075), (0.0, FOND_CAVITE + 0.001, -0.1)]
+    m.ajouter(tube(uro, [0.0028, 0.0022, 0.0012], cotes=6, aplatir=0.6), materiau=9)
     # Larynx et pharynx (matériau 6) : là où les deux bronches et l'œsophage se rejoignent, à l'avant.
     m.ajouter(ellipsoide((0.0, -0.002, 0.112), (0.006, 0.0042, 0.005), 10, 6), materiau=6)
     m.ajouter(ellipsoide((0.0, -0.001, 0.105), (0.0045, 0.0032, 0.0045), 8, 5), materiau=6)
@@ -771,7 +780,7 @@ def construire():
     px, py, pz = POSITIONS["Poumon"]
     pieces = {
         "Corps": (corps(), ["Peau", "Ventre", "Oeil"], (0, 0, 0)),
-        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate", "Larynx", "Vessie", "Muscle"], (0, 0, 0)),
+        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate", "Larynx", "Vessie", "Muscle", "Os"], (0, 0, 0)),
         "Rabat_G": (rabat_x_positif(), ["Peau"], (0.0425, PIVOT_Y, 0)),
         "Rabat_D": (rabat_x_positif().miroir_x(), ["Peau"], (-0.0425, PIVOT_Y, 0)),
         "Patte_Arriere_G": (patte_arriere(), ["Peau"], (0.12, 0.005, -0.13)),

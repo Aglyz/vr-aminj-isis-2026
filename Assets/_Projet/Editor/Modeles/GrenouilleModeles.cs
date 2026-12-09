@@ -257,11 +257,12 @@ namespace Projet.EditorTools
             {
                 // Sous-maillages : 0 peau, 1 ventre (ou intérieur de la cavité), 2 yeux et bouche
                 case "Corps": return new[] { actuel, Mat("Ventre_Grenouille", new Color(0.86f, 0.85f, 0.66f)), oeil };
-                // Cavité : 0 peau, 1 intérieur, 2 yeux, 3 corps gras, 4 reins, 5 rate (au fond, visibles sous l'intestin), 6 larynx et cloaque, 7 vessie, 8 paroi coupée (muscle)
+                // Cavité : 0 peau, 1 intérieur, 2 yeux, 3 corps gras, 4 reins, 5 rate (au fond, visibles sous l'intestin), 6 larynx et cloaque, 7 vessie, 8 paroi coupée (muscle), 9 colonne vertébrale
                 case "Cavite": return new[] { peau != null ? peau : actuel, actuel, oeil,
                     Mat("Corps_Gras", new Color(0.98f, 0.72f, 0.25f)), Mat("Rein", new Color(0.45f, 0.1f, 0.1f)),
                     Mat("Rate", new Color(0.55f, 0.08f, 0.2f)), Mat("Larynx", new Color(0.93f, 0.72f, 0.72f)),
-                    Mat("Vessie", new Color(0.95f, 0.92f, 0.7f)), Mat("Muscle_Paroi", new Color(0.62f, 0.18f, 0.2f)) };
+                    Mat("Vessie", new Color(0.95f, 0.92f, 0.7f)), Mat("Muscle_Paroi", new Color(0.62f, 0.18f, 0.2f)),
+                    Mat("Os", new Color(0.93f, 0.9f, 0.8f)) };
                 // Cœur : 0 ventricule, 1 oreillettes (rouge sombre), 2 bulbe artériel et troncs (rose clair)
                 case "Coeur": return new[] { actuel, Mat("Oreillettes", new Color(0.45f, 0.05f, 0.12f)), Mat("Bulbe_Arteriel", new Color(0.95f, 0.55f, 0.6f)) };
                 // Intestin : 0 anses, 1 mésentère (membrane pâle), 2 vaisseaux du mésentère

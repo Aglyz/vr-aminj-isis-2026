@@ -364,7 +364,7 @@ namespace Projet.Tests
             {
                 if (f.sharedMesh == null || f.transform.IsChildOf(grenouille.transform.Find("Modele_Ferme"))) continue;
                 int tris = f.sharedMesh.triangles.Length / 3;
-                Assert.Less(tris, 3000, $"{f.name} : {tris} triangles");
+                Assert.Less(tris, 4000, $"{f.name} : {tris} triangles");
                 total += tris;
             }
             Assert.Less(total, 20000, $"Grenouille ouverte : {total} triangles (budget Quest)");
@@ -411,12 +411,27 @@ namespace Projet.Tests
             GameObject grenouille = ConstruireScene();
             Transform cavite = grenouille.transform.Find("Modele_Ouvert/Cavite");
             Mesh mesh = cavite.GetComponent<MeshFilter>().sharedMesh;
-            Assert.AreEqual(9, mesh.subMeshCount);
+            Assert.GreaterOrEqual(mesh.subMeshCount, 9);
             Assert.AreEqual("Muscle_Paroi", cavite.GetComponent<Renderer>().sharedMaterials[8].name);
             Bounds paroi = mesh.GetSubMesh(8).bounds, fond = mesh.GetSubMesh(1).bounds;
             Assert.Greater(paroi.max.y, fond.max.y, "La paroi monte plus haut que le fond");
             Assert.Greater(paroi.size.x, fond.size.x, "Elle fait le tour du fond");
             Assert.Greater(paroi.size.z, fond.size.z * 0.9f, "Sur toute la longueur");
+        }
+
+        [Test]
+        public void Org23_LaColonneVertebraleEstAuFondEntreLesReins()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform cavite = grenouille.transform.Find("Modele_Ouvert/Cavite");
+            Mesh mesh = cavite.GetComponent<MeshFilter>().sharedMesh;
+            Assert.AreEqual(10, mesh.subMeshCount);
+            Assert.AreEqual("Os", cavite.GetComponent<Renderer>().sharedMaterials[9].name);
+            Bounds colonne = mesh.GetSubMesh(9).bounds, reins = mesh.GetSubMesh(4).bounds;
+            Assert.AreEqual(0f, colonne.center.x, 0.002f, "Sur la ligne médiane");
+            Assert.Greater(colonne.size.z, 0.15f, "Du cœur jusqu'au cloaque");
+            Assert.Less(colonne.max.y, reins.max.y + 0.002f, "Au fond, pas plus haute que les reins");
+            Assert.Less(colonne.min.z, reins.min.z, "L'urostyle descend plus bas que les reins");
         }
     }
 }
