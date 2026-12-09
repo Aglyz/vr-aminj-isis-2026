@@ -23,7 +23,10 @@ namespace Projet.UI
         [SerializeField] private Color errorColor = new Color(1f, 0.45f, 0.35f);
         [SerializeField] private Color successColor = new Color(0.45f, 1f, 0.55f);
         [SerializeField] private Color infoColor = Color.white;
-        [SerializeField] private float feedbackDuration = 4f;
+        [Tooltip("Durée d'affichage d'une réussite ou d'une information (s).")]
+        public float feedbackDuration = 4f;
+        [Tooltip("Durée d'affichage d'une erreur (s) : plus longue, le joueur doit avoir le temps de lire la remédiation.")]
+        public float errorDuration = 8f;
 
         private Coroutine feedbackRoutine;
         private string lastSuccess;
@@ -66,7 +69,7 @@ namespace Projet.UI
             ShowFeedback(lastSuccess, successColor);
         }
 
-        private void OnMistake(string remediation) => ShowFeedback(remediation, errorColor);
+        private void OnMistake(string remediation) => ShowFeedback(remediation, errorColor, errorDuration);
 
         private void OnInfo(string title, string body) => ShowFeedback($"<b>{title}</b>\n{body}", infoColor);
 

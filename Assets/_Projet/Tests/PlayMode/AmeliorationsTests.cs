@@ -465,5 +465,27 @@ namespace Projet.Tests
             }
             finally { scene.Evaluation.ClearRecord(); }
         }
+
+        // Itération 15 : une remédiation reste affichée plus longtemps qu'un « bravo »
+        [UnityTest]
+        public IEnumerator Iter15_Remediation_ResteAfficheePlusLongtempsQueLaReussite()
+        {
+            scene = new TestScene("a", "b", "c");
+            InstructionPanel panel = CreatePanel();
+            Assert.Greater(panel.errorDuration, panel.feedbackDuration, "Réglages par défaut");
+            panel.feedbackDuration = 0.2f;
+            panel.errorDuration = 0.8f;
+            yield return null;
+
+            scene.Scenario.TryCompleteStep("a");
+            yield return new WaitForSeconds(0.4f);
+            Assert.IsEmpty(panel.feedbackText.text, "Réussite effacée");
+
+            scene.Scenario.TryCompleteStep("c"); // erreur
+            yield return new WaitForSeconds(0.4f);
+            Assert.AreEqual("aide-b", panel.feedbackText.text, "Remédiation encore lisible");
+            yield return new WaitForSeconds(0.6f);
+            Assert.IsEmpty(panel.feedbackText.text);
+        }
     }
 }
