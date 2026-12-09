@@ -41,3 +41,4 @@ Le quiz d'identification des organes est exclu (refusé par l'équipe).
 | 6 | Fiche organe flottante au-dessus de l'organe survolé | idem | Ergonomie 7 → 7,5 ; 13,0 → 13,1 | 0363218 |
 | 7 | Mode examen : sans tutoriel ni aide visuelle, record séparé, bouton en fin de partie | idem | Rejouabilité 4,5 → 6 ; 13,1 → 13,5 | 44ddcda |
 | 8 | Veine abdominale sous la ligne d'incision : lame trop enfoncée = erreur | EditMode 16/16, PlayMode 59/59 | Apprentissage 6 → 6,5, Boucle 7 → 7,5 ; 13,5 → 13,8 | e300a0d + scène f7c908d |
+| 9 | Bouton « Ajuster la hauteur » à gauche du panneau (jouer assis ou petit gabarit) | EditMode 17/17, PlayMode 60/60 | Accessibilité 5 → 6, Ergonomie 7,5 → 8 ; 13,8 → 14,1 | ecbeba6 + scène e52144b |
