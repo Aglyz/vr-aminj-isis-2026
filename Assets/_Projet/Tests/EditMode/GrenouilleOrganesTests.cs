@@ -614,5 +614,28 @@ namespace Projet.Tests
                 Assert.Greater(droite, 10, $"{chemin} : narine droite");
             }
         }
+
+        [Test]
+        public void Org34_TympanSombreBienVisibleDerriereLOeil()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (var (chemin, indice) in new[] { ("Modele_Ferme/Corps", 5), ("Modele_Ouvert/Cavite", 13) })
+            {
+                Transform t = grenouille.transform.Find(chemin);
+                Mesh mesh = t.GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] v = mesh.vertices;
+                int gauche = 0, droite = 0;
+                // Disque sombre (matériau des taches) centré derrière l'œil : (±6,2 cm, -2 mm, 7,5 cm), rayon 6 mm.
+                foreach (int i in mesh.GetIndices(indice))
+                {
+                    float ax = Mathf.Abs(v[i].x);
+                    if (ax < 0.05f || ax > 0.07f) continue;
+                    if (new Vector2(v[i].y + 0.002f, v[i].z - 0.075f).magnitude > 0.007f) continue;
+                    if (v[i].x > 0) gauche++; else droite++;
+                }
+                Assert.Greater(gauche, 20, $"{chemin} : tympan gauche");
+                Assert.Greater(droite, 20, $"{chemin} : tympan droit");
+            }
+        }
     }
 }

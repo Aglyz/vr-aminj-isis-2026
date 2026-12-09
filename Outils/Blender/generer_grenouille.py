@@ -239,7 +239,7 @@ SEGMENTS_CORPS, ANNEAUX_CORPS = 28, 16
 DEBUT_BOUCHE = 0.62  # la bouche fait le tour du museau à partir de uz = 0.62
 
 
-def yeux_et_bouche(m, pupille):
+def yeux_et_bouche(m, pupille, tympan=0):
     """Yeux globuleux (matériau 2 : iris doré) sous leurs paupières et tympans, sur les côtés de la tête,
     avec une pupille noire horizontale (matériau « pupille ») tournée vers l'extérieur.
     Grenouille sur le dos : les yeux dépassent sur les côtés."""
@@ -251,9 +251,10 @@ def yeux_et_bouche(m, pupille):
         m.ajouter(ellipsoide(add(oeil, (s * 0.0072, 0.0004, 0.0)), (0.0018, 0.0026, 0.0048), 8, 5), materiau=pupille)
         # paupière (couleur de peau) qui recouvre le dessus (côté dos) de l'œil
         m.ajouter(ellipsoide(add(oeil, (s * -0.0015, -0.0028, -0.0008)), (0.009, 0.0062, 0.0102), 10, 6), materiau=0)
-        # tympan : disque à peine bombé derrière l'œil
+        # tympan : disque sombre bien visible derrière l'œil (matériau « tympan »), cerclé d'un bourrelet de peau
         tymp = (s * DEMI_LARGEUR * largeur(0.5) * 0.93, -0.002, 0.5 * DEMI_LONGUEUR)
-        m.ajouter(ellipsoide(tymp, (0.003, 0.0065, 0.0065), 8, 5), materiau=0)
+        m.ajouter(ellipsoide(tymp, (0.003, 0.0078, 0.0078), 10, 5), materiau=0)
+        m.ajouter(ellipsoide(add(tymp, (s * 0.0006, 0.0, 0.0)), (0.0029, 0.0062, 0.0062), 10, 5), materiau=tympan)
         # narine : petite fente sombre en haut du museau (côté dos), à demi enfoncée dans la peau
         u = norm((s * 0.2, -0.34, 0.92))
         q = point_corps(*u)
@@ -283,7 +284,7 @@ def marquer_ventre_et_bouche(m, materiau_ventre, materiau_bouche, materiau_gorge
 
 TACHES_CORPS = [  # (ux, uy, uz, taille) : taches sombres sur les flancs (le dos est contre la planche)
     (0.97, -0.25, 0.35, 1.0), (0.98, 0.05, 0.12, 0.8), (0.96, -0.35, -0.1, 1.2), (0.99, 0.0, -0.32, 0.9),
-    (0.95, -0.4, -0.55, 1.1), (0.98, -0.1, 0.5, 0.7), (0.97, 0.1, -0.7, 0.8),
+    (0.95, -0.4, -0.55, 1.1), (0.98, -0.05, -0.82, 0.6), (0.97, 0.1, -0.7, 0.8),
 ]
 
 
@@ -349,7 +350,7 @@ def corps():
     cloaque_externe(m, 3)
     taches_corps(m, 5)
     plis_dorso_lateraux(m, 1)
-    return yeux_et_bouche(m, pupille=3)
+    return yeux_et_bouche(m, pupille=3, tympan=5)
 
 
 FOND_CAVITE = -0.007   # fond de la cavité (le dos est à -0,014 : paroi dorsale d'environ 7 mm)
@@ -393,7 +394,7 @@ def cavite():
             if any(c < 0.002 for c in creux) or max(m.v[i][1] for i in face) > FOND_CAVITE + 0.0065:
                 m.m[idx] = 8
     marquer_ventre_et_bouche(m, 11, 10, 12)  # peau du ventre restée autour de la cavité : pâle comme le corps fermé
-    yeux_et_bouche(m, pupille=10)
+    yeux_et_bouche(m, pupille=10, tympan=13)
     cloaque_externe(m, 10)
     taches_corps(m, 13)
     plis_dorso_lateraux(m, 11)
