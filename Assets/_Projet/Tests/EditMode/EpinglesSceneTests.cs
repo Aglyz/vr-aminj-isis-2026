@@ -98,6 +98,7 @@ namespace Projet.Tests
                 Assert.IsNotNull(socket.guide, $"{socket.name} sans épingle fantôme");
                 Assert.IsFalse(socket.guide.activeSelf, "Cachée au départ");
                 Assert.AreEqual(socket.guide.transform.parent, socket.attach, "Itération 5 : le point d'attache s'anime au plantage");
+                Assert.IsNotNull(socket.GetComponent<SocketEpingle>(), "Itération 8 : emplacement qui exige la pointe vers la planche");
                 Assert.AreEqual(socket.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactors.XRSocketInteractor>().attachTransform, socket.guide.transform.parent, "Posée au bon angle (sur le point d'attache)");
                 Assert.AreEqual(0, socket.guide.GetComponentsInChildren<Collider>(true).Length, "Le fantôme ne gêne pas l'emplacement");
                 Assert.Greater(socket.guide.GetComponentsInChildren<Renderer>(true).Length, 0);

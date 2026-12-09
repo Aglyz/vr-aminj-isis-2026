@@ -135,5 +135,44 @@ namespace Projet.Tests
             Assert.AreEqual(1, socket.LastPulseCount, "La manette vibre quand l'épingle se plante");
             Assert.LessOrEqual(socket.hapticDuration, 0.1f, "Vibration sèche, plus courte que celle d'une erreur");
         }
+
+        // Itération 8
+        [Test]
+        public void Ep08_SeulementPointeVersLaPlanche()
+        {
+            Vector3 attendu = Quaternion.Euler(0f, 0f, -45f) * Vector3.up; // tête penchée vers l'extérieur
+            Assert.IsTrue(SocketEpingle.PointeVersLaPlanche(attendu, attendu, 80f), "Bon angle");
+            Assert.IsTrue(SocketEpingle.PointeVersLaPlanche(Vector3.up, attendu, 80f), "Tenue droite : acceptée (l'emplacement la penche)");
+            Assert.IsFalse(SocketEpingle.PointeVersLaPlanche(Vector3.down, attendu, 80f), "Tête en bas : refusée");
+            Assert.IsFalse(SocketEpingle.PointeVersLaPlanche(-attendu, attendu, 80f), "À l'envers : refusée");
+        }
+
+        [UnityTest]
+        public IEnumerator Ep08_EpingleALEnvers_ConseilSansPenalite_PasEnBoucle()
+        {
+            scene = new TestScene("epingler");
+            var infos = new System.Collections.Generic.List<string>();
+            GameEvents.InfoShown += (title, body) => infos.Add(body);
+            GameObject go = scene.Create("Emplacement");
+            go.AddComponent<SphereCollider>().isTrigger = true;
+            var socket = go.AddComponent<SocketEpingle>();
+            Transform attach = scene.Create("Attache").transform;
+            attach.SetParent(go.transform, false);
+            attach.localRotation = Quaternion.Euler(0f, 0f, -45f);
+            socket.attachTransform = attach;
+            yield return null;
+
+            GameObject pin = NewPin();
+            pin.transform.rotation = Quaternion.Euler(180f, 0f, 0f); // tête en bas
+            Assert.IsFalse(socket.BienOrientee(pin.transform));
+            pin.transform.rotation = Quaternion.Euler(0f, 0f, -30f);
+            Assert.IsTrue(socket.BienOrientee(pin.transform));
+            Assert.IsTrue(socket.BienOrientee(scene.Create("Autre").transform), "Les autres objets ne sont pas concernés");
+
+            Assert.IsTrue(socket.SignalerMauvaisSens());
+            Assert.IsFalse(socket.SignalerMauvaisSens(), "Pas de conseil répété à chaque image");
+            CollectionAssert.AreEqual(new[] { SocketEpingle.MessageMauvaisSens }, infos);
+            Assert.IsEmpty(scene.Mistakes, "Un conseil, pas une erreur");
+        }
     }
 }

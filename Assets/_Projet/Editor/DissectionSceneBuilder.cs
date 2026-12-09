@@ -174,7 +174,7 @@ namespace Projet.EditorTools
                 var sphere = socketGo.AddComponent<SphereCollider>();
                 sphere.isTrigger = true;
                 sphere.radius = 0.04f;
-                socketGo.AddComponent<XRSocketInteractor>().interactionLayers = LayerPin;
+                socketGo.AddComponent<SocketEpingle>().interactionLayers = LayerPin; // pointe vers la planche obligatoire
                 socketGo.AddComponent<PinSocket>().counter = pinCounter;
                 // Entre au-dessus de la patte, penchée vers l'extérieur (à l'opposé du centre de la grenouille)
                 AddPinAttach(socketGo, legPositions[i] + new Vector3(0f, 0.0125f, 0f), legPositions[i]);
@@ -426,7 +426,7 @@ namespace Projet.EditorTools
             var sphere = socketGo.AddComponent<SphereCollider>();
             sphere.isTrigger = true;
             sphere.radius = 0.035f;
-            socketGo.AddComponent<XRSocketInteractor>().interactionLayers = LayerPin;
+            socketGo.AddComponent<SocketEpingle>().interactionLayers = LayerPin; // pointe vers la planche obligatoire
             socketGo.AddComponent<PinSocket>().counter = pinCounter;
             // Entre dans la peau couchée sur la planche, penchée vers l'extérieur
             AddPinAttach(socketGo, new Vector3(socketGo.transform.localPosition.x, 0.003f, 0f), new Vector3(side, 0f, 0f));
