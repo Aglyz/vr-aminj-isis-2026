@@ -5,6 +5,7 @@ using Projet.Interactions;
 using Projet.Pedagogie;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics;
 
 namespace Projet.Tests
 {
@@ -117,6 +118,22 @@ namespace Projet.Tests
             var source = socket.GetComponent<AudioSource>();
             Assert.IsNotNull(source);
             Assert.AreEqual(1f, source.spatialBlend, "Son placé sur la patte");
+        }
+
+        // Itération 7
+        [UnityTest]
+        public IEnumerator Ep07_EpinglePlantee_VibrationCourte()
+        {
+            scene = new TestScene("epingler", "suite");
+            PinSocket socket = Socket("epingler", out _);
+            scene.Create("Manette").AddComponent<HapticImpulsePlayer>();
+            yield return null;
+
+            socket.OnPinPlaced(scene.Create("Scalpel"));
+            Assert.AreEqual(0, socket.LastPulseCount, "Pas de vibration pour un autre objet");
+            socket.OnPinPlaced(NewPin());
+            Assert.AreEqual(1, socket.LastPulseCount, "La manette vibre quand l'épingle se plante");
+            Assert.LessOrEqual(socket.hapticDuration, 0.1f, "Vibration sèche, plus courte que celle d'une erreur");
         }
     }
 }

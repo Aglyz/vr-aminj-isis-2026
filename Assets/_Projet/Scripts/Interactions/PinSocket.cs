@@ -27,6 +27,13 @@ namespace Projet.Interactions
         [Tooltip("Son joué quand l'épingle se plante (vide = son généré par ProceduralAudio).")]
         public AudioClip plantClip;
 
+        [Tooltip("Vibration courte et sèche quand la pointe traverse la patte.")]
+        public float hapticAmplitude = 0.6f;
+        public float hapticDuration = 0.05f;
+
+        /// <summary>Nombre de manettes qui ont vibré au dernier plantage (tests).</summary>
+        public int LastPulseCount { get; private set; }
+
         /// <summary>Nombre de fois où le son de plantage a été joué (tests).</summary>
         public int PlantSoundCount { get; private set; }
 
@@ -77,6 +84,7 @@ namespace Projet.Interactions
                 plantStart = Time.time; // ... et s'enfonce
             }
             PlayPlantSound();
+            LastPulseCount = XRBindings.PulseControllers(hapticAmplitude, hapticDuration);
             if (counter != null) counter.Increment();
             UpdateGuide();
         }
