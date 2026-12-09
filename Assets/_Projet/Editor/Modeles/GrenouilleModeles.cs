@@ -245,6 +245,8 @@ namespace Projet.EditorTools
                     Mat("Corps_Gras", new Color(0.98f, 0.72f, 0.25f)), Mat("Rein", new Color(0.45f, 0.1f, 0.1f)) };
                 // Cœur : 0 ventricule, 1 oreillettes (rouge sombre), 2 bulbe artériel et troncs (rose clair)
                 case "Coeur": return new[] { actuel, Mat("Oreillettes", new Color(0.45f, 0.05f, 0.12f)), Mat("Bulbe_Arteriel", new Color(0.95f, 0.55f, 0.6f)) };
+                // Intestin : 0 anses, 1 mésentère (membrane pâle), 2 vaisseaux du mésentère
+                case "Intestin": return new[] { actuel, Mat("Mesentere", new Color(0.96f, 0.82f, 0.78f)), Mat("Liaison_Vaisseau", new Color(0.7f, 0.12f, 0.18f)) };
                 // Foie : 0 lobes, 1 vésicule biliaire (verte, stocke la bile)
                 case "Foie": return new[] { actuel, Mat("Vesicule_Biliaire", new Color(0.25f, 0.55f, 0.2f)) };
                 default: return new[] { actuel, actuel };

@@ -42,6 +42,7 @@ COULEURS = {
     "Rein": (0.45, 0.1, 0.1),
     "Oreillette": (0.45, 0.05, 0.12),
     "Bulbe": (0.95, 0.55, 0.6),
+    "Mesentere": (0.96, 0.82, 0.78),
     "Repere": (0.9, 0.15, 0.15),
 }
 
@@ -532,6 +533,16 @@ def intestin():
     m.ajouter(tube(chemin, [0.0055 + 0.0006 * math.sin(i * 1.7) for i in range(len(chemin))], cotes=8, aplatir=0.8))
     gros = catmull([(-0.03, 0.002, -0.018), (-0.014, 0.002, -0.026), (-0.002, 0.001, -0.036), (0.0, 0.0, -0.05)], 3)
     m.ajouter(tube(gros, [lerp(0.006, 0.0095, min(1, i / 4)) for i in range(len(gros))], cotes=9, aplatir=0.8))
+    # Mésentère (sous-maillage 1) : fine membrane qui tient les anses de l'iléon, sous les anses,
+    # parcourue de petits vaisseaux (sous-maillage 2) qui partent de sa racine vers chaque anse.
+    contour = [(-0.031, -0.0035, 0.02), (0.0, -0.0035, 0.024), (0.028, -0.0035, 0.018), (0.029, -0.0035, -0.01),
+               (0.0, -0.0035, -0.014), (-0.031, -0.0035, -0.016)]
+    m.ajouter(plaque(contour, 0.0008), materiau=1)
+    racine = (0.0, -0.0025, 0.004)
+    for bout in [(-0.026, -0.0025, 0.017), (0.024, -0.0025, 0.017), (-0.026, -0.0025, -0.01), (0.024, -0.0025, -0.008),
+                 (-0.024, -0.0025, 0.004), (0.024, -0.0025, 0.004)]:
+        milieu = add(mul(add(racine, bout), 0.5), (0.0, 0.0, 0.003 if bout[2] > 0.004 else -0.003))
+        m.ajouter(tube(catmull([racine, milieu, bout], 3), [0.0009, 0.0008, 0.0007, 0.0006, 0.0005, 0.0005, 0.0004], cotes=4), materiau=2)
     return m
 
 
@@ -688,7 +699,7 @@ def construire():
         "Poumon_D": (poumon_gauche().miroir_x(), ["Poumon"], (-px, py, pz)),
         "Foie": (foie(), ["Foie", "Vesicule"], POSITIONS["Foie"]),
         "Estomac": (estomac(), ["Estomac"], POSITIONS["Estomac"]),
-        "Intestin": (intestin(), ["Intestin"], POSITIONS["Intestin"]),
+        "Intestin": (intestin(), ["Intestin", "Mesentere", "Vaisseau"], POSITIONS["Intestin"]),
     }
     for organe in ("Coeur", "Foie", "Estomac", "Intestin"):
         mat = "Vaisseau" if organe == "Coeur" else "Conduit"

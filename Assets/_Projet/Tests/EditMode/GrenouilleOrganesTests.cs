@@ -141,5 +141,23 @@ namespace Projet.Tests
             Assert.Greater(oreillettes.center.z, ventricule.center.z, "Oreillettes en avant (vers la tête)");
             Assert.Greater(oreillettes.size.x, ventricule.size.x, "Deux oreillettes côte à côte, plus larges que le ventricule");
         }
+
+        [Test]
+        public void Org07_LesAnsesDeLIntestinSontTenuesParLeMesentereEtSesVaisseaux()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform intestin = grenouille.transform.Find("Modele_Ouvert/Intestin");
+            Mesh mesh = intestin.GetComponent<MeshFilter>().sharedMesh;
+            Assert.AreEqual(3, mesh.subMeshCount, "Anses, mésentère, vaisseaux");
+            Material[] mats = intestin.GetComponent<Renderer>().sharedMaterials;
+            Assert.AreEqual("Mesentere", mats[1].name);
+            Assert.AreEqual("Liaison_Vaisseau", mats[2].name, "Mêmes vaisseaux que le cœur");
+
+            Bounds anses = mesh.GetSubMesh(0).bounds, membrane = mesh.GetSubMesh(1).bounds;
+            Assert.Less(membrane.size.y, 0.002f, "Membrane fine");
+            Assert.Less(membrane.center.y, anses.center.y, "Sous les anses");
+            Assert.Greater(membrane.size.x, anses.size.x * 0.7f, "Elle relie les anses d'un bord à l'autre");
+            Assert.IsTrue(membrane.Contains(mesh.GetSubMesh(2).bounds.center), "Vaisseaux sur la membrane");
+        }
     }
 }
