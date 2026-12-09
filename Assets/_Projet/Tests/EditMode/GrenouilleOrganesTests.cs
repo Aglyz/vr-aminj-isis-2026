@@ -122,5 +122,24 @@ namespace Projet.Tests
                 Assert.Greater(creux, 0.001f, $"{organe.name} : la liaison passe dans la bague");
             }
         }
+
+        [Test]
+        public void Org06_LesTroisCavitesDuCoeurOntChacuneLeurCouleur()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform coeur = grenouille.transform.Find("Modele_Ouvert/Coeur");
+            Mesh mesh = coeur.GetComponent<MeshFilter>().sharedMesh;
+            Assert.AreEqual(3, mesh.subMeshCount, "Ventricule, oreillettes, bulbe artériel");
+            Material[] mats = coeur.GetComponent<Renderer>().sharedMaterials;
+            Assert.AreEqual(3, mats.Length);
+            Assert.AreEqual("Oreillettes", mats[1].name);
+            Assert.AreEqual("Bulbe_Arteriel", mats[2].name);
+            Assert.Less(mats[1].color.r, mats[0].color.r, "Oreillettes plus sombres que le ventricule");
+            Assert.Greater(mats[2].color.g, mats[0].color.g, "Bulbe plus clair que le ventricule");
+
+            Bounds ventricule = mesh.GetSubMesh(0).bounds, oreillettes = mesh.GetSubMesh(1).bounds;
+            Assert.Greater(oreillettes.center.z, ventricule.center.z, "Oreillettes en avant (vers la tête)");
+            Assert.Greater(oreillettes.size.x, ventricule.size.x, "Deux oreillettes côte à côte, plus larges que le ventricule");
+        }
     }
 }

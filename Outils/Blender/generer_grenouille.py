@@ -40,6 +40,8 @@ COULEURS = {
     "Vesicule": (0.25, 0.55, 0.2),
     "CorpsGras": (0.98, 0.72, 0.25),
     "Rein": (0.45, 0.1, 0.1),
+    "Oreillette": (0.45, 0.05, 0.12),
+    "Bulbe": (0.95, 0.55, 0.6),
     "Repere": (0.9, 0.15, 0.15),
 }
 
@@ -441,21 +443,32 @@ POSITIONS = {
 
 
 def coeur():
-    """Cœur à 3 cavités : 2 oreillettes en avant, 1 ventricule triangulaire pointant vers l'arrière,
-    bulbe artériel (conus arteriosus) qui part du ventricule et se divise en deux troncs."""
+    """Cœur à 3 cavités, chacune de sa couleur pour les reconnaître :
+    ventricule unique (sous-maillage 0, rouge vif) en cône pointant vers l'arrière, avec un léger sillon ;
+    2 oreillettes en avant, plissées (sous-maillage 1, rouge sombre : sang qui revient au cœur) ;
+    bulbe artériel (conus arteriosus) qui part du ventricule et se divise en deux troncs (sous-maillage 2, rose clair)."""
     m = Maillage()
 
     def ventricule(ux, uy, uz):
-        k = 1.0 + 0.6 * uz if uz < 0 else 1.0 - 0.15 * uz  # cône arrondi, pointe vers l'arrière
-        return (ux * 0.012 * k, uy * 0.009 * k, -0.005 + uz * 0.014)
-    m.ajouter(sphere_uv(12, 8, ventricule))
-    m.ajouter(ellipsoide((0.0075, 0.0, 0.009), (0.0078, 0.0065, 0.0065), 10, 6))   # oreillette gauche
-    m.ajouter(ellipsoide((-0.0075, 0.0, 0.009), (0.0078, 0.0065, 0.0065), 10, 6))  # oreillette droite
-    bulbe = catmull([(-0.002, 0.006, 0.0), (-0.003, 0.009, 0.007), (0.0, 0.009, 0.014)], 3)
-    m.ajouter(tube(bulbe, [0.0036 - 0.0002 * i for i in range(len(bulbe))], cotes=7))
+        k = 1.0 + 0.7 * uz if uz < 0 else 1.0 - 0.15 * uz   # cône arrondi, pointe vers l'arrière
+        sillon = 1.0 - 0.06 * math.exp(-(ux / 0.18) ** 2) * max(0.0, uy)  # sillon médian sur la face visible
+        return (ux * 0.0125 * k, uy * 0.0095 * k * sillon, -0.006 + uz * 0.015)
+    m.ajouter(sphere_uv(14, 9, ventricule))
+
+    def oreillette(s):
+        c = (s * 0.0078, 0.0005, 0.0095)
+        def d(ux, uy, uz):
+            pli = 1.0 + 0.07 * math.sin(9 * ux + 5 * uz + s)   # paroi fine et plissée
+            return (c[0] + ux * 0.0082 * pli, c[1] + uy * 0.0066 * pli, c[2] + uz * 0.0068 * pli)
+        return sphere_uv(12, 7, d)
+    m.ajouter(oreillette(1), materiau=1)    # oreillette gauche (sang oxygéné des poumons)
+    m.ajouter(oreillette(-1), materiau=1)   # oreillette droite (sang du corps)
+
+    bulbe = catmull([(-0.002, 0.007, 0.0), (-0.003, 0.0095, 0.007), (0.0, 0.009, 0.014)], 3)
+    m.ajouter(tube(bulbe, [0.0038 - 0.0002 * i for i in range(len(bulbe))], cotes=8), materiau=2)
     for s in (1, -1):  # troncs artériels gauche et droit
         m.ajouter(tube(catmull([(0.0, 0.009, 0.014), (0.006 * s, 0.008, 0.019), (0.011 * s, 0.006, 0.021)], 2),
-                       [0.0025, 0.0023, 0.0021, 0.002, 0.0019], cotes=6))
+                       [0.0025, 0.0023, 0.0021, 0.002, 0.0019], cotes=6), materiau=2)
     return m
 
 
@@ -670,7 +683,7 @@ def construire():
         "Patte_Arriere_D": (patte_arriere().miroir_x(), ["Peau"], (-0.12, 0.005, -0.13)),
         "Patte_Avant_G": (patte_avant(), ["Peau"], (0.1, 0.005, 0.12)),
         "Patte_Avant_D": (patte_avant().miroir_x(), ["Peau"], (-0.1, 0.005, 0.12)),
-        "Coeur": (coeur(), ["Coeur"], POSITIONS["Coeur"]),
+        "Coeur": (coeur(), ["Coeur", "Oreillette", "Bulbe"], POSITIONS["Coeur"]),
         "Poumon_G": (poumon_gauche(), ["Poumon"], (px, py, pz)),
         "Poumon_D": (poumon_gauche().miroir_x(), ["Poumon"], (-px, py, pz)),
         "Foie": (foie(), ["Foie", "Vesicule"], POSITIONS["Foie"]),
