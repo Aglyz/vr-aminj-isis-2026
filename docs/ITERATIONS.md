@@ -47,3 +47,4 @@ Le quiz d'identification des organes est exclu (refusé par l'équipe).
 | 12 | Aide affichée automatiquement après 20 s sans progrès (sans pénalité, jamais en examen) | EditMode 19/19 + 1 ignoré, PlayMode 62/62 | Feedback 8 → 8,5, Apprentissage 6,5 → 7 ; 14,4 → 14,6 | d2c7c88 + scène 150beeb |
 | 13 | Résultats de chaque partie ajoutés à resultats.csv (date, mode, score, erreurs par étape) pour le professeur | 1er essai : 1 test faux (attendu du test), corrigé ; EditMode 20/20 + 1 ignoré, PlayMode 63/63 | Serious game 7 → 8 ; 14,6 → 14,9 | 049d217 + 49d18fe + scène 170c765 |
 | 14 | Anecdote « Le savais-tu ? » en fin de partie, différente à chaque partie | EditMode 20/20 + 1 ignoré, PlayMode 64/64 | Apprentissage 7 → 7,5, Rejouabilité 6 → 6,5 ; 14,9 → 15,1 | daba71d (f953fb3) + scène 3b0f825 |
+| 15 | Remédiations affichées 8 s au lieu de 4 (le temps de lire) | EditMode 20/20 + 1 ignoré, PlayMode 65/65 | Feedback 8,5 → 9 ; 15,1 → 15,3 | de53acb + scène 89d8925 |
