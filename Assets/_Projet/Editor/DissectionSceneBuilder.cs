@@ -356,6 +356,7 @@ namespace Projet.EditorTools
             grab.throwOnDetach = false;
             grab.useDynamicAttach = true; // reste tenue à l'endroit saisi (sinon elle se cale par son centre dans la main)
             frog.AddComponent<FrogHolder>();
+            frog.AddComponent<GrenouilleAPlat>(); // tenue, elle reste à plat près de la planche (ne se retourne pas)
         }
 
         /// <summary>Objet saisissable indispensable : ne traverse ni la table ni le sol (Velocity Tracking + ContinuousDynamic) et revient à sa place s'il est perdu.</summary>

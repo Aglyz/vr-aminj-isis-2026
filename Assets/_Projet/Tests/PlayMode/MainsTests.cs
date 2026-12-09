@@ -205,5 +205,37 @@ namespace Projet.Tests
             yield return null;
             Assert.AreEqual(0, RetourHaptique.Outil(tip, 0.5f, 0.1f));
         }
+
+        // Mains itération 5
+        [UnityTest]
+        public IEnumerator Mains05_GrenouilleTenue_ResteAPlatPresDeLaPlanche()
+        {
+            yield return CreerRig(etape: "epingler");
+            XRGrabInteractable grenouille = CreerObjet("Grenouille_Test");
+            grenouille.movementType = XRBaseInteractable.MovementType.Kinematic;
+            grenouille.useDynamicAttach = true;
+            var aPlat = grenouille.gameObject.AddComponent<GrenouilleAPlat>();
+            Vector3 maison = grenouille.transform.position;
+            yield return null;
+
+            // La main est 50 m plus bas et la manette fait une rotation de 90° (poignet tourné) :
+            // sans contrainte, la grenouille tomberait sous la table, sur le flanc.
+            main.transform.parent.rotation = Quaternion.Euler(30f, 40f, 90f);
+            Saisir(grenouille);
+            for (int i = 0; i < 10; i++) yield return new WaitForFixedUpdate();
+            yield return null;
+
+            Assert.IsTrue(grenouille.isSelected);
+            Transform t = grenouille.transform;
+            Assert.Less(Vector3.Angle(t.up, Vector3.up), 1f, "Ventre toujours vers le haut");
+            Assert.GreaterOrEqual(t.position.y, maison.y - 0.001f, "Ne passe pas sous la planche");
+            Assert.LessOrEqual(Vector3.Distance(new Vector3(t.position.x, 0, t.position.z), new Vector3(maison.x, 0, maison.z)), aPlat.ecartMax + 0.001f, "Reste près de sa place");
+
+            // Contrainte seule : une pose retournée et lointaine revient à plat, à portée.
+            Pose p = aPlat.Contraindre(new Pose(maison + new Vector3(1f, 1f, 0f), Quaternion.Euler(180f, 20f, 0f)));
+            Assert.Less(Vector3.Angle(p.rotation * Vector3.up, Vector3.up), 1f);
+            Assert.AreEqual(maison.y + aPlat.hauteurMax, p.position.y, 0.001f, "Soulevée d'au plus 12 cm");
+            Lacher(grenouille);
+        }
     }
 }
