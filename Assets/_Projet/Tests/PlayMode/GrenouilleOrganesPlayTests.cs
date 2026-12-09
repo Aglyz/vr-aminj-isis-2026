@@ -1,0 +1,83 @@
+using System.Collections;
+using NUnit.Framework;
+using Projet.Interactions;
+using Projet.Pedagogie;
+using UnityEngine;
+using UnityEngine.TestTools;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
+
+namespace Projet.Tests
+{
+    /// <summary>Boucle « modèle grenouille / organes / liaisons / découpe » : tests en jeu (Org01, Org02...).</summary>
+    public class GrenouilleOrganesPlayTests
+    {
+        private TestScene scene;
+
+        [TearDown] public void TearDown()
+        {
+            scene.Dispose();
+            OrganeDetachable.ClearListeners();
+        }
+
+        private OrganeDetachable CreerOrgane(Transform parent)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            go.SetActive(false);
+            go.name = "Organe";
+            go.transform.SetParent(parent, false);
+            go.transform.localScale = Vector3.one * 0.03f;
+            go.AddComponent<Rigidbody>();
+            go.AddComponent<XRGrabInteractable>();
+            go.AddComponent<OrganInfo>();
+            var detachable = go.AddComponent<OrganeDetachable>();
+            go.SetActive(true);
+            return detachable;
+        }
+
+        private static LiaisonOrgane CreerLiaison(Transform parent, OrganeDetachable organe, out Mesh entiere, out Mesh coupee)
+        {
+            var go = new GameObject("Liaison_Organe");
+            go.transform.SetParent(parent, false);
+            entiere = new Mesh { name = "entiere" };
+            coupee = new Mesh { name = "coupee" };
+            go.AddComponent<MeshFilter>().sharedMesh = entiere;
+            go.AddComponent<MeshRenderer>();
+            var liaison = go.AddComponent<LiaisonOrgane>();
+            liaison.organe = organe;
+            liaison.maillageCoupe = coupee;
+            return liaison;
+        }
+
+        [UnityTest]
+        public IEnumerator Org01_CouperLOrgane_TrancheSaLiaison_EtLaLiaisonEstCacheeSousLaPeau()
+        {
+            scene = new TestScene("rabats", "identifier");
+            GameObject frog = scene.Create("Grenouille");
+            var open = new GameObject("Modele_Ouvert");
+            open.transform.SetParent(frog.transform, false);
+            OrganeDetachable organe = CreerOrgane(open.transform);
+            LiaisonOrgane liaison = CreerLiaison(open.transform, organe, out Mesh entiere, out Mesh coupee);
+            var hider = frog.AddComponent<OrganesSousLaPeau>();
+            hider.openModel = open.transform;
+            hider.flaps = new FlapOpener[0];
+            yield return null;
+
+            Assert.IsFalse(liaison.GetComponent<Renderer>().enabled, "Liaison cachée sous la peau, comme les organes");
+            hider.Reveal();
+            Assert.IsTrue(liaison.GetComponent<Renderer>().enabled, "Liaison visible avec les organes");
+            Assert.AreSame(entiere, liaison.GetComponent<MeshFilter>().sharedMesh);
+            Assert.IsFalse(liaison.EstCoupee);
+
+            organe.Couper();
+            yield return null;
+            Assert.IsTrue(liaison.EstCoupee, "Organe détaché : liaison tranchée");
+            Assert.AreSame(coupee, liaison.GetComponent<MeshFilter>().sharedMesh, "Il ne reste que le moignon");
+
+            organe.RemettreEnPlace();
+            yield return null;
+            Assert.AreSame(coupee, liaison.GetComponent<MeshFilter>().sharedMesh, "Un organe remis en place reste détaché");
+            Object.Destroy(entiere);
+            Object.Destroy(coupee);
+        }
+    }
+}

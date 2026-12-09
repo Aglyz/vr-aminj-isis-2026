@@ -118,6 +118,7 @@ namespace Projet.EditorTools
                 piece.localScale = Vector3.one;
                 PlacerOrgane(piece, modele);
                 RendreDetachable(piece, modele);
+                AjouterLiaison(piece, modele);
                 filtre.sharedMesh = mesh;
                 rendu.sharedMaterials = Materiaux(modele, rendu.sharedMaterial, peau, mesh.subMeshCount);
                 RemplacerCollider(piece.gameObject, mesh);
@@ -173,6 +174,33 @@ namespace Projet.EditorTools
             sphere.radius = 1.2f; // un peu plus large que la marque : plus facile à couper en VR
             marque.AddComponent<PointSection>().organe = detachable;
             detachable.pointSection = marque;
+        }
+
+        /// <summary>
+        /// Liaison visible de l'organe (vaisseaux, bronche, œsophage...) : modèle « Liaison_&lt;organe&gt; » dans le
+        /// repère de Modele_Ouvert, placée à côté de l'organe. Une fois l'organe détaché, elle devient le moignon
+        /// « Liaison_&lt;organe&gt;_Coupee ».
+        /// </summary>
+        private static void AjouterLiaison(Transform piece, string modele)
+        {
+            var detachable = piece.GetComponent<OrganeDetachable>();
+            if (detachable == null) return;
+            string nomModele = "Liaison_" + ModelePour(piece, modele);
+            Mesh entiere = AssetDatabase.LoadAssetAtPath<Mesh>($"{DossierModeles}/{nomModele}.fbx");
+            Mesh coupee = AssetDatabase.LoadAssetAtPath<Mesh>($"{DossierModeles}/{nomModele}_Coupee.fbx");
+            if (entiere == null) return;
+
+            string nom = $"Liaison_{piece.name}";
+            Transform ancienne = piece.parent.Find(nom);
+            if (ancienne != null) Object.DestroyImmediate(ancienne.gameObject);
+            var go = new GameObject(nom);
+            go.transform.SetParent(piece.parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = entiere;
+            Color couleur = modele == "Coeur" ? new Color(0.7f, 0.12f, 0.18f) : new Color(0.92f, 0.75f, 0.7f);
+            go.AddComponent<MeshRenderer>().sharedMaterial = Mat(modele == "Coeur" ? "Liaison_Vaisseau" : "Liaison_Conduit", couleur);
+            var liaison = go.AddComponent<LiaisonOrgane>();
+            liaison.organe = detachable;
+            liaison.maillageCoupe = coupee;
         }
 
         /// <summary>Les ciseaux de la scène coupent aussi les points d'attache.</summary>

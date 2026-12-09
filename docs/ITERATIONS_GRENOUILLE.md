@@ -1,0 +1,13 @@
+# Itérations : modèle de la grenouille, organes, liaisons et découpe
+
+Branche séparée `claude/project-thread-u1neh0`, pas encore intégrée au jeu (décision de L).
+Même méthode que `ITERATIONS.md` : un petit changement par itération, gardé seulement si tous les tests
+Unity passent (copie séparée du projet sur le PC de L, Unity 6000.3.5f1 en batchmode).
+Point avec L toutes les 10 itérations pour décider de continuer.
+
+Les modèles sont générés par `Outils/Blender/generer_grenouille.py` (bpy 5.3) ; les tests de cette boucle
+sont `GrenouilleOrganesTests` (EditMode) et `GrenouilleOrganesPlayTests` (PlayMode), un par itération (OrgNN).
+
+| # | Changement | Tests | Commit |
+|---|---|---|---|
+| 1 | Liaisons visibles : crosses aortiques du cœur, bronches, œsophage, cholédoque du foie, rectum vers le cloaque. Elles partent du point d'attache ; couper l'organe tranche la liaison et laisse un moignon côté corps. Cachées sous la peau comme les organes. | en cours | |

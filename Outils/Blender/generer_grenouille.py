@@ -491,6 +491,63 @@ def intestin():
 
 
 # ---------------------------------------------------------------------------------------------
+# Liaisons (vaisseaux, bronches, œsophage, cholédoque, rectum) : relient chaque organe au corps.
+# Dans le repère Grenouille (= Modele_Ouvert). Chaque liaison part du point d'attache de l'organe
+# (POINTS_SECTION, là où on coupe) et rejoint le corps. La version « _Coupee » ne garde que le
+# moignon côté corps, une fois l'organe détaché.
+# ---------------------------------------------------------------------------------------------
+
+# Point d'attache dans le repère de l'organe (identique à GrenouilleModeles.PointsSection, côté X+ pour le poumon)
+POINTS_SECTION = {
+    "Coeur": (0.0, 0.009, 0.018),
+    "Poumon": (-0.007, 0.002, 0.029),
+    "Foie": (0.0, 0.006, 0.0),
+    "Estomac": (-0.022, 0.005, 0.05),
+    "Intestin": (0.0, 0.003, -0.05),
+}
+
+# Couleur de rendu des liaisons (le vrai matériau est créé par GrenouilleModeles dans Unity)
+COULEURS["Vaisseau"] = (0.7, 0.12, 0.18)
+COULEURS["Conduit"] = (0.92, 0.75, 0.7)
+
+
+def point_section(organe, cote=1):
+    o = POSITIONS[organe]
+    s = POINTS_SECTION[organe]
+    return (cote * o[0] + cote * s[0], o[1] + s[1], o[2] + s[2])
+
+
+def chemins_liaison(organe, cote=1):
+    """Polylignes de contrôle (du point d'attache vers le corps) et rayon de chaque liaison."""
+    a = point_section(organe, cote)
+    if organe == "Coeur":   # deux crosses aortiques qui partent vers la tête puis plongent sur les côtés
+        return [([a, (0.012 * s, 0.047, 0.104), (0.028 * s, 0.036, 0.114), (0.04 * s, 0.018, 0.112)], 0.0022)
+                for s in (1, -1)]
+    if organe == "Poumon":  # bronche vers le larynx, sur la ligne médiane
+        return [([a, (cote * 0.024, 0.024, 0.123), (cote * 0.008, 0.02, 0.127), (0.0, 0.016, 0.128)], 0.0018)]
+    if organe == "Foie":    # canal cholédoque et veine porte vers le duodénum
+        return [([a, (0.004, 0.034, 0.028), (0.01, 0.029, 0.004), (0.013, 0.026, -0.036)], 0.0018)]
+    if organe == "Estomac": # œsophage vers la bouche, sous le cœur
+        return [([a, (0.008, 0.03, 0.06), (0.003, 0.024, 0.095), (0.0, 0.018, 0.122)], 0.0028)]
+    if organe == "Intestin":  # rectum vers le cloaque
+        return [([a, (-0.004, 0.024, -0.13), (0.0, 0.017, -0.14), (0.0, 0.012, -0.146)], 0.0034)]
+    raise ValueError(organe)
+
+
+def liaison(organe, cote=1, coupee=False):
+    """Tube(s) lisse(s) le long des chemins. Coupée : ne garde que la moitié côté corps."""
+    m = Maillage()
+    for ctrl, r in chemins_liaison(organe, cote):
+        chemin = catmull(ctrl, 4)
+        if coupee:
+            chemin = chemin[len(chemin) // 2:]
+        n = len(chemin)
+        rayons = [r * (1.0 - 0.15 * i / max(1, n - 1)) for i in range(n)]
+        m.ajouter(tube(chemin, rayons, cotes=6))
+    return m
+
+
+# ---------------------------------------------------------------------------------------------
 # Blender : création des objets, export FBX, rendus de contrôle
 # ---------------------------------------------------------------------------------------------
 
@@ -557,7 +614,7 @@ def construire():
     """Retourne {nom: (maillage, matériaux, position de l'objet dans le repère Grenouille)}.
     Suffixe _G / _D = côté GAUCHE / DROIT DE L'ANIMAL (sur le dos : gauche en X+, droite en X-)."""
     px, py, pz = POSITIONS["Poumon"]
-    return {
+    pieces = {
         "Corps": (corps(), ["Peau", "Ventre", "Oeil"], (0, 0, 0)),
         "Cavite": (cavite(), ["Peau", "Cavite", "Oeil"], (0, 0, 0)),
         "Rabat_G": (rabat_x_positif(), ["Peau"], (0.0425, PIVOT_Y, 0)),
@@ -573,6 +630,14 @@ def construire():
         "Estomac": (estomac(), ["Estomac"], POSITIONS["Estomac"]),
         "Intestin": (intestin(), ["Intestin"], POSITIONS["Intestin"]),
     }
+    for organe in ("Coeur", "Foie", "Estomac", "Intestin"):
+        mat = "Vaisseau" if organe == "Coeur" else "Conduit"
+        pieces[f"Liaison_{organe}"] = (liaison(organe), [mat], (0, 0, 0))
+        pieces[f"Liaison_{organe}_Coupee"] = (liaison(organe, coupee=True), [mat], (0, 0, 0))
+    for suffixe, cote in (("G", 1), ("D", -1)):
+        pieces[f"Liaison_Poumon_{suffixe}"] = (liaison("Poumon", cote), ["Conduit"], (0, 0, 0))
+        pieces[f"Liaison_Poumon_{suffixe}_Coupee"] = (liaison("Poumon", cote, coupee=True), ["Conduit"], (0, 0, 0))
+    return pieces
 
 
 def vider_scene():
@@ -627,6 +692,7 @@ def rendus(dossier, objets, positions):
 
     pattes = ["Patte_Arriere_G", "Patte_Arriere_D", "Patte_Avant_G", "Patte_Avant_D"]
     organes = ["Coeur", "Poumon_G", "Poumon_D", "Foie", "Estomac", "Intestin"]
+    organes += [n for n in objets if n.startswith("Liaison_") and not n.endswith("_Coupee")]
     vue("1_fermee.png", ["Corps"] + pattes, (0.0, 0.42, -0.42), (0, 0, 0.0))
     vue("0_tete.png", ["Corps"] + pattes, (0.2, 0.12, 0.3), (0, 0, 0.07))
     # Rabats ouverts : rotation autour de leur pivot (comme FlapOpener)
