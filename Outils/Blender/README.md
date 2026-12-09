@@ -84,3 +84,12 @@ Itérations 51 à 60 (ouverture du corps, les deux rabats de peau) :
 - **Vaisseaux** (`vaisseaux_cutanes()`) : veine cutanée et ses branches sur la face interne.
 - La jambe arrière (genou, cheville) est écartée pour ne pas croiser les rabats ouverts.
 - `--rendus` produit aussi `8_rabats_fermes.png`.
+
+Itérations 61 à 70 (pli de peau entre le flanc et les rabats ouverts) :
+
+- **Pli** (`pli_rabat_x_positif()`, FBX `Pli_G` / `Pli_D`, repère : la charnière) : ruban qui part d'une lèvre fine
+  posée sur le ventre (au bord de la cavité près des cuisses et à l'aisselle, `LEVRE_PLI` ailleurs) et rejoint
+  le bord du rabat couché ; jamais sous la peau du flanc. Dessus : face interne ; dessous : peau.
+- **Veine musculo-cutanée** (`RANG_VEINE_PLI`) : de la veine du rabat jusqu'à la paroi, en passant par le pli.
+- Dans Unity, `DissectionSceneBuilder` crée `Pli_Rabat_Gauche/Droit`, activés par `FlapOpener.activateNearEnd`.
+- `--rendus` produit aussi `9_pli_rasant.png` (vue rasante du flanc).
