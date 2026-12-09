@@ -18,6 +18,7 @@ namespace Projet.Pedagogie
             "Le têtard respire avec des branchies ; l'adulte avec des poumons et sa peau : c'est la métamorphose.",
             "La bile fabriquée par le foie est stockée dans la vésicule biliaire, puis aide à digérer les graisses.",
             "Comme chez nous, l'intestin grêle de la grenouille absorbe les nutriments, et le gros intestin l'eau.",
+            "En TP, les épingles se plantent penchées vers l'extérieur : leurs têtes ne gênent pas les instruments au-dessus du ventre.",
         };
 
         private static int last = -1;

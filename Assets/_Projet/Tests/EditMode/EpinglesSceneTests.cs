@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using Projet.EditorTools;
 using Projet.Interactions;
+using Projet.Pedagogie;
 using UnityEngine;
 
 namespace Projet.Tests
@@ -103,6 +104,22 @@ namespace Projet.Tests
                 Assert.AreEqual(0, socket.guide.GetComponentsInChildren<Collider>(true).Length, "Le fantôme ne gêne pas l'emplacement");
                 Assert.Greater(socket.guide.GetComponentsInChildren<Renderer>(true).Length, 0);
             }
+        }
+
+        // Itération 10
+        [Test]
+        public void Ep10_ConsignesExpliquentLeGeste_EtLeSavaisTu()
+        {
+            BuildPins();
+            ScenarioManager scenario = Object.FindAnyObjectByType<ScenarioManager>();
+            foreach (string id in new[] { "epingler", "epingler-peau" })
+            {
+                ScenarioStep step = scenario.Steps.Find(s => s.id == id);
+                StringAssert.Contains("vers l'extérieur", step.instruction, $"{id} : angle expliqué dans la consigne");
+                StringAssert.Contains("pointe vers la planche", step.hint, $"{id} : geste expliqué dans l'aide");
+                StringAssert.Contains("épingle transparente", step.hint, $"{id} : l'aide renvoie au fantôme");
+            }
+            Assert.IsTrue(System.Array.Exists(LeSavaisTu.Faits, f => f.Contains("épingles")), "Anecdote sur l'épinglage");
         }
     }
 }
