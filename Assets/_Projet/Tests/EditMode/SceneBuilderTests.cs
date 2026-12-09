@@ -52,7 +52,7 @@ namespace Projet.Tests
 
             Assert.IsTrue(scenario.Steps[0].isTutorial && scenario.Steps[1].isTutorial, "Les 2 premières étapes sont le tutoriel");
             Assert.IsFalse(scenario.Steps[2].isTutorial, "La dissection n'est pas du tutoriel");
-            Assert.AreEqual(60, scenario.MaxScore, "6 étapes notées x 10 points");
+            Assert.AreEqual(70, scenario.MaxScore, "7 étapes notées x 10 points");
 
             // Les gants ne disparaissent qu'à la fin de l'étape « gants », jamais pendant le tutoriel
             foreach (var step in scenario.Steps)
