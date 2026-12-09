@@ -916,6 +916,37 @@ namespace Projet.Tests
             }
         }
 
+        [Test]
+        public void Org46_LaJonctionNeFormePasDEclatsDeFacettes()
+        {
+            GameObject grenouille = ConstruireScene();
+            float Angle(Vector3 a, Vector3 b, Vector3 c) => Vector3.Angle(b - a, c - a);
+            foreach (string chemin in new[] { "Patte_ArriereG", "Patte_ArriereD", "Patte_AvantG", "Patte_AvantD" })
+            {
+                Transform t = grenouille.transform.Find(chemin);
+                Mesh mesh = t.GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] v = mesh.vertices;
+                Vector3 G(int i) => grenouille.transform.InverseTransformPoint(t.TransformPoint(v[i]));
+                Vector3 racine = G(0);
+                for (int i = 0; i < v.Length; i++) if (Mathf.Abs(G(i).x) < Mathf.Abs(racine.x)) racine = G(i);
+                int eclats = 0, total = 0;
+                foreach (int sm in new[] { 0, 1 })
+                {
+                    int[] idx = mesh.GetIndices(sm);
+                    for (int k = 0; k < idx.Length; k += 3)
+                    {
+                        Vector3 a = G(idx[k]), b = G(idx[k + 1]), c = G(idx[k + 2]);
+                        if (Mathf.Min((a - racine).magnitude, (b - racine).magnitude, (c - racine).magnitude) > 0.025f) continue;
+                        total++;
+                        if (Mathf.Min(Angle(a, b, c), Angle(b, c, a), Angle(c, a, b)) < 5f) eclats++;
+                    }
+                }
+                // Congé froissé = triangles en éclats (un angle de moins de 5°) autour de la racine.
+                Assert.Greater(total, 100, chemin);
+                Assert.LessOrEqual(eclats, 6, $"{chemin} : {eclats} triangles en éclats sur {total} à la jonction");
+            }
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;

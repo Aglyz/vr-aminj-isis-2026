@@ -594,10 +594,10 @@ def conge(chemin, rayons, decalage, cotes, aplatir, rangees=4):
     du corps à plat et se relève pour épouser le membre, au lieu d'une simple intersection de deux volumes.
     Calculé dans le repère de la patte ; decalage la place dans le repère Grenouille."""
     m = Maillage()
-    rang = []
+    # surface du membre, angle par angle, pour chaque point du chemin
+    surfs = []
     for k in range(cotes):
         a = 2 * math.pi * k / cotes
-        # point de la surface du membre à l'angle a, pour chaque point du chemin
         surf = []
         for i, c in enumerate(chemin):
             j = min(i, len(chemin) - 2)
@@ -606,29 +606,31 @@ def conge(chemin, rayons, decalage, cotes, aplatir, rangees=4):
             v = cross(d, h)  # même sens de rotation que tube() : faces tournées vers l'extérieur
             o = add(mul(h, math.cos(a) * rayons[i]), mul(v, math.sin(a) * rayons[i]))
             surf.append(add(c, (o[0], o[1] * aplatir, o[2])))
-        # premier passage de la surface du membre hors du corps
+        surfs.append(surf)
+    sorties = []
+    for surf in surfs:
         i0 = next((i for i in range(1, len(surf)) if profondeur_corps(add(surf[i], decalage)) >= 1.0), None)
         if i0 is None:
             return Maillage()
+        sorties.append(i0)
+    # Itération 46 : côté membre, le congé s'arrête sur UN anneau du membre, juste après la dernière sortie,
+    # au lieu d'un point différent par angle (qui froissait le congé là où le membre longe le corps).
+    i_anneau = min(len(chemin) - 2, max(sorties) + 2)
+    rang = []
+    for k, surf in enumerate(surfs):
+        i0 = sorties[k]
         sa, sb = profondeur_corps(add(surf[i0 - 1], decalage)), profondeur_corps(add(surf[i0], decalage))
         t = (1.0 - sa) / max(1e-9, sb - sa)
         x0 = add(surf[i0 - 1], mul(sub(surf[i0], surf[i0 - 1]), t))     # sur la ligne de jonction
-        # côté membre : LARGEUR_CONGE plus loin le long du membre
-        lg, i1 = 0.0, i0
-        prec = x0
-        while i1 < len(surf) - 1 and lg + math.dist(prec, surf[i1]) < LARGEUR_CONGE:
-            lg += math.dist(prec, surf[i1])
-            prec = surf[i1]
-            i1 += 1
-        p_membre = surf[i1]
-        t_membre = norm(sub(surf[min(i1 + 1, len(surf) - 1)], surf[i1 - 1]))
+        p_membre = surf[i_anneau]
+        t_membre = norm(sub(chemin[i_anneau + 1], chemin[i_anneau - 1]))
         # côté corps : on s'écarte du membre sur la peau
         axe = chemin[max(0, i0 - 1)]
         radial = sub(x0, axe)
         # on glisse sur la peau : direction radiale du membre projetée dans le plan tangent du corps
         xg, e = add(x0, decalage), 1e-4
-        n_corps = norm(tuple(profondeur_corps(add(xg, tuple(e if q == k else 0.0 for q in range(3))))
-                             - profondeur_corps(sub(xg, tuple(e if q == k else 0.0 for q in range(3)))) for k in range(3)))
+        n_corps = norm(tuple(profondeur_corps(add(xg, tuple(e if q == k2 else 0.0 for q in range(3))))
+                             - profondeur_corps(sub(xg, tuple(e if q == k2 else 0.0 for q in range(3)))) for k2 in range(3)))
         glisse = sub(radial, mul(n_corps, dot(radial, n_corps)))
         if dot(glisse, glisse) < 1e-12:
             glisse = radial
@@ -660,7 +662,8 @@ def conge(chemin, rayons, decalage, cotes, aplatir, rangees=4):
                 uy = q[1] / (DEMI_HAUTEUR * hauteur(uz))
                 pale = uy > 0.6 * math.sqrt(ux * ux + uy * uy)
             else:
-                dd = sub(c, chemin[0])
+                axe_proche = min(chemin, key=lambda q: math.dist(q, c))  # axe du membre au droit de la facette
+                dd = sub(c, axe_proche)
                 pale = dd[1] > 0.45 * math.sqrt(dot(dd, dd))
             m.m.append(1 if pale else 0)
     return m
