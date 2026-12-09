@@ -161,5 +161,15 @@ namespace Projet.Tests
                 StringAssert.DoesNotContain("à droite", step.instruction + step.hint, id);
             }
         }
+
+        // Itération 12
+        [Test]
+        public void Iter12_AideAutomatique_PresenteEtChaqueEtapeASonAide()
+        {
+            ScenarioManager scenario = BuildScene();
+            Assert.IsNotNull(scenario.GetComponent<AideAutomatique>());
+            foreach (ScenarioStep step in scenario.Steps)
+                Assert.IsFalse(string.IsNullOrEmpty(step.hint), $"Étape {step.id} sans aide");
+        }
     }
 }

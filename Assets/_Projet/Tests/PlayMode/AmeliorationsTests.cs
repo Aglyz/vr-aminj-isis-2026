@@ -363,5 +363,38 @@ namespace Projet.Tests
             Assert.AreEqual(1.35f, scalpel.transform.position.x, 1e-4f, "Retour en mode droitier");
             Assert.IsEmpty(scene.Mistakes);
         }
+
+        // Itération 12 : l'aide s'affiche seule si le joueur est bloqué, sans pénalité, jamais en examen
+        [UnityTest]
+        public IEnumerator Iter12_AideAutomatique_ApresUnBlocage_SansPenalite()
+        {
+            scene = new TestScene("a", "b");
+            var aide = scene.Scenario.gameObject.AddComponent<AideAutomatique>();
+            aide.delay = 0.3f;
+            aide.repeatDelay = 0.3f;
+            var infos = new System.Collections.Generic.List<string>();
+            Projet.Core.GameEvents.InfoShown += (title, body) => { if (title == AideAutomatique.Title) infos.Add(body); };
+            yield return null;
+
+            yield return new WaitForSeconds(0.15f);
+            Assert.IsEmpty(infos, "Pas tout de suite");
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual(1, infos.Count);
+            Assert.AreEqual("aide-a", infos[0]);
+            Assert.AreEqual(0, scene.Evaluation.Mistakes, "Aucune pénalité");
+
+            scene.Scenario.TryCompleteStep("a"); // le progrès relance le délai
+            int before = infos.Count;
+            yield return new WaitForSeconds(0.15f);
+            Assert.AreEqual(before, infos.Count);
+            yield return new WaitForSeconds(0.3f);
+            Assert.AreEqual("aide-b", infos[infos.Count - 1]);
+
+            ScenarioManager.ExamModeNextRun = true;
+            scene.Scenario.StartScenario();
+            before = infos.Count;
+            yield return new WaitForSeconds(0.5f);
+            Assert.AreEqual(before, infos.Count, "Pas d'aide en mode examen");
+        }
     }
 }
