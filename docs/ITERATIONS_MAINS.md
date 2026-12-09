@@ -53,8 +53,8 @@ Viser un objet au rayon et serrer le grip pour l'attirer dans la main, y compris
 
 | # | Changement | Tests | Commit |
 |---|---|---|---|
-| 11 | Un instrument, une épingle ou les gants visés au rayon viennent dans la main au lieu de rester au bout du rayon ; la grenouille ne vole pas | en cours | |
-| 12 | Vol vers la main : de près l'objet arrive tout de suite, de loin il vole en 0,15 à 0,45 s selon la distance (on le voit venir), et la main qui attire vibre | en cours | |
-| 13 | Organes : un organe détaché visé au rayon vient dans la main comme un instrument ; un organe encore attaché reste en place (le viser l'identifie seulement) | en cours | |
-| 14 | Lueur : l'objet visé de loin s'allume d'une lueur bleu clair (seulement s'il peut être attiré), et s'éteint quand on ne le vise plus ou qu'on l'a attrapé | en cours | |
-| 15 | Une épingle plantée (ou un organe posé dans la boîte de Petri) ne s'arrache pas au rayon par erreur : il faut aller la retirer à la main ; pas de lueur dessus | en cours | |
+| 11 | Un instrument, une épingle ou les gants visés au rayon viennent dans la main au lieu de rester au bout du rayon ; la grenouille ne vole pas | EditMode 28/29 + 1 ignoré, PlayMode 88/88 (1 correctif au 1er essai) | jusqu'à 4a60a22 + scène 978655d |
+| 12 | Vol vers la main : de près l'objet arrive tout de suite, de loin il vole en 0,15 à 0,45 s selon la distance (on le voit venir), et la main qui attire vibre | EditMode 28/29 + 1 ignoré, PlayMode 88/88 (1 correctif au 1er essai) | jusqu'à 4a60a22 + scène 978655d |
+| 13 | Organes : un organe détaché visé au rayon vient dans la main comme un instrument ; un organe encore attaché reste en place (le viser l'identifie seulement) | EditMode 28/29 + 1 ignoré, PlayMode 88/88 (1 correctif au 1er essai) | jusqu'à 4a60a22 + scène 978655d |
+| 14 | Lueur : l'objet visé de loin s'allume d'une lueur bleu clair (seulement s'il peut être attiré), et s'éteint quand on ne le vise plus ou qu'on l'a attrapé | EditMode 28/29 + 1 ignoré, PlayMode 88/88 (1 correctif au 1er essai) | jusqu'à 4a60a22 + scène 978655d |
+| 15 | Une épingle plantée (ou un organe posé dans la boîte de Petri) ne s'arrache pas au rayon par erreur : il faut aller la retirer à la main ; pas de lueur dessus | EditMode 28/29 + 1 ignoré, PlayMode 88/88 (1 correctif au 1er essai) | jusqu'à 4a60a22 + scène 978655d |
