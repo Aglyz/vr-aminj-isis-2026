@@ -75,7 +75,12 @@ namespace Projet.Tests
                 Assert.IsNotNull(GameObject.Find(lost).GetComponent<Reapparition>(), $"{lost} réapparaît s'il est perdu");
             Assert.IsNotNull(GameObject.Find("Sol").GetComponent<UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationArea>(), "Sol : zone de téléportation");
 
-            // Tutoriel, fin de partie, sons
+            // Organes sous la peau jusqu'à l'ouverture d'un rabat
+            var underSkin = GameObject.Find("Grenouille").GetComponent<OrganesSousLaPeau>();
+            Assert.IsNotNull(underSkin, "Organes cachés avant l'ouverture");
+            Assert.AreEqual(2, underSkin.flaps.Length, "Les deux rabats révèlent les organes");
+
+                        // Tutoriel, fin de partie, sons
             Assert.IsNotNull(GameObject.Find("Coin_Tutoriel/Bouton_Vert"), "Bouton du tutoriel");
             Assert.IsNotNull(GameObject.Find("Coin_Tutoriel/Cube_Entrainement"), "Cube du tutoriel");
             Assert.IsNotNull(Object.FindAnyObjectByType<ShowWhenFinished>().target, "Bouton Recommencer relié");

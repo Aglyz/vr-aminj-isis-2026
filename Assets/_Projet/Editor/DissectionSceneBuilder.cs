@@ -217,6 +217,11 @@ namespace Projet.EditorTools
             // Appelé après les ciseaux : l'outil leur ajoute une lame coupante.
             GrenouilleModeles.Appliquer(frog);
 
+            // Organes cachés sous la peau jusqu'à l'ouverture d'un rabat (pas de fiche ni de saisie avant).
+            var underSkin = frog.AddComponent<OrganesSousLaPeau>();
+            underSkin.openModel = open.transform;
+            underSkin.flaps = open.GetComponentsInChildren<FlapOpener>(true);
+
             // Organes : étape d'identification
             var identification = frog.AddComponent<OrganIdentificationStep>();
             identification.StepId = "identifier";

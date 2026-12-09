@@ -268,6 +268,37 @@ namespace Projet.Tests
             Assert.AreEqual(1, path.NextIndex, "La pointe doit couper aussi quand la grenouille est tenue en main");
         }
 
+        // --- Organes sous la peau (retour au casque : fiche au survol pendant l'ouverture) -----
+
+        [UnityTest]
+        public IEnumerator Organes_CachesEtSansColliderTantQuAucunRabatNEstOuvert()
+        {
+            scene = new TestScene("rabats", "identifier");
+            GameObject frog = scene.Create("Grenouille");
+            var open = new GameObject("Modele_Ouvert");
+            open.transform.SetParent(frog.transform, false);
+            var heart = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            heart.transform.SetParent(open.transform, false);
+            heart.AddComponent<OrganInfo>();
+            var flapGo = new GameObject("Rabat");
+            flapGo.transform.SetParent(open.transform, false);
+            var flap = flapGo.AddComponent<FlapOpener>();
+            flap.duration = 0.05f;
+            var hider = frog.AddComponent<OrganesSousLaPeau>();
+            hider.openModel = open.transform;
+            hider.flaps = new[] { flap };
+            yield return null;
+
+            Assert.IsFalse(heart.GetComponent<Renderer>().enabled, "Organe invisible avant l'ouverture");
+            Assert.IsFalse(heart.GetComponent<Collider>().enabled, "Pas de survol ni de saisie avant l'ouverture");
+
+            flap.Open();
+            yield return new WaitForSeconds(0.2f);
+            Assert.IsTrue(hider.Revealed);
+            Assert.IsTrue(heart.GetComponent<Renderer>().enabled, "Organe visible dès le premier rabat ouvert");
+            Assert.IsTrue(heart.GetComponent<Collider>().enabled);
+        }
+
         // --- Rabats ------------------------------------------------------------------------
 
         [UnityTest]
