@@ -1228,6 +1228,27 @@ namespace Projet.Tests
             }
         }
 
+        [Test]
+        public void Org58_LeBoutArriereDesRabatsEstAssezLargePourCacherLaTranche()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (FlapOpener rabat in grenouille.GetComponentsInChildren<FlapOpener>(true))
+            {
+                Transform peau = rabat.transform.Find("Peau");
+                var points = new System.Collections.Generic.List<Vector3>();
+                float zMin = float.MaxValue;
+                foreach (Vector3 v in peau.GetComponent<MeshFilter>().sharedMesh.vertices)
+                {
+                    Vector3 p = grenouille.transform.InverseTransformPoint(peau.TransformPoint(v));
+                    points.Add(p); zMin = Mathf.Min(zMin, p.z);
+                }
+                float largeur = 0f;
+                foreach (Vector3 p in points) if (p.z < zMin + 0.001f) largeur = Mathf.Max(largeur, Mathf.Abs(p.x));
+                // Avant l'itération 58 : bout arrière de 12,7 mm, la tranche rouge de la cavité dépassait sur les côtés.
+                Assert.Greater(largeur, 0.018f, $"{rabat.name} : bout arrière large de {largeur * 1000f:F1} mm");
+            }
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;

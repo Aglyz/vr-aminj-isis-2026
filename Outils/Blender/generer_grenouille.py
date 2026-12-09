@@ -483,6 +483,9 @@ def rabat_x_positif():
         # Itération 52 : contour du rabat calé sur l'ouverture de la cavité (ellipse r < 0,95), un peu plus large
         # pour la recouvrir : bouts arrondis au lieu d'une dalle rectangulaire.
         frac = min(0.995, math.sqrt(max(0.0, 1.0 - (1.05 * uz) ** 2)) * 0.97 + 0.08)
+        if uz < 0:
+            # Itération 58 : bout arrière élargi (vu de la caméra, la tranche rouge de la cavité dépassait du rabat).
+            frac = min(0.995, frac + 0.14 * min(1.0, -uz / 0.95) ** 4)
         for i in range(nu + 1):
             # Itération 56 : les bords de l'incision s'écartent un peu (fente de 2,4 mm sur la ligne médiane)
             x = FENTE_INCISION + (i / nu) * (w * frac - FENTE_INCISION)
