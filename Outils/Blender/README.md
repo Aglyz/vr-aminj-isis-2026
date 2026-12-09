@@ -2,7 +2,9 @@
 
 `generer_grenouille.py` fabrique les modèles low poly de la grenouille de dissection et les exporte en FBX
 dans `Assets/_Projet/Models/Grenouille/` : corps fermé, cavité ouverte, 4 pattes, 2 rabats de peau et
-6 organes (Coeur, Poumon_G, Poumon_D, Foie, Estomac, Intestin). Environ 9 500 triangles en tout, adapté au Quest.
+6 organes (Coeur, Poumon_G, Poumon_D, Foie, Estomac, Intestin), et pour chaque organe : sa liaison au corps
+(`Liaison_*`), le moignon qui reste après la coupe (`Liaison_*_Coupee`), la bague « coupe ici » (`Repere_Coupe_*`)
+et l'organe avec son bout de liaison une fois coupé (`*_Detache`). Grenouille ouverte : environ 14 000 triangles, adapté au Quest.
 
 Les modèles sont 100 % générés par le script : aucune licence tierce.
 
@@ -34,3 +36,14 @@ Disposition (fiches de dissection classiques et relecture SVT du projet) : cœur
 1 ventricule, bulbe artériel) entre les lobes du foie ; foie à 3 lobes (droit, gauche antérieur, gauche
 postérieur) ; poumons en retrait sur les côtés ; estomac en J à gauche ; duodénum, iléon enroulé puis gros
 intestin vers le cloaque. L'outil Unity place les organes à ces positions.
+
+Ajouts des itérations grenouille (voir `docs/ITERATIONS_GRENOUILLE.md`) :
+
+- **Liaisons** : crosses aortiques (cœur), bronches à anneaux de cartilage (poumons), œsophage (estomac),
+  cholédoque (foie), rectum (intestin). Bronches et œsophage aboutissent au larynx, le rectum au cloaque.
+- **Cœur** : ventricule, oreillettes et bulbe artériel en 3 couleurs. **Foie** : 3 lobes en feuille et vésicule
+  biliaire. **Estomac** : plis, pylore et pancréas. **Intestin** : mésentère et ses vaisseaux. **Poumons** : alvéoles.
+- **Fond de la cavité** (non détachable) : corps gras, reins, rate, larynx, vessie à deux lobes, cloaque.
+
+Sous-maillages : chaque couleur est un sous-maillage ; `GrenouilleModeles.Materiaux` crée le matériau
+correspondant dans `Assets/_Projet/Materials/Grenouille`. `--rendus` produit aussi `4_fond.png` (fond de la cavité).

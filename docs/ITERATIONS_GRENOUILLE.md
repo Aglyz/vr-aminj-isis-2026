@@ -36,3 +36,4 @@ Le test ignoré est Iter10 (module Android absent), comme dans `ITERATIONS.md`. 
 | 17 | Larynx et pharynx à l'avant de la cavité, là où aboutissent les bronches et l'œsophage | en cours | |
 | 18 | Cloaque au bout du rectum et vessie à deux lobes juste devant | en cours | |
 | 19 | Test de budget : grenouille ouverte sous 20 000 triangles, chaque pièce sous 3 000 (la cavité en fait 2 844), et chaque FBX du dossier utilisé | en cours | |
+| 20 | Documentation : README des modèles à jour (liaisons, moignons, bagues, organes détachés, fond de la cavité) et rendus de contrôle | en cours | |
