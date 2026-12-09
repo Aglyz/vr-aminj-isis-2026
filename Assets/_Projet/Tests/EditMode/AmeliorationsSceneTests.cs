@@ -195,5 +195,19 @@ namespace Projet.Tests
             Assert.Less(Vector3.Distance(frog, bonus.transform.position), 0.5f, "À portée de main");
             Assert.Greater(bonus.transform.position.y, 0.8f, "Sur la table");
         }
+
+        // Itération 20 : le tutoriel fait découvrir les boutons d'accessibilité
+        [Test]
+        public void Iter20_PremiereConsigne_PresenteLesBoutonsDAccessibilite()
+        {
+            ScenarioManager scenario = BuildScene();
+            string first = scenario.Steps[0].instruction;
+            StringAssert.Contains("Ajuster la hauteur", first);
+            StringAssert.Contains("Gaucher / Droitier", first);
+            // Les libellés cités existent bien dans la scène
+            Assert.IsNotNull(GameObject.Find("Bouton_Hauteur"));
+            Assert.IsNotNull(GameObject.Find("Bouton_Gaucher"));
+            Assert.Less(GameObject.Find("Bouton_Hauteur").transform.position.x, 0f, "À gauche du panneau");
+        }
     }
 }

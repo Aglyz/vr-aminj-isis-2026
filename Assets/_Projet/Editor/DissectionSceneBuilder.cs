@@ -235,7 +235,7 @@ namespace Projet.EditorTools
             // --- Scénario ----------------------------------------------------------------------
             scenario.Steps.Clear();
             ScenarioStep tutoButton = Step("tuto-bouton", "Tutoriel : viser",
-                "Bienvenue au labo ! À ta gauche, vise le gros bouton vert avec le rayon de ta manette, puis appuie sur le bouton de saisie (sur le côté, sous le majeur).",
+                "Bienvenue au labo ! À ta gauche, vise le gros bouton vert avec le rayon de ta manette, puis appuie sur le bouton de saisie (sur le côté, sous le majeur).\n<size=80%>Assis ou gaucher ? Vise les boutons bleus à gauche du panneau : « Ajuster la hauteur » et « Gaucher / Droitier ».</size>",
                 "Pointe la manette vers le bouton vert : quand le rayon le touche, serre le bouton de saisie (sous le majeur).");
             tutoButton.isTutorial = true;
             scenario.Steps.Add(tutoButton);
