@@ -720,7 +720,7 @@ namespace Projet.EditorTools
             var station = new GameObject("Poste_Observation");
             station.transform.position = ObservationPosition;
             GameObject plate = Prim(PrimitiveType.Cube, "Plateau_Observation", station.transform, new Vector3(0f, 0.003f, 0f), new Vector3(0.22f, 0.006f, 0.18f),
-                MatEmissive("Plateau_Observation", new Color(0.55f, 0.85f, 1f), 0.6f), local: true);
+                Mat("Plateau_Observation_Bleu", new Color(0.55f, 0.85f, 1f)), local: true); // sans émission : l'émission le rendait vert
             plate.isStatic = true;
 
             // Petite pancarte derrière le plateau (sans collider)
