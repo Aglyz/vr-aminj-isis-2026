@@ -751,6 +751,14 @@ def materiau(nom):
 
 
 def creer_objet(nom, maillage, materiaux):
+    # Faces triées par matériau : l'import FBX de Unity numérote les sous-maillages dans l'ordre où les matériaux
+    # apparaissent ; triées, le sous-maillage N de Unity est bien le matériau N du script.
+    ordre = sorted(range(len(maillage.f)), key=lambda i: maillage.m[i])
+    trie = Maillage()
+    trie.v = maillage.v
+    trie.f = [maillage.f[i] for i in ordre]
+    trie.m = [maillage.m[i] for i in ordre]
+    maillage = trie
     me = bpy.data.meshes.new(nom)
     me.from_pydata([vers_blender(p) for p in maillage.v], [], maillage.f)
     for i, poly in enumerate(me.polygons):
