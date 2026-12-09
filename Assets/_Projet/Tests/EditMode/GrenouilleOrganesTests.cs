@@ -489,5 +489,19 @@ namespace Projet.Tests
             Mesh avant = grenouille.transform.Find("Patte_AvantG").GetComponent<MeshFilter>().sharedMesh;
             Assert.Greater(arriere.bounds.size.y, avant.bounds.size.y * 1.3f, "Cuisses arrière bien plus épaisses que les bras");
         }
+
+        [Test]
+        public void Org27_LeCloaqueSOuvreAuBoutDuCorps()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (var (chemin, sombre) in new[] { ("Modele_Ferme/Corps", 3), ("Modele_Ouvert/Cavite", 10) })
+            {
+                Mesh mesh = grenouille.transform.Find(chemin).GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] v = mesh.vertices;
+                float arriere = mesh.bounds.min.z;
+                bool cloaque = mesh.GetIndices(sombre).Any(i => v[i].z < arriere + 0.006f && Mathf.Abs(v[i].x) < 0.005f);
+                Assert.IsTrue(cloaque, $"{chemin} : orifice sombre au bout du corps");
+            }
+        }
     }
 }

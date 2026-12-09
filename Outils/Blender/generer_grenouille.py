@@ -274,10 +274,17 @@ def marquer_ventre_et_bouche(m, materiau_ventre, materiau_bouche):
     return m
 
 
+def cloaque_externe(m, materiau):
+    """Orifice du cloaque, petite fente sombre au bout du corps, entre les cuisses."""
+    m.ajouter(ellipsoide((0.0, 0.0025, -DEMI_LONGUEUR + 0.0015), (0.0032, 0.0022, 0.0022), 8, 5), materiau=materiau)
+    return m
+
+
 def corps():
-    """Modèle fermé : corps lisse, ventre et gorge pâles (matériau 1), yeux et bouche (matériau 2)."""
+    """Modèle fermé : corps lisse, ventre et gorge pâles (matériau 1), yeux (2), pupilles, bouche et cloaque (3)."""
     m = sphere_uv(SEGMENTS_CORPS, ANNEAUX_CORPS, point_corps)
     marquer_ventre_et_bouche(m, 1, 3)
+    cloaque_externe(m, 3)
     return yeux_et_bouche(m, pupille=3)
 
 
@@ -323,6 +330,7 @@ def cavite():
                 m.m[idx] = 8
     marquer_ventre_et_bouche(m, None, 10)
     yeux_et_bouche(m, pupille=10)
+    cloaque_externe(m, 10)
     return fond_de_cavite(m)
 
 
