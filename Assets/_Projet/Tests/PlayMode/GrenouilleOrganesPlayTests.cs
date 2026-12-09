@@ -102,5 +102,27 @@ namespace Projet.Tests
             yield return null;
             Object.Destroy(clip);
         }
+
+        [UnityTest]
+        public IEnumerator Org10_LOrganeCoupeFaitUnPetitSursautPuisRetrouveSaTaille()
+        {
+            scene = new TestScene("identifier");
+            GameObject frog = scene.Create("Grenouille");
+            OrganeDetachable organe = CreerOrgane(frog.transform);
+            Vector3 taille = organe.transform.localScale;
+            yield return null;
+
+            organe.Couper();
+            Assert.IsTrue(organe.EnSursaut);
+            float max = 0f;
+            for (float t = 0f; t < organe.dureeSursaut + 0.3f; t += Time.deltaTime)
+            {
+                max = Mathf.Max(max, organe.transform.localScale.x);
+                yield return null;
+            }
+            Assert.Greater(max, taille.x * 1.03f, "L'organe grossit un instant");
+            Assert.IsFalse(organe.EnSursaut);
+            Assert.AreEqual(taille, organe.transform.localScale, "Puis retrouve exactement sa taille");
+        }
     }
 }

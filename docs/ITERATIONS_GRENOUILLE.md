@@ -19,3 +19,4 @@ sont `GrenouilleOrganesTests` (EditMode) et `GrenouilleOrganesPlayTests` (PlayMo
 | 7 | Intestin : mésentère (membrane pâle sous les anses de l'iléon) parcouru de petits vaisseaux | en cours | |
 | 8 | Poumons : surface spongieuse en petites alvéoles (596 triangles par poumon) | en cours | |
 | 9 | Estomac : paroi à plis longitudinaux et pylore (anneau) qui le ferme contre le duodénum | en cours | |
+| 10 | Section : l'organe fait un petit sursaut (grossit de 10 % puis revient) pour montrer qu'il est libre | en cours | |
