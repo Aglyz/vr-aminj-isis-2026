@@ -1249,6 +1249,31 @@ namespace Projet.Tests
             }
         }
 
+        [Test]
+        public void Org59_LesDeuxRabatsOuvertsSontSymetriquesEtLegers()
+        {
+            GameObject grenouille = ConstruireScene();
+            var boites = new System.Collections.Generic.List<Bounds>();
+            foreach (FlapOpener rabat in grenouille.GetComponentsInChildren<FlapOpener>(true))
+            {
+                rabat.transform.localRotation = rabat.transform.localRotation * Quaternion.AngleAxis(rabat.openAngle, rabat.axis);
+                Transform peau = rabat.transform.Find("Peau");
+                Mesh mesh = peau.GetComponent<MeshFilter>().sharedMesh;
+                // Budget VR : deux rabats peu coûteux.
+                Assert.LessOrEqual(mesh.triangles.Length / 3, 1000, $"{rabat.name} : {mesh.triangles.Length / 3} triangles");
+                Bounds b = new Bounds(grenouille.transform.InverseTransformPoint(peau.TransformPoint(mesh.vertices[0])), Vector3.zero);
+                foreach (Vector3 v in mesh.vertices) b.Encapsulate(grenouille.transform.InverseTransformPoint(peau.TransformPoint(v)));
+                boites.Add(b);
+            }
+            Assert.AreEqual(2, boites.Count);
+            Bounds a = boites[0], c = boites[1];
+            // Ouverts, les deux rabats sont le miroir l'un de l'autre (même hauteur, même étendue, de part et d'autre).
+            Assert.Less(Mathf.Abs(a.center.x + c.center.x), 0.001f, "rabats ouverts symétriques en x");
+            Assert.Less(Mathf.Abs(a.center.y - c.center.y), 0.001f, "rabats ouverts à la même hauteur");
+            Assert.Less(Mathf.Abs(a.center.z - c.center.z), 0.001f, "rabats ouverts au même niveau");
+            Assert.Less((a.size - c.size).magnitude, 0.001f, "rabats ouverts de même taille");
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;
