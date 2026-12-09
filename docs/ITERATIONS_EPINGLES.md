@@ -32,6 +32,7 @@ tests `Tests/EditMode/EpinglesSceneTests.cs` et `Tests/PlayMode/EpinglesTests.cs
 | Départ (165c6bb) | 22 réussis + 1 ignoré | 75/75 | |
 | 1 à 3 (6ef131a) | 25 réussis + 1 ignoré | 75/75 | 5a92a1b |
 | 4 à 8 (b287d32) | 26 réussis + 1 ignoré | 82/82 | 7e84ab6 |
+| 9 et 10 (0eec19a) | 27 réussis + 1 ignoré | 83/83 | 57ce7ef |
 
 Le test ignoré est `Iter10_OpenXRAndroid` (module Android absent du PC), comme dans `docs/ITERATIONS.md`.
 
