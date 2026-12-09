@@ -42,3 +42,4 @@ Le quiz d'identification des organes est exclu (refusé par l'équipe).
 | 7 | Mode examen : sans tutoriel ni aide visuelle, record séparé, bouton en fin de partie | idem | Rejouabilité 4,5 → 6 ; 13,1 → 13,5 | 44ddcda |
 | 8 | Veine abdominale sous la ligne d'incision : lame trop enfoncée = erreur | EditMode 16/16, PlayMode 59/59 | Apprentissage 6 → 6,5, Boucle 7 → 7,5 ; 13,5 → 13,8 | e300a0d + scène f7c908d |
 | 9 | Bouton « Ajuster la hauteur » à gauche du panneau (jouer assis ou petit gabarit) | EditMode 17/17, PlayMode 60/60 | Accessibilité 5 → 6, Ergonomie 7,5 → 8 ; 13,8 → 14,1 | ecbeba6 + scène e52144b |
+| 10 | ProjectSetup active Meta Quest Support et les profils Touch pour Android ; test qui le vérifie | EditMode 17/17 + 1 ignoré, PlayMode 60/60 | Pas de gain : le module Android n'est pas installé sur le PC, le réglage reste à appliquer ; 14,1 → 14,1 | 96e211f + correctif asmdef 33d9161 |
