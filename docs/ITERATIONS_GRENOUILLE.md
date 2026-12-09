@@ -42,13 +42,13 @@ Le test ignoré est Iter10 (module Android absent), comme dans `ITERATIONS.md`. 
 
 | # | Changement | Tests | Commit |
 |---|---|---|---|
-| 21 | Cavité vraiment creuse : fond descendu sous le milieu du corps (paroi dorsale de 7 mm), parois plus raides ; organes et liaisons enfoncés de 1,9 cm dedans | en cours | |
-| 22 | Bord de la cavité : la paroi coupée (muscle rouge sombre) fait le tour, entre la peau et le fond | en cours | |
-| 23 | Colonne vertébrale au fond de la cavité : 9 vertèbres et l'urostyle entre les reins (seuil par pièce du test de budget passé à 4 000, cavité 3 420 ; total toujours sous 20 000) | en cours | |
-| 24 | Loges : le fond de la cavité est creusé sous les poumons, le foie et l'estomac (pas sous la colonne ni les reins) | en cours | |
-| 25 | Yeux : iris doré et pupille noire horizontale tournée vers l'extérieur ; bouche sombre bien marquée | en cours | |
-| 26 | Pattes : cuisses plus musclées, genou et talon marqués, dessous pâle comme le ventre (tourné vers le haut) | en cours | |
-| 27 | Cloaque : petit orifice sombre au bout du corps, entre les cuisses (corps fermé et ouvert) | en cours | |
-| 28 | Pieds arrière : palmures au bord festonné en arc entre les orteils, jusqu'au bout des doigts | en cours | |
-| 29 | Peau du ventre et gorge (un peu plus jaune) pâles aussi sur le modèle ouvert, comme sur le corps fermé | en cours | |
-| 30 | Rabats de peau : dessus pâle comme le ventre (rabat fermé), face interne musculaire (rabat ouvert) ; README à jour | en cours | |
+| 21 | Cavité vraiment creuse : fond descendu sous le milieu du corps (paroi dorsale de 7 mm), parois plus raides ; organes et liaisons enfoncés de 1,9 cm dedans | EditMode 39/40 +1 ignoré, PlayMode 81/81 | cc6ad8e + scène 062c627 |
+| 22 | Bord de la cavité : la paroi coupée (muscle rouge sombre) fait le tour, entre la peau et le fond | 1er essai : 6 échecs (ordre des sous-maillages à l'import), corrigé par 922cb38 ; puis EditMode 42/43 +1 ignoré, PlayMode 81/81 | b095ca6 + scène bd6e367 |
+| 23 | Colonne vertébrale au fond de la cavité : 9 vertèbres et l'urostyle entre les reins (seuil par pièce du test de budget passé à 4 000, cavité 3 420 ; total toujours sous 20 000) | idem | 9b8788a + scène bd6e367 |
+| 24 | Loges : le fond de la cavité est creusé sous les poumons, le foie et l'estomac (pas sous la colonne ni les reins) | idem | 045d852 + scène bd6e367 |
+| 25 | Yeux : iris doré et pupille noire horizontale tournée vers l'extérieur ; bouche sombre bien marquée | EditMode 44/45 +1 ignoré, PlayMode 81/81 | ed5e65e + scène f10e4ea |
+| 26 | Pattes : cuisses plus musclées, genou et talon marqués, dessous pâle comme le ventre (tourné vers le haut) | idem | d030d32 + scène f10e4ea |
+| 27 | Cloaque : petit orifice sombre au bout du corps, entre les cuisses (corps fermé et ouvert) | EditMode 46/47 +1 ignoré, PlayMode 81/81 | 7cb8143 + scène 7ecfb27 |
+| 28 | Pieds arrière : palmures au bord festonné en arc entre les orteils, jusqu'au bout des doigts | idem | ef26609 + scène 7ecfb27 |
+| 29 | Peau du ventre et gorge (un peu plus jaune) pâles aussi sur le modèle ouvert, comme sur le corps fermé | EditMode 48/49 +1 ignoré, PlayMode 81/81 | 7316f64 + scène 6effa30 |
+| 30 | Rabats de peau : dessus pâle comme le ventre (rabat fermé), face interne musculaire (rabat ouvert) ; README à jour | idem | 2848c44 + scène 6effa30 |
