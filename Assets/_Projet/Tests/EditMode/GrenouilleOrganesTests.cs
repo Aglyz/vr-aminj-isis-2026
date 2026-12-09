@@ -985,6 +985,18 @@ namespace Projet.Tests
             }
         }
 
+        [Test]
+        public void Org48_LesPattesRestentLegeresMalgreLeConge()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (var (chemin, maximum) in new[] { ("Patte_ArriereG", 1900), ("Patte_ArriereD", 1900), ("Patte_AvantG", 1300), ("Patte_AvantD", 1300) })
+            {
+                int tris = grenouille.transform.Find(chemin).GetComponent<MeshFilter>().sharedMesh.triangles.Length / 3;
+                // Itération 48 : taches des cuisses et anneaux du membre allégés pour garder de la marge sous le budget Quest.
+                Assert.Less(tris, maximum, $"{chemin} : {tris} triangles");
+            }
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;

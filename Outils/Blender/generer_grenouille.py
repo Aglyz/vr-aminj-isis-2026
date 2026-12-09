@@ -331,7 +331,7 @@ def plis_dorso_lateraux(m, materiau):
     return m
 
 
-def taches_membre(m, chemin, rayons, positions, materiau, aplatir=0.75):
+def taches_membre(m, chemin, rayons, positions, materiau, aplatir=0.75, finesse=(7, 4)):
     """Taches sombres sur les deux côtés d'un membre (un peu vers le dos), aux fractions « positions ».
     Chaque tache est une pièce courbe qui épouse le tube du membre (itération 37) : elle ne dépasse pas en bouton."""
     n = len(chemin) - 1
@@ -354,7 +354,7 @@ def taches_membre(m, chemin, rayons, positions, materiau, aplatir=0.75):
                 o = add(mul(h, math.cos(a) * k), mul(v, math.sin(a) * k))
                 p = add(c, add(o, mul(d, z * 0.0045)))
                 return (p[0], c[1] + (p[1] - c[1]) * aplatir, p[2])
-            m.ajouter(sphere_uv(7, 4, f), materiau=materiau)
+            m.ajouter(sphere_uv(*finesse, f), materiau=materiau)
     return m
 
 
@@ -708,8 +708,8 @@ def patte_arriere():
             (-0.078, 0.004, 0.022), (-0.03, 0.008, 0.024), (0.03, 0.009, 0.012),   # hanche -> genou
             (0.012, 0.008, -0.03), (-0.004, 0.006, -0.06),                        # jambe -> cheville
             (0.004, 0.004, -0.09)]                                                 # tarse
-    m, chemin = membre(ctrl, profil, cotes=12, pas=7, decalage=DECALAGE_PATTE_ARRIERE)
-    taches_membre(m, chemin, m.rayons, (0.22, 0.34, 0.6, 0.72), 2)  # bandes sombres de la cuisse et de la jambe
+    m, chemin = membre(ctrl, profil, cotes=12, pas=6, decalage=DECALAGE_PATTE_ARRIERE)
+    taches_membre(m, chemin, m.rayons, (0.22, 0.34, 0.6, 0.72), 2, finesse=(6, 3))  # bandes sombres de la cuisse et de la jambe
     pied = chemin[-1]
     dirs = [((0.75, 0, -1), 0.6), ((0.4, 0, -1), 0.85), ((0.1, 0, -1), 1.0), ((-0.2, 0, -1), 0.8), ((-0.5, 0, -0.9), 0.55)]
     m.ajouter(doigts(pied, dirs, 0.05, 0.0024, palmure=True))
