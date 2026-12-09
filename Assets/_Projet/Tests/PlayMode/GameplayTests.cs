@@ -56,6 +56,24 @@ namespace Projet.Tests
         }
 
         [UnityTest]
+        public IEnumerator Debug_SauteJusquALaDecoupe_EtPasPlusLoin()
+        {
+            scene = new TestScene("tuto", "gants", "epingler", "incision-peau", "rabats");
+            scene.Scenario.Steps[0].isTutorial = true;
+            var debug = scene.Create("Bouton_Debug").AddComponent<DebugSauterEtapes>();
+            yield return null;
+
+            Assert.AreEqual(3, debug.SauterJusquA("incision-peau"));
+            Assert.AreEqual("incision-peau", scene.Scenario.CurrentStep.id);
+            CollectionAssert.AreEqual(new[] { "tuto", "gants", "epingler" }, scene.Completed);
+            Assert.AreEqual(0, debug.SauterJusquA("incision-peau"), "Déjà à la découpe : rien à sauter");
+            Assert.AreEqual(0, debug.SauterJusquA("gants"), "Ne revient jamais en arrière");
+            debug.EtapeSuivante();
+            Assert.AreEqual("rabats", scene.Scenario.CurrentStep.id);
+            Assert.IsEmpty(scene.Mistakes, "Sauter n'est pas une erreur");
+        }
+
+        [UnityTest]
         public IEnumerator Progression_TutorielEtDissectionComptesSeparement()
         {
             scene = new TestScene("t1", "t2", "a", "b", "c");

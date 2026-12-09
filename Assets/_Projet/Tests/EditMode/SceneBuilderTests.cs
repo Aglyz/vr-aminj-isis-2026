@@ -80,6 +80,10 @@ namespace Projet.Tests
             Assert.IsNotNull(underSkin, "Organes cachés avant l'ouverture");
             Assert.AreEqual(2, underSkin.flaps.Length, "Les deux rabats révèlent les organes");
 
+                        var debugButton = GameObject.Find("Bouton_Debug");
+            Assert.IsNotNull(debugButton?.GetComponent<DebugSauterEtapes>(), "Outil de debug présent");
+            Assert.AreEqual("incision-peau", debugButton.GetComponent<DebugSauterEtapes>().etapeCible);
+
                         // Tutoriel, fin de partie, sons
             Assert.IsNotNull(GameObject.Find("Coin_Tutoriel/Bouton_Vert"), "Bouton du tutoriel");
             Assert.IsNotNull(GameObject.Find("Coin_Tutoriel/Cube_Entrainement"), "Cube du tutoriel");

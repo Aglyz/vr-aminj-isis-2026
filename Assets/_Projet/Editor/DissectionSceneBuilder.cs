@@ -236,6 +236,7 @@ namespace Projet.EditorTools
             CreateHeightButton();
             CreatePetriBonus(frog.transform.position);
             CreateLeftHandedButton(frog.transform.position.x);
+            CreateDebugButton();
 
             // --- Scénario ----------------------------------------------------------------------
             scenario.Steps.Clear();
@@ -665,6 +666,14 @@ namespace Projet.EditorTools
             foreach (var item in Object.FindObjectsByType<Reapparition>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (item.GetComponentInParent<HideAfterStep>() == null) // pas le cube du tutoriel
                     mode.objets.Add(item.transform);
+        }
+
+        /// <summary>Outil de debug (bouton rouge sous les boutons de gauche, F1/F2 au clavier) : aller directement à la découpe.</summary>
+        private static void CreateDebugButton()
+        {
+            GameObject button = LabeledButton(null, "Bouton_Debug", "DEBUG :\naller à la découpe", new Vector3(-0.75f, 0.98f, 1.05f),
+                Mat("Bouton_Debug_Rouge", new Color(0.95f, 0.3f, 0.3f)));
+            button.AddComponent<DebugSauterEtapes>();
         }
 
         /// <summary>Bouton « Hauteur », toujours disponible à gauche du panneau : jouer assis ou à petite taille.</summary>
