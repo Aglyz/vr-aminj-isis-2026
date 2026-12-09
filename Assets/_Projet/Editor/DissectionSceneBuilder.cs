@@ -214,6 +214,7 @@ namespace Projet.EditorTools
             tipCollider.radius = 0.008f;
             tip.AddComponent<ScalpelTip>();
             Grabbable(scalpel);
+            PointDePrise(scalpel, new Vector3(0f, 0f, -0.02f)); // manche tenu comme un crayon, lame devant les doigts
             Highlight(scalpel, "incision-peau");
             scalpel.GetComponent<StepHighlight>().stepIds.Add("ranger");
             CreateSharpsDeposit();
@@ -530,6 +531,7 @@ namespace Projet.EditorTools
             GameObject b = Prim(PrimitiveType.Cube, "Branche_2", forceps.transform, new Vector3(0.006f, 0, 0), new Vector3(0.006f, 0.006f, 0.13f), metal, local: true);
             b.transform.localRotation = Quaternion.Euler(0, 3, 0);
             Grabbable(forceps);
+            PointDePrise(forceps, new Vector3(0f, 0f, -0.02f));
         }
 
         // Ciseaux : deux lames croisées et deux anneaux, saisissables
@@ -545,6 +547,23 @@ namespace Projet.EditorTools
             Prim(PrimitiveType.Cylinder, "Anneau_1", scissors.transform, new Vector3(-0.015f, 0, -0.035f), new Vector3(0.025f, 0.004f, 0.025f), ring, local: true);
             Prim(PrimitiveType.Cylinder, "Anneau_2", scissors.transform, new Vector3(0.015f, 0, -0.035f), new Vector3(0.025f, 0.004f, 0.025f), ring, local: true);
             Grabbable(scissors);
+            PointDePrise(scissors, new Vector3(0f, 0f, -0.035f)); // doigts dans les anneaux
+        }
+
+        /// <summary>Inclinaison des instruments dans la main (degrés) : pointe un peu vers le bas, comme un crayon.</summary>
+        public const float InclinaisonPrise = 15f;
+
+        /// <summary>
+        /// Point de prise d'un instrument : la main le tient à cet endroit (manche, anneaux), pointe vers l'avant
+        /// et un peu vers le bas, au lieu de le caler par son centre.
+        /// </summary>
+        private static void PointDePrise(GameObject tool, Vector3 localPosition)
+        {
+            var attach = new GameObject("Point_Prise").transform;
+            attach.SetParent(tool.transform, false);
+            attach.localPosition = localPosition;
+            attach.localRotation = Quaternion.Euler(-InclinaisonPrise, 0f, 0f);
+            tool.GetComponent<XRGrabInteractable>().attachTransform = attach;
         }
 
         /// <summary>Fiche organe qui flotte au-dessus de l'organe survolé (texte 3D sur un fond sombre).</summary>

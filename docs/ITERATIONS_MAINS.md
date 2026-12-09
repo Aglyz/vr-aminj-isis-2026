@@ -1,0 +1,25 @@
+# Journal des itérations : mains et prise des objets
+
+Même boucle que `docs/ITERATIONS.md` (« boucle Ralph ») : une seule petite amélioration par itération,
+avec au moins un test, gardée seulement si tous les tests EditMode et PlayMode passent dans Unity sur le PC de l'équipe.
+Fil conducteur : **gameplay d'abord**. Ce qui compte, c'est ce que le joueur ressent quand il attrape,
+tient et utilise le scalpel, les ciseaux, la pince, les épingles, la grenouille et les organes.
+
+Tests de ces itérations : `Tests/EditMode/MainsSceneTests.cs` (scène générée) et `Tests/PlayMode/MainsTests.cs`.
+
+## Note de départ (commit 165c6bb)
+
+| Critère | Note | Commentaire |
+|---|---|---|
+| Prise naturelle | 4 | Les instruments se calent par leur centre dans la main, dans l'axe de la manette |
+| Pose de la main | 3 | La main se ferme en poing quel que soit l'objet tenu, les doigts traversent l'outil |
+| Retour haptique | 4 | Vibrations seulement pour une étape réussie ou une erreur, sur les deux manettes |
+| Précision du geste | 5 | Pointe du scalpel cachée dans les doigts, rotations rapides du poignet en retard |
+| Stabilité des objets | 6 | Plus de traversée de la table, mais la grenouille tenue peut se retourner |
+| **Total** | **22 / 50** | |
+
+## Itérations
+
+| # | Changement | Tests | Note avant → après | Commit |
+|---|---|---|---|---|
+| 1 | Point de prise sur le scalpel, les ciseaux et la pince : tenus par le manche (ou les anneaux), pointe 10 cm devant la main et inclinée de 15° vers le bas | en cours | Prise 4 → 6, Précision 5 → 6 ; 22 → 25 | |
