@@ -390,10 +390,11 @@ namespace Projet.EditorTools
             info.system = system;
         }
 
-        // Charnière des rabats (repère Grenouille) : bord du ventre, à 5 mm au-dessus de la planche (planche à y = -0,005).
-        public const float FlapHingeX = 0.08f, FlapHingeY = 0.0f;
-        // 162° et pas 180° : la peau épouse le ventre bombé, une fois retournée sa corde doit être à l'horizontale.
-        public const float FlapOpenAngle = 162f;
+        // Charnière des rabats (repère Grenouille) : bord du ventre, à 11 mm au-dessus de la planche (planche à y = -0,005).
+        // Itération 51 : relevée de 6 mm et angle porté à 168° pour que le rabat retourné se couche SUR la planche (il la traversait de 5 mm).
+        public const float FlapHingeX = 0.08f, FlapHingeY = 0.006f;
+        // Moins de 180° : la peau épouse le ventre bombé, une fois retournée sa corde doit être à l'horizontale.
+        public const float FlapOpenAngle = 168f;
 
         private static void Flap(Transform parent, string name, float pivotX, float childX, float angle, Material skin, CounterStep counter, CounterStep pinCounter)
         {

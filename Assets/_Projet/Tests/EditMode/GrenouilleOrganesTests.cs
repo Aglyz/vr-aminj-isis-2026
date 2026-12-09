@@ -1026,6 +1026,26 @@ namespace Projet.Tests
             }
         }
 
+        [Test]
+        public void Org51_LeRabatOuvertSeCoucheSurLaPlancheSansLaTraverser()
+        {
+            GameObject grenouille = ConstruireScene();
+            float planche = GameObject.Find("Planche_Liege").GetComponent<Renderer>().bounds.max.y;
+            foreach (FlapOpener rabat in grenouille.GetComponentsInChildren<FlapOpener>(true))
+            {
+                rabat.transform.localRotation = rabat.transform.localRotation * Quaternion.AngleAxis(rabat.openAngle, rabat.axis);
+                Transform peau = rabat.transform.Find("Peau");
+                float bas = float.MaxValue, haut = float.MinValue;
+                foreach (Vector3 v in peau.GetComponent<MeshFilter>().sharedMesh.vertices)
+                {
+                    float y = peau.TransformPoint(v).y;
+                    bas = Mathf.Min(bas, y); haut = Mathf.Max(haut, y);
+                }
+                Assert.Greater(bas, planche - 0.0005f, $"{rabat.name} : la peau traverse la planche de {(planche - bas) * 1000f:F1} mm");
+                Assert.Less(haut - planche, 0.025f, $"{rabat.name} : rabat couché (au plus {(haut - planche) * 1000f:F0} mm de haut)");
+            }
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;

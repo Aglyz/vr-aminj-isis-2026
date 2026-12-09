@@ -456,6 +456,8 @@ def fond_de_cavite(m):
 
 # Rabats : pivot de chaque rabat (repère Grenouille) et décalage de l'objet Peau (voir Flap())
 PIVOT_Y = 0.048
+CHARNIERE_X, CHARNIERE_Y = 0.08, 0.006   # charnière des rabats dans la scène (DissectionSceneBuilder.FlapHingeX/Y)
+ANGLE_OUVERTURE = 168.0                 # DissectionSceneBuilder.FlapOpenAngle
 Z_RABAT = (-0.13, 0.12)
 
 
@@ -1197,8 +1199,9 @@ def rendus(dossier, objets, positions):
     # Rabats ouverts : rotation autour de leur pivot (comme FlapOpener)
     for nom, signe in (("Rabat_G", -1), ("Rabat_D", 1)):
         ob = objets[nom]
-        pivot = (0.085 if signe < 0 else -0.085, PIVOT_Y, 0)
-        ang = math.radians(110 * signe)
+        # Même charnière et même angle que la scène Unity (DissectionSceneBuilder.FlapHinge*, FlapOpenAngle)
+        pivot = (CHARNIERE_X if signe < 0 else -CHARNIERE_X, CHARNIERE_Y, 0)
+        ang = math.radians(ANGLE_OUVERTURE * signe)
         lx, ly = positions[nom][0] - pivot[0], positions[nom][1] - pivot[1]
         # Rotation Unity autour de +Z == rotation Blender autour de +Y du même angle
         nx = lx * math.cos(ang) - ly * math.sin(ang)
