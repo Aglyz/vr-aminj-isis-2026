@@ -98,7 +98,7 @@ namespace Projet.Tests
                 Bounds b = mesh.GetSubMesh(i).bounds;
                 Assert.Less(b.center.z, 0f, $"Sous-maillage {i} : à l'arrière de la cavité");
                 Assert.Less(b.max.y, intestin.localPosition.y, $"Sous-maillage {i} : sous l'intestin");
-                Assert.Less(b.max.y, 0.024f, $"Sous-maillage {i} : sous la peau");
+                Assert.Less(b.max.y, 0.012f, $"Sous-maillage {i} : au fond, sous la peau");
             }
             Assert.Less(mesh.GetSubMesh(4).bounds.size.x, mesh.GetSubMesh(3).bounds.size.x, "Reins près de la colonne, corps gras sur les côtés");
         }
@@ -378,6 +378,30 @@ namespace Projet.Tests
             {
                 string nom = System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(guid));
                 Assert.IsTrue(utilises.Contains(nom), $"{nom}.fbx n'est utilisé par aucune pièce");
+            }
+        }
+
+        [Test]
+        public void Org21_LesOrganesSontDansLaCaviteCreuse_PasPosesSurLeVentre()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform ouvert = grenouille.transform.Find("Modele_Ouvert");
+            Mesh cavite = ouvert.Find("Cavite").GetComponent<MeshFilter>().sharedMesh;
+            Mesh corps = grenouille.transform.Find("Modele_Ferme/Corps").GetComponent<MeshFilter>().sharedMesh;
+            float ventre = corps.bounds.max.y;     // dessus du ventre fermé
+            float dos = corps.bounds.min.y;
+            Bounds interieur = cavite.GetSubMesh(1).bounds;
+            Assert.Less(interieur.min.y, 0f, "Le fond de la cavité descend sous le milieu du corps");
+            Assert.Greater(interieur.min.y, dos + 0.004f, "Mais garde une paroi dorsale");
+
+            foreach (OrganeDetachable organe in ouvert.GetComponentsInChildren<OrganeDetachable>(true))
+            {
+                Bounds b = organe.GetComponent<MeshFilter>().sharedMesh.bounds;
+                float centre = organe.transform.localPosition.y + b.center.y;
+                float bas = organe.transform.localPosition.y + b.min.y;
+                Assert.Less(centre, ventre, $"{organe.name} : enfoncé sous le niveau du ventre");
+                Assert.Less(bas, ventre * 0.5f, $"{organe.name} : le bas de l'organe est dans la cavité");
+                Assert.Greater(bas, interieur.min.y - 0.003f, $"{organe.name} : ne traverse pas le fond");
             }
         }
     }

@@ -53,11 +53,12 @@ namespace Projet.EditorTools
         /// </summary>
         public static readonly (string organe, Vector3 position)[] Positions =
         {
-            ("Coeur", new Vector3(0f, 0.04f, 0.078f)),
-            ("Foie", new Vector3(0f, 0.03f, 0.045f)),
-            ("Poumon_", new Vector3(0.044f, 0.022f, 0.09f)),
-            ("Estomac", new Vector3(0.034f, 0.027f, -0.012f)),
-            ("Intestin", new Vector3(-0.006f, 0.024f, -0.072f)),
+            // Y : enfoncés dans la cavité creuse (itération 21 de la boucle grenouille).
+            ("Coeur", new Vector3(0f, 0.021f, 0.078f)),
+            ("Foie", new Vector3(0f, 0.011f, 0.045f)),
+            ("Poumon_", new Vector3(0.044f, 0.006f, 0.09f)),
+            ("Estomac", new Vector3(0.034f, 0.009f, -0.012f)),
+            ("Intestin", new Vector3(-0.006f, 0.006f, -0.072f)),
         };
 
         /// <summary>

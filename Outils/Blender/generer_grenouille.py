@@ -276,27 +276,26 @@ def corps():
     return yeux_et_bouche(m)
 
 
-FOND_CAVITE = 0.012
+FOND_CAVITE = -0.007   # fond de la cavité (le dos est à -0,014 : paroi dorsale d'environ 7 mm)
+ENFONCEMENT = 0.019    # les organes sont enfoncés de 1,9 cm dans la cavité creuse (itération 21)
 
 
 def cavite():
-    """Modèle ouvert : même silhouette, ventre creusé en cuvette (matériau 1 = intérieur)."""
+    """Modèle ouvert : même silhouette, ventre creusé en vraie cavité (matériau 1 = intérieur) :
+    parois presque verticales et fond bas, pour que les organes soient DANS le corps et pas posés dessus."""
     def d(ux, uy, uz):
         x, y, z = point_corps(ux, uy, uz)
         if uy > 0:
             r = math.sqrt(ux * ux + (uz * 1.05) ** 2)
-            poids = smoothstep(0.93, 0.7, r) * smoothstep(0.8, 0.62, uz)
-            y = lerp(y, FOND_CAVITE * (0.6 + 0.4 * r), poids)
+            poids = smoothstep(0.95, 0.8, r) * smoothstep(0.82, 0.7, uz)
+            y = lerp(y, FOND_CAVITE + 0.004 * r * r, poids)
         return (x, y, z)
 
     m = sphere_uv(SEGMENTS_CORPS, ANNEAUX_CORPS, d)
+    plein = sphere_uv(SEGMENTS_CORPS, ANNEAUX_CORPS, point_corps)  # même maillage, ventre non creusé
     for idx, face in enumerate(m.f):
-        pts = [m.v[i] for i in face]
-        cy = sum(p[1] for p in pts) / len(pts)
-        cz = sum(p[2] for p in pts) / len(pts)
-        haut = all(p[1] > 0 for p in pts)
-        bas = max(p[1] for p in pts) < DEMI_HAUTEUR * 0.75
-        if haut and bas and cz / DEMI_LONGUEUR < 0.72 and cy < DEMI_HAUTEUR * 0.7:
+        # Intérieur : faces dont un sommet au moins a été creusé (plus bas que le ventre plein).
+        if any(plein.v[i][1] - m.v[i][1] > 0.002 for i in face):
             m.m[idx] = 1
     marquer_ventre_et_bouche(m, None)
     yeux_et_bouche(m)
@@ -318,12 +317,12 @@ def fond_de_cavite(m):
     # Rate (matériau 5) : petite boule rouge sombre dans le mésentère, sous l'intestin, côté gauche.
     m.ajouter(ellipsoide((0.006, FOND_CAVITE + 0.0035, -0.05), (0.0042, 0.0034, 0.0046), 10, 6), materiau=5)
     # Larynx et pharynx (matériau 6) : là où les deux bronches et l'œsophage se rejoignent, à l'avant.
-    m.ajouter(ellipsoide((0.0, 0.016, 0.128), (0.006, 0.0042, 0.005), 10, 6), materiau=6)
-    m.ajouter(ellipsoide((0.0, 0.0175, 0.121), (0.0045, 0.0032, 0.0045), 8, 5), materiau=6)
+    m.ajouter(ellipsoide((0.0, -0.002, 0.112), (0.006, 0.0042, 0.005), 10, 6), materiau=6)
+    m.ajouter(ellipsoide((0.0, -0.001, 0.105), (0.0045, 0.0032, 0.0045), 8, 5), materiau=6)
     # Cloaque (même muqueuse, matériau 6) au bout du rectum, et vessie à deux lobes juste devant (matériau 7).
-    m.ajouter(ellipsoide((0.0, 0.0115, -0.147), (0.0055, 0.0038, 0.005), 10, 6), materiau=6)
+    m.ajouter(ellipsoide((0.0, -0.002, -0.132), (0.0055, 0.0038, 0.005), 10, 6), materiau=6)
     for s in (1, -1):
-        m.ajouter(ellipsoide((s * 0.0085, FOND_CAVITE + 0.0035, -0.128), (0.0065, 0.0035, 0.0085), 10, 6), materiau=7)
+        m.ajouter(ellipsoide((s * 0.0085, FOND_CAVITE + 0.0035, -0.115), (0.0065, 0.0035, 0.0085), 10, 6), materiau=7)
     return m
 
 
@@ -449,12 +448,12 @@ def patte_avant():
 #  - Estomac : à GAUCHE de l'animal, en J, sort de sous le lobe gauche du foie.
 #  - Intestin : duodénum droit, iléon enroulé (tenu par le mésentère), gros intestin plus large
 #    qui descend vers le cloaque, sur la ligne médiane à l'arrière.
-POSITIONS = {
-    "Coeur": (0.0, 0.04, 0.078),
-    "Foie": (0.0, 0.03, 0.045),
-    "Poumon": (0.044, 0.022, 0.09),      # signe de X selon le côté (+ gauche, - droite)
-    "Estomac": (0.034, 0.027, -0.012),
-    "Intestin": (-0.006, 0.024, -0.072),
+POSITIONS = {   # Y : organes enfoncés dans la cavité creuse (itération 21)
+    "Coeur": (0.0, 0.021, 0.078),
+    "Foie": (0.0, 0.011, 0.045),
+    "Poumon": (0.044, 0.006, 0.09),      # signe de X selon le côté (+ gauche, - droite)
+    "Estomac": (0.034, 0.009, -0.012),
+    "Intestin": (-0.006, 0.006, -0.072),
 }
 
 
@@ -613,19 +612,25 @@ def point_section(organe, cote=1):
 
 
 def chemins_liaison(organe, cote=1):
-    """Polylignes de contrôle (du point d'attache vers le corps) et rayon de chaque liaison."""
+    """Polylignes de contrôle (du point d'attache vers le corps) et rayon de chaque liaison.
+    Les points après le point d'attache sont descendus avec les organes (cavité creuse), sans passer sous le fond."""
+    return [([c[0]] + [(p[0], max(FOND_CAVITE + 0.0025, p[1] - ENFONCEMENT), p[2]) for p in c[1:]], r)
+            for c, r in _chemins_bruts(organe, cote)]
+
+
+def _chemins_bruts(organe, cote=1):
     a = point_section(organe, cote)
     if organe == "Coeur":   # deux crosses aortiques qui partent vers la tête puis plongent sur les côtés
         return [([a, (0.012 * s, 0.047, 0.104), (0.028 * s, 0.036, 0.114), (0.04 * s, 0.018, 0.112)], 0.0022)
                 for s in (1, -1)]
     if organe == "Poumon":  # bronche vers le larynx, sur la ligne médiane
-        return [([a, (cote * 0.024, 0.024, 0.123), (cote * 0.008, 0.02, 0.127), (0.0, 0.016, 0.128)], 0.0018)]
+        return [([a, (cote * 0.024, 0.024, 0.11), (cote * 0.008, 0.02, 0.113), (0.0, 0.016, 0.114)], 0.0018)]
     if organe == "Foie":    # canal cholédoque et veine porte vers le duodénum
         return [([a, (0.004, 0.034, 0.028), (0.01, 0.029, 0.004), (0.013, 0.026, -0.036)], 0.0018)]
     if organe == "Estomac": # œsophage vers la bouche, sous le cœur
-        return [([a, (0.008, 0.03, 0.06), (0.003, 0.024, 0.095), (0.0, 0.018, 0.122)], 0.0028)]
+        return [([a, (0.008, 0.03, 0.06), (0.003, 0.024, 0.09), (0.0, 0.018, 0.105)], 0.0028)]
     if organe == "Intestin":  # rectum vers le cloaque
-        return [([a, (-0.004, 0.024, -0.13), (0.0, 0.017, -0.14), (0.0, 0.012, -0.146)], 0.0034)]
+        return [([a, (-0.004, 0.022, -0.127), (0.0, 0.019, -0.131), (0.0, 0.016, -0.133)], 0.0034)]
     raise ValueError(organe)
 
 
@@ -861,6 +866,7 @@ def rendus(dossier, objets, positions):
     vue("2_ouverte.png", ["Cavite", "Rabat_G", "Rabat_D"] + pattes + organes, (0.0, 0.42, -0.36), (0, 0, 0.0))
     vue("3_organes.png", ["Cavite"] + organes, (0.0, 0.3, -0.17), (0, 0.02, 0.0))
     vue("4_fond.png", ["Cavite", "Coeur", "Foie", "Poumon_G", "Poumon_D"], (0.0, 0.3, -0.25), (0, 0.0, -0.06))
+    vue("5_profil.png", ["Cavite"] + organes, (0.26, 0.07, -0.02), (0, 0.008, 0.0))
 
 
 def _visee(direction):

@@ -37,3 +37,9 @@ Le test ignoré est Iter10 (module Android absent), comme dans `ITERATIONS.md`. 
 | 18 | Cloaque au bout du rectum et vessie à deux lobes juste devant | EditMode 38/39 +1 ignoré, PlayMode 81/81 | 02e4246 + scène 9cd4c66 |
 | 19 | Test de budget : grenouille ouverte sous 20 000 triangles, chaque pièce sous 3 000 (la cavité en fait 2 844), et chaque FBX du dossier utilisé | idem | 7b26b4b, 6b5e463 + scène 9cd4c66 |
 | 20 | Documentation : README des modèles à jour (liaisons, moignons, bagues, organes détachés, fond de la cavité) et rendus de contrôle | idem | fba9210 + scène 9cd4c66 |
+
+## Itérations 21 à 30 : corps de la grenouille et cavité creuse
+
+| # | Changement | Tests | Commit |
+|---|---|---|---|
+| 21 | Cavité vraiment creuse : fond descendu sous le milieu du corps (paroi dorsale de 7 mm), parois plus raides ; organes et liaisons enfoncés de 1,9 cm dedans | en cours | |
