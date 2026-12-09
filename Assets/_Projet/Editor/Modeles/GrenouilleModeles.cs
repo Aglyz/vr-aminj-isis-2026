@@ -184,6 +184,7 @@ namespace Projet.EditorTools
                 sphere.radius = RayonZoneCoupe;
             }
             marque.AddComponent<PointSection>().organe = detachable;
+            marque.AddComponent<PulsationRepere>().organe = detachable; // la bague bat quand on peut couper
             detachable.pointSection = marque;
         }
 

@@ -167,5 +167,33 @@ namespace Projet.Tests
             Object.Destroy(detache); Object.Destroy(bout);
             Assert.IsNotNull(collider);
         }
+
+        [UnityTest]
+        public IEnumerator Org15_LaBagueBatSeulementQuandOnPeutCouper()
+        {
+            scene = new TestScene("incision", "identifier");
+            GameObject frog = scene.Create("Grenouille");
+            OrganeDetachable organe = CreerOrgane(frog.transform);
+            var bague = new GameObject("Point_Section_Organe");
+            bague.transform.SetParent(frog.transform, false);
+            var pulsation = bague.AddComponent<PulsationRepere>();
+            pulsation.organe = organe;
+            organe.pointSection = bague;
+            yield return null;
+            yield return null;
+
+            Assert.IsFalse(pulsation.Bat, "Pendant l'incision : la bague ne bat pas");
+            Assert.AreEqual(Vector3.one, bague.transform.localScale);
+
+            scene.Scenario.TryCompleteStep("incision");
+            float max = 0f;
+            for (float t = 0f; t < 1f; t += Time.deltaTime) { max = Mathf.Max(max, bague.transform.localScale.x); yield return null; }
+            Assert.IsTrue(pulsation.Bat, "Étape de découpe : elle bat");
+            Assert.Greater(max, 1.05f, "Elle grossit");
+
+            organe.Couper();
+            yield return null;
+            Assert.IsFalse(pulsation.Bat, "Organe détaché : plus de battement");
+        }
     }
 }
