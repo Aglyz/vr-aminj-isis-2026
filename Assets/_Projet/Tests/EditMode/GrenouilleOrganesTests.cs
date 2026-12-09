@@ -534,5 +534,23 @@ namespace Projet.Tests
                 Assert.Greater(mesh.GetSubMesh(gorge).bounds.center.y, 0f, $"{chemin} : côté ventre (vers le haut)");
             }
         }
+
+        [Test]
+        public void Org30_LesRabatsOntLaPeauPaleDessusEtLeMuscleDessous()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (string rabat in new[] { "Rabat_Gauche", "Rabat_Droit" })
+            {
+                Transform peau = grenouille.transform.Find($"Modele_Ouvert/{rabat}/Peau");
+                Mesh mesh = peau.GetComponent<MeshFilter>().sharedMesh;
+                Material[] mats = peau.GetComponent<Renderer>().sharedMaterials;
+                Assert.AreEqual(2, mesh.subMeshCount, rabat);
+                Assert.AreEqual("Ventre_Grenouille", mats[0].name, $"{rabat} : même peau que le ventre du corps fermé");
+                Assert.AreEqual("Muscle_Paroi", mats[1].name, $"{rabat} : face interne comme la paroi de la cavité");
+                Vector3[] n = mesh.normals;
+                float dessus = mesh.GetIndices(0).Average(i => n[i].y);
+                Assert.Greater(dessus, 0.5f, $"{rabat} : la peau pâle est sur le dessus (rabat fermé)");
+            }
+        }
     }
 }

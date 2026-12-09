@@ -403,7 +403,9 @@ def rabat_x_positif():
         m.f.append([a, b, off + b, off + a])
         a, b = nv * l + i, nv * l + i + 1
         m.f.append([a, off + a, off + b, b])
-    m.m = [0] * len(m.f)
+    # Dessus (matériau 0) : peau pâle du ventre ; dessous et tranche (matériau 1) : face interne, musculaire,
+    # visible une fois le rabat rabattu sur la planche.
+    m.m = [0 if k < 2 * nv * nu and k % 2 == 0 else 1 for k in range(len(m.f))]
     return m
 
 
@@ -834,8 +836,8 @@ def construire():
     pieces = {
         "Corps": (corps(), ["Peau", "Ventre", "Oeil", "Pupille", "Gorge"], (0, 0, 0)),
         "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate", "Larynx", "Vessie", "Muscle", "Os", "Pupille", "Ventre", "Gorge"], (0, 0, 0)),
-        "Rabat_G": (rabat_x_positif(), ["Peau"], (0.0425, PIVOT_Y, 0)),
-        "Rabat_D": (rabat_x_positif().miroir_x(), ["Peau"], (-0.0425, PIVOT_Y, 0)),
+        "Rabat_G": (rabat_x_positif(), ["Ventre", "Muscle"], (0.0425, PIVOT_Y, 0)),
+        "Rabat_D": (rabat_x_positif().miroir_x(), ["Ventre", "Muscle"], (-0.0425, PIVOT_Y, 0)),
         "Patte_Arriere_G": (patte_arriere(), ["Peau", "Ventre"], (0.12, 0.005, -0.13)),
         "Patte_Arriere_D": (patte_arriere().miroir_x(), ["Peau", "Ventre"], (-0.12, 0.005, -0.13)),
         "Patte_Avant_G": (patte_avant(), ["Peau", "Ventre"], (0.1, 0.005, 0.12)),

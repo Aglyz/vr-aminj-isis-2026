@@ -47,3 +47,13 @@ Ajouts des itérations grenouille (voir `docs/ITERATIONS_GRENOUILLE.md`) :
 
 Sous-maillages : chaque couleur est un sous-maillage ; `GrenouilleModeles.Materiaux` crée le matériau
 correspondant dans `Assets/_Projet/Materials/Grenouille`. `--rendus` produit aussi `4_fond.png` (fond de la cavité).
+
+Itérations 21 à 30 (corps et cavité creuse) :
+
+- **Cavité creuse** : le fond descend sous le milieu du corps (`FOND_CAVITE`), les organes et leurs liaisons y sont
+  enfoncés (`ENFONCEMENT`). Bord de la cavité en muscle coupé, loges creusées sous les poumons, le foie et l'estomac,
+  colonne vertébrale et urostyle au fond.
+- **Corps** : yeux à iris doré et pupille horizontale, bouche sombre, cloaque au bout du corps, ventre et gorge pâles
+  sur les deux modèles, pattes musclées au dessous pâle, palmures festonnées, rabats pâles dessus et musculaires dessous.
+- **Export** : les faces sont triées par matériau, sinon Unity numérote les sous-maillages autrement que le script.
+- `--rendus` produit aussi `5_profil.png` (vue de profil, pour juger la profondeur de la cavité).
