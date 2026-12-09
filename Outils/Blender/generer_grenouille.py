@@ -458,7 +458,7 @@ def fond_de_cavite(m):
 PIVOT_Y = 0.048
 CHARNIERE_X, CHARNIERE_Y = 0.08, 0.006   # charnière des rabats dans la scène (DissectionSceneBuilder.FlapHingeX/Y)
 ANGLE_OUVERTURE = 168.0                 # DissectionSceneBuilder.FlapOpenAngle
-Z_RABAT = (-0.13, 0.12)
+Z_RABAT = (-0.142, 0.128)   # itération 52 : jusqu'au bout de la cavité
 
 
 def rabat_x_positif():
@@ -469,9 +469,13 @@ def rabat_x_positif():
     dessus, dessous = [], []
     for j in range(nv + 1):
         z = lerp(Z_RABAT[0], Z_RABAT[1], j / nv)
-        w = DEMI_LARGEUR * largeur(z / DEMI_LONGUEUR)
+        uz = z / DEMI_LONGUEUR
+        w = DEMI_LARGEUR * largeur(uz)
+        # Itération 52 : contour du rabat calé sur l'ouverture de la cavité (ellipse r < 0,95), un peu plus large
+        # pour la recouvrir : bouts arrondis au lieu d'une dalle rectangulaire.
+        frac = min(0.995, math.sqrt(max(0.0, 1.0 - (1.05 * uz) ** 2)) * 0.97 + 0.08)
         for i in range(nu + 1):
-            x = (i / nu) * w * 0.97
+            x = (i / nu) * w * frac
             y = dessus_corps(x, z) + 0.0015
             dessus.append(sub((x, y, z), origine))
             dessous.append(sub((x, y - ep, z), origine))
@@ -1196,6 +1200,8 @@ def rendus(dossier, objets, positions):
     # Gros plans de la liaison membre-corps (itérations 41 à 50)
     vue("6_hanche.png", ["Corps"] + pattes, (0.12, 0.1, -0.03), (0.045, 0.005, -0.105))
     vue("7_epaule.png", ["Corps"] + pattes, (0.12, 0.1, 0.14), (0.05, 0.005, 0.07))
+    # Modèle ouvert, rabats encore fermés (juste après l'incision) : ils doivent recouvrir la cavité.
+    vue("8_rabats_fermes.png", ["Cavite", "Rabat_G", "Rabat_D"] + pattes, (0.0, 0.42, -0.36), (0, 0, 0.0))
     # Rabats ouverts : rotation autour de leur pivot (comme FlapOpener)
     for nom, signe in (("Rabat_G", -1), ("Rabat_D", 1)):
         ob = objets[nom]

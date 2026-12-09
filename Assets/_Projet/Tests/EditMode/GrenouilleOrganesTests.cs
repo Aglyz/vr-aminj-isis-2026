@@ -1046,6 +1046,43 @@ namespace Projet.Tests
             }
         }
 
+        [Test]
+        public void Org52_LesRabatsFermesRecouvrentToutLeTrouDeLaCavite()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform tCav = grenouille.transform.Find("Modele_Ouvert/Cavite");
+            Mesh cav = tCav.GetComponent<MeshFilter>().sharedMesh;
+            Vector3[] vc = cav.vertices;
+            var trou = new System.Collections.Generic.HashSet<Vector3>();
+            foreach (int sm in new[] { 1, 8 })   // intérieur et paroi coupée : tout ce qui est rouge
+                foreach (int i in cav.GetIndices(sm)) trou.Add(grenouille.transform.InverseTransformPoint(tCav.TransformPoint(vc[i])));
+            var tri = new System.Collections.Generic.List<Vector3>();
+            foreach (FlapOpener rabat in grenouille.GetComponentsInChildren<FlapOpener>(true))
+            {
+                Transform peau = rabat.transform.Find("Peau");
+                Mesh m = peau.GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] v = m.vertices;
+                foreach (int i in m.triangles) tri.Add(grenouille.transform.InverseTransformPoint(peau.TransformPoint(v[i])));
+            }
+            int decouverts = 0;
+            foreach (Vector3 p in trou)
+            {
+                bool couvert = false;
+                for (int k = 0; k < tri.Count && !couvert; k += 3)
+                {
+                    Vector3 a = tri[k], b = tri[k + 1], c = tri[k + 2];
+                    float d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+                    if (Mathf.Abs(d) < 1e-12f) continue;
+                    float l1 = ((b.z - c.z) * (p.x - c.x) + (c.x - b.x) * (p.z - c.z)) / d;
+                    float l2 = ((c.z - a.z) * (p.x - c.x) + (a.x - c.x) * (p.z - c.z)) / d;
+                    couvert = l1 >= -1e-4f && l2 >= -1e-4f && 1f - l1 - l2 >= -1e-4f;
+                }
+                if (!couvert) decouverts++;
+            }
+            // Vu d'au-dessus, rien de rouge ne dépasse des deux rabats fermés (avant, le bout de la cavité restait visible).
+            Assert.AreEqual(0, decouverts, $"{decouverts} points de la cavité visibles entre ou autour des rabats fermés");
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;
