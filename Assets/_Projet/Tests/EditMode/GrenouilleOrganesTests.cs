@@ -335,7 +335,7 @@ namespace Projet.Tests
             GameObject grenouille = ConstruireScene();
             Transform ouvert = grenouille.transform.Find("Modele_Ouvert");
             Mesh cavite = ouvert.Find("Cavite").GetComponent<MeshFilter>().sharedMesh;
-            Assert.AreEqual(8, cavite.subMeshCount);
+            Assert.GreaterOrEqual(cavite.subMeshCount, 8);
             Assert.AreEqual("Vessie", ouvert.Find("Cavite").GetComponent<Renderer>().sharedMaterials[7].name);
 
             Bounds vessie = cavite.GetSubMesh(7).bounds;
@@ -403,6 +403,20 @@ namespace Projet.Tests
                 Assert.Less(bas, ventre * 0.5f, $"{organe.name} : le bas de l'organe est dans la cavité");
                 Assert.Greater(bas, interieur.min.y - 0.003f, $"{organe.name} : ne traverse pas le fond");
             }
+        }
+
+        [Test]
+        public void Org22_LeBordDeLaCaviteMontreLaParoiMusculaireCoupee()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform cavite = grenouille.transform.Find("Modele_Ouvert/Cavite");
+            Mesh mesh = cavite.GetComponent<MeshFilter>().sharedMesh;
+            Assert.AreEqual(9, mesh.subMeshCount);
+            Assert.AreEqual("Muscle_Paroi", cavite.GetComponent<Renderer>().sharedMaterials[8].name);
+            Bounds paroi = mesh.GetSubMesh(8).bounds, fond = mesh.GetSubMesh(1).bounds;
+            Assert.Greater(paroi.max.y, fond.max.y, "La paroi monte plus haut que le fond");
+            Assert.Greater(paroi.size.x, fond.size.x, "Elle fait le tour du fond");
+            Assert.Greater(paroi.size.z, fond.size.z * 0.9f, "Sur toute la longueur");
         }
     }
 }

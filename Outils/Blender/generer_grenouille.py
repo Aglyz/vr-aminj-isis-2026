@@ -49,6 +49,7 @@ COULEURS = {
     "Section": (0.4, 0.04, 0.08),
     "Larynx": (0.93, 0.72, 0.72),
     "Vessie": (0.95, 0.92, 0.7),
+    "Muscle": (0.62, 0.18, 0.2),
     "Repere": (0.9, 0.15, 0.15),
 }
 
@@ -295,8 +296,12 @@ def cavite():
     plein = sphere_uv(SEGMENTS_CORPS, ANNEAUX_CORPS, point_corps)  # même maillage, ventre non creusé
     for idx, face in enumerate(m.f):
         # Intérieur : faces dont un sommet au moins a été creusé (plus bas que le ventre plein).
-        if any(plein.v[i][1] - m.v[i][1] > 0.002 for i in face):
+        creux = [plein.v[i][1] - m.v[i][1] for i in face]
+        if any(c > 0.002 for c in creux):
             m.m[idx] = 1
+            # Paroi coupée (matériau 8) : le bord de la cavité, entre la peau et le fond, montre le muscle.
+            if any(c < 0.002 for c in creux) or max(m.v[i][1] for i in face) > FOND_CAVITE + 0.0065:
+                m.m[idx] = 8
     marquer_ventre_et_bouche(m, None)
     yeux_et_bouche(m)
     return fond_de_cavite(m)
@@ -766,7 +771,7 @@ def construire():
     px, py, pz = POSITIONS["Poumon"]
     pieces = {
         "Corps": (corps(), ["Peau", "Ventre", "Oeil"], (0, 0, 0)),
-        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate", "Larynx", "Vessie"], (0, 0, 0)),
+        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate", "Larynx", "Vessie", "Muscle"], (0, 0, 0)),
         "Rabat_G": (rabat_x_positif(), ["Peau"], (0.0425, PIVOT_Y, 0)),
         "Rabat_D": (rabat_x_positif().miroir_x(), ["Peau"], (-0.0425, PIVOT_Y, 0)),
         "Patte_Arriere_G": (patte_arriere(), ["Peau"], (0.12, 0.005, -0.13)),

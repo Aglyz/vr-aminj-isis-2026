@@ -43,3 +43,4 @@ Le test ignoré est Iter10 (module Android absent), comme dans `ITERATIONS.md`. 
 | # | Changement | Tests | Commit |
 |---|---|---|---|
 | 21 | Cavité vraiment creuse : fond descendu sous le milieu du corps (paroi dorsale de 7 mm), parois plus raides ; organes et liaisons enfoncés de 1,9 cm dedans | en cours | |
+| 22 | Bord de la cavité : la paroi coupée (muscle rouge sombre) fait le tour, entre la peau et le fond | en cours | |
