@@ -246,7 +246,7 @@ namespace Projet.Tests
             GameObject outil = scene.Create("Outil");
             outil.SetActive(false);
             var body = outil.AddComponent<Rigidbody>();
-            Assert.Less(body.maxAngularVelocity, 10f, "Limite Unity par défaut (7 rad/s)");
+            body.maxAngularVelocity = 7f; // ancienne limite Unity (Unity 6 met déjà 50) : TenueStable la garantit quoi qu'il arrive
             outil.AddComponent<TenueStable>();
             outil.SetActive(true);
             Assert.GreaterOrEqual(body.maxAngularVelocity, 30f, "Le poignet peut tourner vite sans que l'outil traîne");
@@ -308,6 +308,13 @@ namespace Projet.Tests
             Lacher(ciseaux);
         }
 
+        private void FinSurvol(XRGrabInteractable objet)
+        {
+            // XRI a pu retirer le survol tout seul (objet hors des cibles valides de la main de test).
+            if (((IXRHoverInteractor)main).IsHovering((IXRHoverInteractable)objet))
+                main.interactionManager.HoverExit((IXRHoverInteractor)main, (IXRHoverInteractable)objet);
+        }
+
         // Mains itération 10
         [UnityTest]
         public IEnumerator Mains10_ObjetAPortee_LaMainLeSentSansRegarder()
@@ -321,7 +328,7 @@ namespace Projet.Tests
             main.interactionManager.HoverEnter((IXRHoverInteractor)main, (IXRHoverInteractable)loin);
             yield return null;
             Assert.AreEqual(0, hands.HoverPulseCount, "Pas d'effleurement pour un objet hors de portée");
-            main.interactionManager.HoverExit((IXRHoverInteractor)main, (IXRHoverInteractable)loin);
+            FinSurvol(loin);
 
             // Objet à 5 cm : un effleurement.
             XRGrabInteractable proche = CreerObjet("Proche");
@@ -332,11 +339,11 @@ namespace Projet.Tests
             Assert.AreEqual(1, hands.HoverPulseCount, "La main sent l'objet à portée");
 
             // Tout de suite après, un autre objet proche : pas de bourdonnement continu.
-            main.interactionManager.HoverExit((IXRHoverInteractor)main, (IXRHoverInteractable)proche);
+            FinSurvol(proche);
             main.interactionManager.HoverEnter((IXRHoverInteractor)main, (IXRHoverInteractable)proche);
             yield return null;
             Assert.AreEqual(1, hands.HoverPulseCount, "Délai entre deux effleurements");
-            main.interactionManager.HoverExit((IXRHoverInteractor)main, (IXRHoverInteractable)proche);
+            FinSurvol(proche);
         }
     }
 }

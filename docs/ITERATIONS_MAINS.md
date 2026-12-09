@@ -27,11 +27,11 @@ Tests de ces itérations : `Tests/EditMode/MainsSceneTests.cs` (scène généré
 | 3 | Retour haptique de la prise : petit « tac » à la prise et tic au lâcher, sur la seule manette de la main qui tient (pas sur les boutons ni la téléportation) | en cours | Haptique 4 → 6 ; 29 → 31 | |
 | 4 | Retour haptique de l'outil : la main qui tient le scalpel sent chaque point de la ligne coupé, et un coup plus franc quand un organe est sectionné (scalpel ou ciseaux) ; la main qui tient la grenouille ne vibre pas | en cours | Haptique 6 → 8, Précision 6 → 6,5 ; 31 → 33,5 | |
 | 5 | Grenouille tenue d'une main : elle reste à plat, ventre en haut, près de la planche (glisser, tourner, soulever de 12 cm au plus) ; elle ne se retourne plus quand on tourne le poignet | en cours | Stabilité 6 → 7,5, Prise 6 → 6,5 ; 33,5 → 35,5 | |
-| 6 | Objets tenus qui collent à la main : arrivée dans la main en 0,05 s au lieu de 0,15 s, rotation maximale 50 rad/s au lieu de 7 (l'outil ne traîne plus derrière un poignet rapide), plus de saut quand un outil est enfoncé dans la table | en cours | Stabilité 7,5 → 8,5, Précision 6,5 → 7,5 ; 35,5 → 37,5 | |
-| 7 | Lâcher en douceur : un outil reposé garde 60 % de l'élan de la main au lieu de 150 %, tournoie trois fois moins et ne roule plus hors de la table (épingles comprises) ; on peut toujours le lancer | en cours | Stabilité 8,5 → 9, Confort (prise) 6,5 → 7 ; 37,5 → 38,5 | |
-| 8 | Organes détachés tenus là où on les attrape (prise dynamique), sans se recentrer dans la main, et qui suivent les rotations du poignet | en cours | Précision 7,5 → 8, Prise 7 → 7,5 ; 38,5 → 39,5 | |
-| 9 | Ciseaux et pince articulés : les lames se croisent et les mors se rejoignent quand on serre la gâchette de la main qui les tient ; posés ou tenus sans serrer, ils restent ouverts | en cours | Retour 8 → 8,5, Pose 7 → 7,5 ; 39,5 → 40,5 | |
-| 10 | Effleurement : la main vibre très légèrement quand elle arrive à portée d'un objet à saisir (moins de 15 cm), sans regarder ; rien pour le rayon de loin, et au plus une fois par quart de seconde | en cours | Retour 8,5 → 9 ; 40,5 → 41 | |
+| 6 | Objets tenus qui collent à la main : arrivée dans la main en 0,05 s au lieu de 0,15 s, rotation maximale garantie à 50 rad/s (Unity 6 la met déjà par défaut : pas de gain de ce côté, le test le vérifie seulement), plus de saut quand un outil est enfoncé dans la table | en cours | Stabilité 7,5 → 8,5, Précision 6,5 → 7 ; 35,5 → 37 | |
+| 7 | Lâcher en douceur : un outil reposé garde 60 % de l'élan de la main au lieu de 150 %, tournoie trois fois moins et ne roule plus hors de la table (épingles comprises) ; on peut toujours le lancer | en cours | Stabilité 8,5 → 9, Prise 6,5 → 7 ; 37 → 38 | |
+| 8 | Organes détachés tenus là où on les attrape (prise dynamique), sans se recentrer dans la main, et qui suivent les rotations du poignet | en cours | Précision 7 → 7,5, Prise 7 → 7,5 ; 38 → 39 | |
+| 9 | Ciseaux et pince articulés : les lames se croisent et les mors se rejoignent quand on serre la gâchette de la main qui les tient ; posés ou tenus sans serrer, ils restent ouverts | en cours | Retour 8 → 8,5, Pose 7 → 7,5 ; 39 → 40 | |
+| 10 | Effleurement : la main vibre très légèrement quand elle arrive à portée d'un objet à saisir (moins de 15 cm), sans regarder ; rien pour le rayon de loin, et au plus une fois par quart de seconde | en cours | Retour 8,5 → 9 ; 40 → 40,5 | |
 
 ## Note après les 10 itérations
 
@@ -40,9 +40,9 @@ Tests de ces itérations : `Tests/EditMode/MainsSceneTests.cs` (scène généré
 | Prise naturelle | 4 | 7,5 |
 | Pose de la main | 3 | 7,5 |
 | Retour haptique | 4 | 9 |
-| Précision du geste | 5 | 8 |
+| Précision du geste | 5 | 7,5 |
 | Stabilité des objets | 6 | 9 |
-| **Total** | **22 / 50** | **41 / 50** |
+| **Total** | **22 / 50** | **40,5 / 50** |
 
 Reste à vérifier au casque : l'inclinaison de 15° des instruments et les poses de main sont réglées à l'œil
 (constantes `InclinaisonPrise` et `PosesDeMain` dans `DissectionSceneBuilder.cs`), à ajuster après un essai réel.
