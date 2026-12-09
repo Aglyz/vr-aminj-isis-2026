@@ -1376,6 +1376,8 @@ def rendus(dossier, objets, positions):
         ob.location = vers_blender((pivot[0] + nx, pivot[1] + ny, 0))
         ob.rotation_euler = (0, ang, 0)
     vue("2_ouverte.png", ["Cavite", "Rabat_G", "Rabat_D", "Pli_G", "Pli_D"] + pattes + organes, (0.0, 0.42, -0.36), (0, 0, 0.0))
+    # Itération 66 : vue rasante du flanc (comme dans le casque, joueur à côté de la planche) pour juger le pli
+    vue("9_pli_rasant.png", ["Cavite", "Rabat_G", "Rabat_D", "Pli_G", "Pli_D"] + pattes + organes, (0.3, 0.16, -0.2), (0.06, 0.0, 0.0))
     vue("3_organes.png", ["Cavite"] + organes, (0.0, 0.3, -0.17), (0, 0.02, 0.0))
     vue("4_fond.png", ["Cavite", "Coeur", "Foie", "Poumon_G", "Poumon_D"], (0.0, 0.3, -0.25), (0, 0.0, -0.06))
     vue("5_profil.png", ["Cavite"] + organes, (0.26, 0.07, -0.02), (0, 0.008, 0.0))

@@ -1460,6 +1460,34 @@ namespace Projet.Tests
             }
         }
 
+        [Test]
+        public void Org66_LePliNeRecouvreAucunOrgane()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform ouvert = grenouille.transform.Find("Modele_Ouvert");
+            var pli = new System.Collections.Generic.List<Vector3>();
+            foreach (string nom in new[] { "Pli_Rabat_Gauche", "Pli_Rabat_Droit" })
+            {
+                Transform t = ouvert.Find(nom);
+                foreach (Vector3 v in t.GetComponent<MeshFilter>().sharedMesh.vertices) pli.Add(grenouille.transform.InverseTransformPoint(t.TransformPoint(v)));
+            }
+            foreach (string organe in new[] { "Coeur", "Poumon_G", "Poumon_D", "Foie", "Estomac", "Intestin" })
+            {
+                Transform t = ouvert.Find(organe);
+                Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
+                foreach (Vector3 v in t.GetComponent<MeshFilter>().sharedMesh.vertices)
+                {
+                    Vector3 p = grenouille.transform.InverseTransformPoint(t.TransformPoint(v));
+                    min = Vector3.Min(min, p); max = Vector3.Max(max, p);
+                }
+                int dessus = 0;
+                foreach (Vector3 p in pli)
+                    if (p.x > min.x && p.x < max.x && p.z > min.z && p.z < max.z && p.y > max.y) dessus++;
+                // Le pli peut border un organe (poumons, intestin) mais jamais passer au-dessus : tout reste visible.
+                Assert.AreEqual(0, dessus, $"{organe} : {dessus} sommets du pli au-dessus de l'organe");
+            }
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;
