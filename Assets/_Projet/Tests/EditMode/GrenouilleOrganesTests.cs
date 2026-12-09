@@ -1096,9 +1096,21 @@ namespace Projet.Tests
                 Assert.AreEqual(mesh.subMeshCount, mats.Length, rabat);
                 Assert.AreEqual("Vaisseaux_Peau", mats[2].name, rabat);
                 Assert.Greater(mesh.GetIndices(2).Length / 3, 100, $"{rabat} : une veine et ses branches");
-                // Sous la peau (côté muscle, rabat fermé) : plus bas que la face pâle, et étalés sur la longueur du rabat.
+                // Contre la face interne : le sommet de peau le plus proche de chaque vaisseau appartient au dessous musculaire
+                // (les centres de boîtes ne suffisent pas : la peau est bombée). Et étalés sur la longueur du rabat.
+                Vector3[] v = mesh.vertices;
+                var dessous = new System.Collections.Generic.HashSet<int>(mesh.GetIndices(1));
+                var peauIdx = new System.Collections.Generic.HashSet<int>(mesh.GetIndices(0));
+                peauIdx.UnionWith(dessous);
+                int cotePale = 0;
+                foreach (int i in new System.Collections.Generic.HashSet<int>(mesh.GetIndices(2)))
+                {
+                    int proche = -1; float d = float.MaxValue;
+                    foreach (int j in peauIdx) { float dj = (v[j] - v[i]).sqrMagnitude; if (dj < d) { d = dj; proche = j; } }
+                    if (!dessous.Contains(proche)) cotePale++;
+                }
+                Assert.AreEqual(0, cotePale, $"{rabat} : {cotePale} sommets de vaisseaux côté peau pâle");
                 Bounds vaisseaux = mesh.GetSubMesh(2).bounds, pale = mesh.GetSubMesh(0).bounds;
-                Assert.Less(vaisseaux.center.y, pale.center.y, $"{rabat} : vaisseaux sur la face interne");
                 Assert.Greater(vaisseaux.size.z, pale.size.z * 0.6f, $"{rabat} : le long du rabat");
             }
         }
@@ -1132,6 +1144,26 @@ namespace Projet.Tests
                 Assert.Greater(bord, 0f, $"{rabat} : bord de l'incision trouvé");
                 Assert.Less(bord, 0.0016f, $"{rabat} : peau fine au bord coupé ({bord * 1000f:F1} mm)");
                 Assert.Greater(flanc, 0.0025f, $"{rabat} : peau pleine côté flanc ({flanc * 1000f:F1} mm)");
+            }
+        }
+
+        [Test]
+        public void Org55_LaTrancheDesRabatsEstCouleurPeauPasMuscle()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (string rabat in new[] { "Rabat_Gauche", "Rabat_Droit" })
+            {
+                Transform peau = grenouille.transform.Find($"Modele_Ouvert/{rabat}/Peau");
+                Mesh mesh = peau.GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] v = mesh.vertices;
+                int[] muscle = mesh.GetIndices(1);
+                int deTravers = 0;
+                for (int k = 0; k < muscle.Length; k += 3)
+                {
+                    Vector3 n = Vector3.Cross(v[muscle[k + 1]] - v[muscle[k]], v[muscle[k + 2]] - v[muscle[k]]).normalized;
+                    if (n.y > -0.5f) deTravers++;   // une face musculaire qui ne regarde pas vers le bas = la tranche
+                }
+                Assert.AreEqual(0, deTravers, $"{rabat} : {deTravers} faces musculaires sur la tranche (liseré rouge visible rabat fermé)");
             }
         }
 

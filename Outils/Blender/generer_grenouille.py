@@ -503,7 +503,9 @@ def rabat_x_positif():
         m.f.append([a, off + a, off + b, b])
     # Dessus (matériau 0) : peau pâle du ventre ; dessous et tranche (matériau 1) : face interne, musculaire,
     # visible une fois le rabat rabattu sur la planche.
-    m.m = [0 if k < 2 * nv * nu and k % 2 == 0 else 1 for k in range(len(m.f))]
+    # Itération 55 : la tranche (bords) est de la couleur de la peau, pas du muscle : rabats fermés, on ne voit plus
+    # de liseré rouge autour d'eux ; seule la face interne (dessous) est musculaire.
+    m.m = [1 if k < 2 * nv * nu and k % 2 == 1 else 0 for k in range(len(m.f))]
     vaisseaux_cutanes(m, origine, ep)
     return m
 
