@@ -413,6 +413,29 @@ namespace Projet.Tests
         }
 
         [UnityTest]
+        public IEnumerator Organes_EnBleuTantQuIlsNeSontPasIdentifies()
+        {
+            scene = new TestScene("avant", "identifier");
+            var step = scene.Create("Identification").AddComponent<OrganIdentificationStep>();
+            step.RequiredOrgans.Clear();
+            step.RequiredOrgans.AddRange(new[] { "Cœur", "Poumons" });
+            OrganInfo coeur = Organ("Cœur");
+            OrganInfo poumonG = Organ("Poumons");
+            OrganInfo poumonD = Organ("Poumons");
+            yield return null;
+
+            Assert.IsFalse(coeur.AIdentifier, "Pas de bleu avant l'étape d'identification");
+            scene.Scenario.TryCompleteStep("avant");
+            Assert.IsTrue(coeur.AIdentifier && poumonG.AIdentifier && poumonD.AIdentifier, "Tous en bleu au début de l'étape");
+
+            poumonG.Identify();
+            Assert.IsFalse(poumonG.AIdentifier || poumonD.AIdentifier, "Les deux poumons reprennent leur couleur");
+            Assert.IsTrue(coeur.AIdentifier, "Le cœur reste bleu");
+            coeur.Identify();
+            Assert.IsFalse(coeur.AIdentifier);
+        }
+
+        [UnityTest]
         public IEnumerator Organe_Survol_AfficheSaFiche()
         {
             scene = new TestScene("identifier");

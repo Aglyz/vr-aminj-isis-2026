@@ -66,7 +66,30 @@ namespace Projet.Interactions
 
         private void Start()
         {
-            if (grab != null) grab.selectExited.AddListener(_ => StartCoroutine(ApresLacher()));
+            if (grab != null)
+            {
+                grab.selectEntered.AddListener(_ => { if (EstDetache) IgnorerGrenouille(true); });
+                grab.selectExited.AddListener(_ => StartCoroutine(ApresLacher()));
+            }
+        }
+
+        /// <summary>
+        /// Organe détaché tenu en main : il passe à travers la grenouille (pour sortir de la cavité)
+        /// mais bute sur la table, la planche et le sol. Au lâcher, il retrouve ses collisions avec la grenouille
+        /// pour se poser sur la cavité.
+        /// </summary>
+        private void IgnorerGrenouille(bool ignorer)
+        {
+            Transform racine = parentInitial;
+            while (racine != null && racine.parent != null) racine = racine.parent; // la grenouille
+            if (racine == null) return;
+            Collider[] miens = GetComponentsInChildren<Collider>(true);
+            foreach (Collider sien in racine.GetComponentsInChildren<Collider>(true))
+            {
+                if (sien.isTrigger || sien.transform.IsChildOf(transform)) continue;
+                foreach (Collider mien in miens)
+                    if (!mien.isTrigger) Physics.IgnoreCollision(mien, sien, ignorer);
+            }
         }
 
         /// <summary>Vrai si le scénario permet de couper maintenant (ou s'il n'y a pas de scénario).</summary>
@@ -89,6 +112,8 @@ namespace Projet.Interactions
             {
                 grab.trackPosition = true;
                 grab.trackRotation = true;
+                // Déplacé par la physique : ne traverse plus la table quand on le tient.
+                grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
             }
             onDetache.Invoke();
             Detache?.Invoke(this);
@@ -130,6 +155,7 @@ namespace Projet.Interactions
                 yield break;
             }
             // Détaché : il ne suit plus la grenouille, et retombe (sur la cavité, la planche ou la table).
+            IgnorerGrenouille(false);
             transform.SetParent(null, true);
             if (body.isKinematic) body.isKinematic = false;
             body.useGravity = true;
