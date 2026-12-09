@@ -208,7 +208,7 @@ namespace Projet.Tests
             Transform cavite = grenouille.transform.Find("Modele_Ouvert/Cavite");
             Transform intestin = grenouille.transform.Find("Modele_Ouvert/Intestin");
             Mesh mesh = cavite.GetComponent<MeshFilter>().sharedMesh;
-            Assert.AreEqual(6, mesh.subMeshCount);
+            Assert.GreaterOrEqual(mesh.subMeshCount, 6);
             Assert.AreEqual("Rate", cavite.GetComponent<Renderer>().sharedMaterials[5].name);
             Bounds rate = mesh.GetSubMesh(5).bounds;
             Assert.Less(rate.size.magnitude, 0.02f, "Petite");
@@ -291,6 +291,24 @@ namespace Projet.Tests
                 Assert.Greater(bronche, foie * 2, $"{poumon} : tube + anneaux (le cholédoque, même longueur, n'en a pas)");
                 Assert.Greater(liaison.maillageCoupe.triangles.Length, liaison.maillageCoupe.GetSubMesh(1).indexCount * 4,
                     $"{poumon} : le moignon garde ses anneaux");
+            }
+        }
+
+        [Test]
+        public void Org17_BronchesEtOesophageRejoignentLeLarynx()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform ouvert = grenouille.transform.Find("Modele_Ouvert");
+            Mesh cavite = ouvert.Find("Cavite").GetComponent<MeshFilter>().sharedMesh;
+            Assert.AreEqual(7, cavite.subMeshCount);
+            Assert.AreEqual("Larynx", ouvert.Find("Cavite").GetComponent<Renderer>().sharedMaterials[6].name);
+            Bounds larynx = cavite.GetSubMesh(6).bounds;
+            larynx.Expand(0.006f);
+            foreach (string nom in new[] { "Liaison_Poumon_G", "Liaison_Poumon_D", "Liaison_Estomac" })
+            {
+                Transform t = ouvert.Find(nom);
+                Vector3[] v = t.GetComponent<MeshFilter>().sharedMesh.vertices;
+                Assert.IsTrue(v.Any(p => larynx.Contains(t.localPosition + p)), $"{nom} aboutit au larynx");
             }
         }
     }

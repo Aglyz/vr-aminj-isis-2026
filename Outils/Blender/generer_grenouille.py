@@ -47,6 +47,7 @@ COULEURS = {
     "Rate": (0.55, 0.08, 0.2),
     "Pancreas": (0.97, 0.88, 0.75),
     "Section": (0.4, 0.04, 0.08),
+    "Larynx": (0.93, 0.72, 0.72),
     "Repere": (0.9, 0.15, 0.15),
 }
 
@@ -315,6 +316,9 @@ def fond_de_cavite(m):
         m.ajouter(ellipsoide((s * 0.011, FOND_CAVITE + 0.0015, -0.075), (0.0055, 0.0035, 0.02), 10, 6, bosses=0.03, graine=s), materiau=4)
     # Rate (matériau 5) : petite boule rouge sombre dans le mésentère, sous l'intestin, côté gauche.
     m.ajouter(ellipsoide((0.006, FOND_CAVITE + 0.0035, -0.05), (0.0042, 0.0034, 0.0046), 10, 6), materiau=5)
+    # Larynx et pharynx (matériau 6) : là où les deux bronches et l'œsophage se rejoignent, à l'avant.
+    m.ajouter(ellipsoide((0.0, 0.016, 0.128), (0.006, 0.0042, 0.005), 10, 6), materiau=6)
+    m.ajouter(ellipsoide((0.0, 0.0175, 0.121), (0.0045, 0.0032, 0.0045), 8, 5), materiau=6)
     return m
 
 
@@ -752,7 +756,7 @@ def construire():
     px, py, pz = POSITIONS["Poumon"]
     pieces = {
         "Corps": (corps(), ["Peau", "Ventre", "Oeil"], (0, 0, 0)),
-        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate"], (0, 0, 0)),
+        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate", "Larynx"], (0, 0, 0)),
         "Rabat_G": (rabat_x_positif(), ["Peau"], (0.0425, PIVOT_Y, 0)),
         "Rabat_D": (rabat_x_positif().miroir_x(), ["Peau"], (-0.0425, PIVOT_Y, 0)),
         "Patte_Arriere_G": (patte_arriere(), ["Peau"], (0.12, 0.005, -0.13)),
