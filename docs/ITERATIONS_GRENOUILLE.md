@@ -11,3 +11,4 @@ sont `GrenouilleOrganesTests` (EditMode) et `GrenouilleOrganesPlayTests` (PlayMo
 | # | Changement | Tests | Commit |
 |---|---|---|---|
 | 1 | Liaisons visibles : crosses aortiques du cœur, bronches, œsophage, cholédoque du foie, rectum vers le cloaque. Elles partent du point d'attache ; couper l'organe tranche la liaison et laisse un moignon côté corps. Cachées sous la peau comme les organes. | en cours | |
+| 2 | Foie : lobes en feuille (bords fins, effilés vers l'arrière) et vésicule biliaire verte entre les lobes | en cours | |

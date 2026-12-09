@@ -37,6 +37,7 @@ COULEURS = {
     "Foie": (0.45, 0.2, 0.12),
     "Estomac": (0.9, 0.8, 0.6),
     "Intestin": (0.95, 0.85, 0.45),
+    "Vesicule": (0.25, 0.55, 0.2),
 }
 
 
@@ -450,13 +451,25 @@ def poumon_gauche():
     return m
 
 
+def lobe(centre, rayons, pointe=0.35, graine=0, segments=14, anneaux=8):
+    """Lobe de foie en feuille : bombé au centre, bords fins, effilé vers l'arrière (-Z)."""
+    def d(ux, uy, uz):
+        effile = 1.0 - pointe * max(0.0, -uz)
+        bord = 1.0 - 0.45 * (ux * ux)                       # plus fin vers les bords
+        k = 1.0 + 0.035 * math.sin(5 * ux + graine) * math.sin(4 * uz + 2 * graine)
+        return (centre[0] + ux * rayons[0] * effile * k, centre[1] + uy * rayons[1] * bord * k, centre[2] + uz * rayons[2] * k)
+    return sphere_uv(segments, anneaux, d)
+
+
 def foie():
-    """3 lobes brun-rouge. Le lobe droit (X-) et les deux lobes gauches (X+) encadrent le cœur."""
+    """3 lobes brun-rouge en feuille (sous-maillage 0) et vésicule biliaire verte (sous-maillage 1),
+    nichée entre le lobe droit et les lobes gauches. Le lobe droit (X-) et les lobes gauches (X+) encadrent le cœur."""
     m = Maillage()
-    m.ajouter(ellipsoide((-0.027, 0.0, 0.006), (0.024, 0.0085, 0.03), 12, 7, bosses=0.04, graine=1))   # droit
-    m.ajouter(ellipsoide((0.027, 0.0, 0.012), (0.024, 0.0085, 0.026), 12, 7, bosses=0.04, graine=2))   # gauche antérieur
-    m.ajouter(ellipsoide((0.032, -0.003, -0.022), (0.018, 0.0075, 0.02), 10, 6, bosses=0.04, graine=3))  # gauche postérieur
-    m.ajouter(ellipsoide((0.0, -0.002, 0.0), (0.016, 0.006, 0.014), 8, 5))                                # pont médian
+    m.ajouter(lobe((-0.027, 0.0, 0.006), (0.024, 0.0078, 0.031), pointe=0.4, graine=1))   # droit
+    m.ajouter(lobe((0.027, 0.0, 0.012), (0.024, 0.0078, 0.027), pointe=0.3, graine=2))    # gauche antérieur
+    m.ajouter(lobe((0.032, -0.003, -0.022), (0.018, 0.0068, 0.021), pointe=0.45, graine=3, segments=12, anneaux=7))  # gauche postérieur
+    m.ajouter(ellipsoide((0.0, -0.002, 0.0), (0.016, 0.006, 0.014), 8, 5))                 # pont médian
+    m.ajouter(ellipsoide((-0.011, 0.004, -0.013), (0.0055, 0.0038, 0.0075), 10, 6), materiau=1)  # vésicule biliaire
     return m
 
 
@@ -626,7 +639,7 @@ def construire():
         "Coeur": (coeur(), ["Coeur"], POSITIONS["Coeur"]),
         "Poumon_G": (poumon_gauche(), ["Poumon"], (px, py, pz)),
         "Poumon_D": (poumon_gauche().miroir_x(), ["Poumon"], (-px, py, pz)),
-        "Foie": (foie(), ["Foie"], POSITIONS["Foie"]),
+        "Foie": (foie(), ["Foie", "Vesicule"], POSITIONS["Foie"]),
         "Estomac": (estomac(), ["Estomac"], POSITIONS["Estomac"]),
         "Intestin": (intestin(), ["Intestin"], POSITIONS["Intestin"]),
     }

@@ -57,5 +57,25 @@ namespace Projet.Tests
             GrenouilleModeles.Appliquer(grenouille);
             Assert.AreEqual(6, ouvert.GetComponentsInChildren<LiaisonOrgane>(true).Length);
         }
+
+        [Test]
+        public void Org02_LeFoieALaVesiculeBiliaireVerteEntreSesLobes()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform foie = grenouille.transform.Find("Modele_Ouvert/Foie");
+            Mesh mesh = foie.GetComponent<MeshFilter>().sharedMesh;
+            Assert.AreEqual(2, mesh.subMeshCount, "Lobes + vésicule biliaire");
+            Material[] mats = foie.GetComponent<Renderer>().sharedMaterials;
+            Assert.AreEqual(2, mats.Length);
+            Assert.AreNotSame(mats[0], mats[1]);
+            Color vesicule = mats[1].color;
+            Assert.Greater(vesicule.g, vesicule.r, "Vésicule verte");
+            Assert.Greater(vesicule.g, vesicule.b, "Vésicule verte");
+
+            // Petite (moins d'un dixième du foie) et nichée dans le foie, pas à côté.
+            Bounds b = mesh.GetSubMesh(1).bounds;
+            Assert.Less(b.size.magnitude, mesh.bounds.size.magnitude / 3f, "Vésicule plus petite que le foie");
+            Assert.IsTrue(mesh.bounds.Contains(b.center), "Vésicule dans l'emprise du foie");
+        }
     }
 }
