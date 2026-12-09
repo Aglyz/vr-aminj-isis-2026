@@ -102,3 +102,24 @@ Triangles : cavité 4 416, corps fermé 2 476, grenouille ouverte 18 222 (budget
 
 Limite connue : juste derrière le bout des rabats fermés, une fine bande rouge de la cavité reste visible de la
 caméra arrière. Allonger les rabats vers l'arrière les refait rentrer dans les cuisses une fois ouverts.
+
+## Itérations 61 à 70 : combler le vide entre le flanc et les rabats ouverts
+
+Demande : sur le rendu `iter60_2_ouverte`, deux zones dessinées en vert, de chaque côté, entre le bord de la
+cavité et la charnière des rabats rabattus (de sous les bras jusqu'aux cuisses) : on y voyait la planche.
+
+| # | Changement | Tests | Commit |
+|---|---|---|---|
+| 61 | Pli de peau (`Pli_G` / `Pli_D`) : ruban épais comme le rabat, du flanc jusqu'au bord du rabat couché ; caché rabat fermé, sans collider | EditMode 76/77 +1 ignoré, PlayMode 81/81 | 1eafb59 + scène c2afe7c |
+| 62 | Lèvre du pli posée sur le ventre : plus de bande de peau verte entre la cavité et le pli | EditMode 78/79 +1 ignoré, PlayMode 81/81 | cf88908 + scène 1fb7951 |
+| 63 | Près des cuisses, le pli part du vrai bord de la cavité et reste au-dessus de la peau du flanc (plus de liseré pâle) | idem | f3862e8 + scène 1fb7951 |
+| 64 | Veine musculo-cutanée continue du rabat à la paroi par le pli ; pli sans creux, allégé (19 550 triangles sur 20 000) | EditMode 79/80 +1 ignoré, PlayMode 81/81 | 1956b78 + scène 7d297e7 |
+| 65 | À l'aisselle aussi, le pli part du bord de la cavité (plus de fente sombre sous le bras) | EditMode 81/82 +1 ignoré, PlayMode 81/81 | dcb19c6 + scène 5f6180d |
+| 66 | Rendu rasant du flanc `9_pli_rasant.png` ; garde-fou : le pli ne passe au-dessus d'aucun organe | idem | a8a2937 + scène 5f6180d |
+| 67 | Lèvre fine (0,9 mm) qui s'épaissit vers le rabat : plus de marche sur le ventre | à tester sur le PC | e949e01 |
+| 68 | Le pli apparaît quand le rabat est presque couché (`FlapOpener.activateNearEnd`), plus d'un coup à la fin | à tester sur le PC | b482898 |
+| 69 | Garde-fou : le pli reste couché entre la planche et le ventre | à tester sur le PC | c49b8c1 |
+| 70 | Documentation : README, journal, rendus | à tester sur le PC | (ce commit) |
+
+Limite connue : le pli est figé. Pendant l'ouverture (0,6 s), le vide reste visible jusqu'à ce que le rabat soit
+presque couché ; le pli ne se déforme pas avec le rabat.
