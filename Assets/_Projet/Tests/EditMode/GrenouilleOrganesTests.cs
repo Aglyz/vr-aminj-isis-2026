@@ -353,6 +353,12 @@ namespace Projet.Tests
             Assert.Less(d, 0.008f, $"Le rectum aboutit au cloaque ({d * 100f:0.0} cm)");
         }
 
+        static bool EstGuideEpingle(Transform t)
+        {
+            for (; t != null; t = t.parent) if (t.name.StartsWith("Guide_Epingle")) return true;
+            return false;
+        }
+
         [Test]
         public void Org19_LaGrenouilleOuverteResteLegerePourLeQuest_EtChaqueModeleSert()
         {
@@ -363,6 +369,8 @@ namespace Projet.Tests
             foreach (MeshFilter f in grenouille.GetComponentsInChildren<MeshFilter>(true))
             {
                 if (f.sharedMesh == null || f.transform.IsChildOf(grenouille.transform.Find("Modele_Ferme"))) continue;
+                // Les guides d'épingle (branche épingles) sont des repères de pose, pas la grenouille : hors du budget du modèle.
+                if (EstGuideEpingle(f.transform)) continue;
                 int tris = f.sharedMesh.triangles.Length / 3;
                 Assert.Less(tris, 5000, $"{f.name} : {tris} triangles");  // la cavité porte aussi le fond (colonne, reins...) : le vrai budget Quest est le total
                 total += tris;
