@@ -229,6 +229,7 @@ namespace Projet.EditorTools
             CreatePanel(evaluation);
             CreateFloatingOrganCard();
             CreateHeightButton();
+            CreatePetriBonus(frog.transform.position);
             CreateLeftHandedButton(frog.transform.position.x);
 
             // --- Scénario ----------------------------------------------------------------------
@@ -630,6 +631,23 @@ namespace Projet.EditorTools
             text.text = caption;
             text.color = Color.black;
             return button;
+        }
+
+        /// <summary>Défi bonus : boîte de Petri sur la table, derrière la grenouille, où déposer un organe détaché.</summary>
+        private static void CreatePetriBonus(Vector3 frogPosition)
+        {
+            Vector3 position = new Vector3(frogPosition.x, 0.835f, frogPosition.z + 0.3f);
+            var dish = new GameObject("Boite_Petri_Bonus");
+            dish.transform.position = position;
+            Prim(PrimitiveType.Cylinder, "Fond", dish.transform, Vector3.zero, new Vector3(0.12f, 0.004f, 0.12f), Mat("Boite_Petri", new Color(0.85f, 0.9f, 0.92f)), local: true);
+            var zone = new GameObject("Zone_Depot");
+            zone.layer = 2; // Ignore Raycast
+            zone.transform.SetParent(dish.transform, false);
+            zone.transform.localPosition = new Vector3(0f, 0.04f, 0f);
+            var box = zone.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = new Vector3(0.14f, 0.08f, 0.14f);
+            zone.AddComponent<BonusPetri>();
         }
 
         /// <summary>Bouton « Gaucher / Droitier » sous le bouton Hauteur : instruments de l'autre côté de la grenouille.</summary>

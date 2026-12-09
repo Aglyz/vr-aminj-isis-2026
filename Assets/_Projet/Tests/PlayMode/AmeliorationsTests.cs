@@ -520,5 +520,56 @@ namespace Projet.Tests
             }
             finally { scene.Evaluation.ClearRecord(); }
         }
+
+        // Itération 17 : défi bonus, un organe détaché déposé dans la boîte de Petri (vraie physique)
+        [UnityTest]
+        public IEnumerator Iter17_BonusPetri_OrganeDetacheDepose_UneFoisParOrgane()
+        {
+            scene = new TestScene("identifier", "ranger");
+            scene.Evaluation.recordKey = "Test_Record";
+            GameObject dish = scene.Create("Petri");
+            dish.transform.position = new Vector3(30f, 1f, 0f);
+            var box = dish.AddComponent<BoxCollider>();
+            box.isTrigger = true;
+            box.size = Vector3.one * 0.14f;
+            var bonus = dish.AddComponent<BonusPetri>();
+
+            GameObject heart = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            heart.transform.SetParent(scene.Create("Grenouille").transform);
+            heart.transform.position = new Vector3(30f, 2f, 0f);
+            heart.transform.localScale = Vector3.one * 0.03f;
+            heart.AddComponent<Rigidbody>();
+            heart.AddComponent<OrganInfo>().organName = "Cœur";
+            var organ = heart.AddComponent<OrganeDetachable>();
+            try
+            {
+                yield return null;
+                var body = heart.GetComponent<Rigidbody>();
+
+                body.MovePosition(dish.transform.position); // encore attaché : pas de bonus
+                yield return new WaitForFixedUpdate();
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual(0, bonus.Count);
+
+                body.MovePosition(new Vector3(30f, 2f, 0f));
+                yield return new WaitForFixedUpdate();
+                yield return new WaitForFixedUpdate();
+                organ.Couper();
+                body.isKinematic = true; // tenu en main
+                body.MovePosition(dish.transform.position);
+                yield return new WaitForFixedUpdate();
+                yield return new WaitForFixedUpdate();
+                Assert.AreEqual(1, bonus.Count);
+                CollectionAssert.AreEqual(new[] { "Cœur" }, scene.Evaluation.Bonuses);
+                Assert.IsFalse(bonus.Deposer(organ), "Le même organe ne compte qu'une fois");
+
+                scene.Scenario.TryCompleteStep("identifier");
+                scene.Scenario.TryCompleteStep("ranger");
+                StringAssert.Contains("Bonus : Cœur extrait", scene.Evaluation.GetSummary());
+                Assert.AreEqual(20, scene.Evaluation.Score, "Le bonus ne change pas la note sur 20 points");
+                Assert.IsEmpty(scene.Mistakes);
+            }
+            finally { scene.Evaluation.ClearRecord(); }
+        }
     }
 }

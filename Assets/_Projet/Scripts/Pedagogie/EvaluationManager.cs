@@ -101,6 +101,16 @@ namespace Projet.Pedagogie
             PlayerPrefs.Save();
         }
 
+        /// <summary>Organes extraits dans la boîte de Petri (défi bonus facultatif).</summary>
+        public List<string> Bonuses { get; } = new List<string>();
+
+        private void OnBonus(string organ) { if (!finished) Bonuses.Add(organ); }
+
+        /// <summary>Ligne bonus de l'écran de fin (vide si aucun bonus).</summary>
+        public string GetBonusLine() =>
+            Bonuses.Count == 0 ? "Défi bonus : extrais un organe et pose-le dans la boîte de Petri."
+                               : $"Bonus : {string.Join(", ", Bonuses)} extrait{(Bonuses.Count > 1 ? "s" : "")} proprement !";
+
         private float startTime;
         private float endTime;
         private bool finished;
@@ -113,6 +123,7 @@ namespace Projet.Pedagogie
             GameEvents.StepCompleted += OnStepCompleted;
             GameEvents.MistakeMade += OnMistake;
             GameEvents.ScenarioCompleted += OnScenarioCompleted;
+            BonusPetri.BonusGagne += OnBonus;
         }
 
         private void OnDisable()
@@ -122,6 +133,7 @@ namespace Projet.Pedagogie
             GameEvents.StepCompleted -= OnStepCompleted;
             GameEvents.MistakeMade -= OnMistake;
             GameEvents.ScenarioCompleted -= OnScenarioCompleted;
+            BonusPetri.BonusGagne -= OnBonus;
         }
 
         private void OnScenarioStarted()
@@ -129,6 +141,7 @@ namespace Projet.Pedagogie
             Score = 0;
             Mistakes = 0;
             NewRecord = false;
+            Bonuses.Clear();
             mistakesByStep.Clear();
             stepsWithMistakes.Clear();
             finished = false;
@@ -176,7 +189,7 @@ namespace Projet.Pedagogie
             int seconds = Mathf.FloorToInt(ElapsedTime % 60f);
             string stars = new string('★', Stars) + new string('☆', 3 - Stars);
             string mode = ScenarioManager.InExam ? "  (examen)" : string.Empty;
-            return $"{stars}  {Grade}{mode}\nScore : {Score} / {(ScenarioManager.Instance != null ? ScenarioManager.Instance.MaxScore : 0)} ({Percent:0} %)\nErreurs : {Mistakes}\nTemps : {minutes:00}:{seconds:00}\n{GetTimeMedalLine()}\n{GetRecordLine()}\n{GetStepReview()}";
+            return $"{stars}  {Grade}{mode}\nScore : {Score} / {(ScenarioManager.Instance != null ? ScenarioManager.Instance.MaxScore : 0)} ({Percent:0} %)\nErreurs : {Mistakes}\nTemps : {minutes:00}:{seconds:00}\n{GetTimeMedalLine()}\n{GetRecordLine()}\n{GetStepReview()}\n{GetBonusLine()}";
         }
 
         /// <summary>Ligne du record pour l'écran de fin.</summary>

@@ -182,5 +182,18 @@ namespace Projet.Tests
             Assert.AreEqual(scenario.GetComponent<EvaluationManager>(), export.evaluation);
             Assert.IsTrue(string.IsNullOrEmpty(export.filePath), "Fichier par défaut dans persistentDataPath");
         }
+
+        // Itération 17
+        [Test]
+        public void Iter17_BoitePetriBonus_SurLaTablePresDeLaGrenouille()
+        {
+            BuildScene();
+            var bonus = Object.FindAnyObjectByType<BonusPetri>();
+            Assert.IsNotNull(bonus, "Boîte de Petri bonus manquante");
+            Assert.IsTrue(bonus.GetComponent<Collider>().isTrigger);
+            Vector3 frog = GameObject.Find("Grenouille").transform.position;
+            Assert.Less(Vector3.Distance(frog, bonus.transform.position), 0.5f, "À portée de main");
+            Assert.Greater(bonus.transform.position.y, 0.8f, "Sur la table");
+        }
     }
 }
