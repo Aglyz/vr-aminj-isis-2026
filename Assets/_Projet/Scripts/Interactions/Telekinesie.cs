@@ -37,6 +37,12 @@ namespace Projet.Interactions
         [Tooltip("Couleur de la lueur sur l'objet visé de loin.")]
         public Color couleurLueur = new Color(0.3f, 0.85f, 1f);
 
+        [Tooltip("Intensité de la lueur : faible pour un simple repère, sans halo éblouissant autour de l'objet.")]
+        public float intensiteLueur = 0.5f;
+
+        [Tooltip("Portée de la lueur (m) : reste collée à l'objet, n'éclaire pas la table autour.")]
+        public float porteeLueur = 0.1f;
+
         /// <summary>Lueur allumée sur l'objet quand une main le vise de loin (créée au premier besoin).</summary>
         public Light Lueur { get; private set; }
         public bool LueurAllumee => Lueur != null && Lueur.enabled;
@@ -190,8 +196,8 @@ namespace Projet.Interactions
                 go.transform.SetParent(transform, false);
                 Lueur = go.AddComponent<Light>();
                 Lueur.type = LightType.Point;
-                Lueur.range = 0.2f;
-                Lueur.intensity = 2f;
+                Lueur.range = porteeLueur;
+                Lueur.intensity = intensiteLueur;
                 Lueur.color = couleurLueur;
                 Lueur.shadows = LightShadows.None;
             }

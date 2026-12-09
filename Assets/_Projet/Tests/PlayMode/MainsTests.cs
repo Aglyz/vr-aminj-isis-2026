@@ -455,6 +455,8 @@ namespace Projet.Tests
             tele.DebutVisee(loin);
             Assert.IsTrue(tele.LueurAllumee, "Visé de loin : il s'allume, on sait ce qu'on va attirer");
             Assert.IsNull(tele.Lueur.GetComponent<Collider>());
+            Assert.LessOrEqual(tele.Lueur.intensity, 1f, "Lueur discrète, pas un halo éblouissant");
+            Assert.LessOrEqual(tele.Lueur.range, 0.15f, "La lueur reste collée à l'objet");
             tele.FinVisee(loin);
             Assert.IsFalse(tele.LueurAllumee, "Plus visé : la lueur s'éteint");
         }
