@@ -354,6 +354,7 @@ namespace Projet.EditorTools
             grab.trackPosition = true;
             grab.trackRotation = true;
             grab.throwOnDetach = false;
+            grab.farAttachMode = UnityEngine.XR.Interaction.Toolkit.Attachment.InteractableFarAttachMode.Far; // visée au rayon : elle ne vole pas vers la main
             grab.useDynamicAttach = true; // reste tenue à l'endroit saisi (sinon elle se cale par son centre dans la main)
             frog.AddComponent<FrogHolder>();
             frog.AddComponent<GrenouilleAPlat>(); // tenue, elle reste à plat près de la planche (ne se retourne pas)
@@ -373,6 +374,7 @@ namespace Projet.EditorTools
             grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
             grab.attachEaseInTime = AttacheRapide; // arrive dans la main presque tout de suite (0,15 s : il « glissait » vers la main)
             go.AddComponent<TenueStable>(); // suit les rotations rapides du poignet
+            go.AddComponent<Telekinesie>(); // visé au rayon, il vient dans la main
             // Lâcher en douceur : un outil reposé près de la grenouille ne part pas en vol ni ne roule hors de la table.
             grab.throwVelocityScale = ElanAuLacher;
             grab.throwAngularVelocityScale = 0.3f;

@@ -3,6 +3,7 @@ using Projet.Core;
 using Projet.EditorTools;
 using Projet.Interactions;
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Attachment;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 namespace Projet.Tests
@@ -97,6 +98,20 @@ namespace Projet.Tests
                 Assert.LessOrEqual(grab.throwAngularVelocityScale, 0.5f, $"{name} : ne tournoie pas");
                 Assert.GreaterOrEqual(grab.GetComponent<Rigidbody>().angularDamping, 1f, $"{name} : ne roule pas hors de la table");
             }
+        }
+
+        // Mains itération 11 : télékinésie, un objet visé au rayon vient dans la main
+        [Test]
+        public void Mains11_ObjetsVisesAuRayon_ViennentDansLaMain_PasLaGrenouille()
+        {
+            BuildScene();
+            foreach (string name in new[] { "Scalpel", "Ciseaux", "Pince", "Gants", "Epingle_1" })
+            {
+                XRGrabInteractable grab = Grab(name);
+                Assert.IsNotNull(grab.GetComponent<Telekinesie>(), name);
+                Assert.AreEqual(InteractableFarAttachMode.Near, grab.farAttachMode, $"{name} : attiré dans la main");
+            }
+            Assert.AreEqual(InteractableFarAttachMode.Far, Grab("Grenouille").farAttachMode, "La grenouille ne vole pas");
         }
     }
 }

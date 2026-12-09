@@ -46,3 +46,11 @@ Tests de ces itérations : `Tests/EditMode/MainsSceneTests.cs` (scène généré
 
 Reste à vérifier au casque : l'inclinaison de 15° des instruments et les poses de main sont réglées à l'œil
 (constantes `InclinaisonPrise` et `PosesDeMain` dans `DissectionSceneBuilder.cs`), à ajuster après un essai réel.
+
+## Itérations 11 à 15 : télékinésie (demande de L)
+
+Viser un objet au rayon et serrer le grip pour l'attirer dans la main, y compris les organes détachés.
+
+| # | Changement | Tests | Commit |
+|---|---|---|---|
+| 11 | Un instrument, une épingle ou les gants visés au rayon viennent dans la main au lieu de rester au bout du rayon ; la grenouille ne vole pas | en cours | |
