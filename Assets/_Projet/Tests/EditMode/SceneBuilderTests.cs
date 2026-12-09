@@ -169,6 +169,7 @@ namespace Projet.Tests
                 var smoothTurn = turn.AddComponent<ContinuousTurnProvider>();
                 var snapTurn = turn.AddComponent<SnapTurnProvider>();
                 var manager = left.AddComponent<ControllerInputActionManager>();
+                var jump = move.AddComponent<JumpProvider>();
 
                 int changed = DissectionSceneBuilder.DisableContinuousLocomotion(origin);
 
@@ -177,7 +178,8 @@ namespace Projet.Tests
                 Assert.IsTrue(snapTurn.enabled, "La rotation par crans reste");
                 Assert.IsFalse(manager.SmoothMotion, "Le stick gauche passe en téléportation");
                 Assert.IsFalse(manager.SmoothTurn);
-                Assert.AreEqual(4, changed);
+                Assert.IsFalse(jump.enabled, "Pas de saut : A ramène l'objet tenu à distance");
+                Assert.AreEqual(5, changed);
                 Assert.AreEqual(0, DissectionSceneBuilder.DisableContinuousLocomotion(origin), "Deuxième passage : rien à changer");
             }
             finally { Object.DestroyImmediate(origin); }
@@ -188,6 +190,7 @@ namespace Projet.Tests
         private class FakeDynamicMoveProvider : ContinuousMoveProvider { }
         private class ContinuousTurnProvider : MonoBehaviour { }
         private class SnapTurnProvider : MonoBehaviour { }
+        private class JumpProvider : MonoBehaviour { }
         private class ControllerInputActionManager : MonoBehaviour
         {
             [SerializeField] private bool m_SmoothMotionEnabled = true;
