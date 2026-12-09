@@ -22,3 +22,9 @@ sont `GrenouilleOrganesTests` (EditMode) et `GrenouilleOrganesPlayTests` (PlayMo
 | 10 | Section : l'organe fait un petit sursaut (grossit de 10 % puis revient) pour montrer qu'il est libre | EditMode 30/31 +1 ignoré, PlayMode 78/78 | 2080104 + scène fce9fb5 |
 
 Le test ignoré est Iter10 (module Android absent), comme dans `ITERATIONS.md`. Triangles : 9 422 → 14 728 (Quest : OK).
+
+## Itérations 11 à 20
+
+| # | Changement | Tests | Commit |
+|---|---|---|---|
+| 11 | Rate rouge sombre dans le mésentère, sous l'intestin | en cours | |

@@ -44,6 +44,7 @@ COULEURS = {
     "Bulbe": (0.95, 0.55, 0.6),
     "Mesentere": (0.96, 0.82, 0.78),
     "Pylore": (0.85, 0.6, 0.45),
+    "Rate": (0.55, 0.08, 0.2),
     "Repere": (0.9, 0.15, 0.15),
 }
 
@@ -310,6 +311,8 @@ def fond_de_cavite(m):
             milieu = add(mul(add(base, bout), 0.5), (0, 0.0015, 0))
             m.ajouter(tube(catmull([base, milieu, bout], 3), [0.004, 0.0048, 0.0045, 0.0038, 0.003, 0.0026, 0.002], cotes=6, aplatir=0.7), materiau=3)
         m.ajouter(ellipsoide((s * 0.011, FOND_CAVITE + 0.0015, -0.075), (0.0055, 0.0035, 0.02), 10, 6, bosses=0.03, graine=s), materiau=4)
+    # Rate (matériau 5) : petite boule rouge sombre dans le mésentère, sous l'intestin, côté gauche.
+    m.ajouter(ellipsoide((0.006, FOND_CAVITE + 0.0035, -0.05), (0.0042, 0.0034, 0.0046), 10, 6), materiau=5)
     return m
 
 
@@ -709,7 +712,7 @@ def construire():
     px, py, pz = POSITIONS["Poumon"]
     pieces = {
         "Corps": (corps(), ["Peau", "Ventre", "Oeil"], (0, 0, 0)),
-        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein"], (0, 0, 0)),
+        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate"], (0, 0, 0)),
         "Rabat_G": (rabat_x_positif(), ["Peau"], (0.0425, PIVOT_Y, 0)),
         "Rabat_D": (rabat_x_positif().miroir_x(), ["Peau"], (-0.0425, PIVOT_Y, 0)),
         "Patte_Arriere_G": (patte_arriere(), ["Peau"], (0.12, 0.005, -0.13)),

@@ -84,9 +84,9 @@ namespace Projet.Tests
             GameObject grenouille = ConstruireScene();
             Transform cavite = grenouille.transform.Find("Modele_Ouvert/Cavite");
             Mesh mesh = cavite.GetComponent<MeshFilter>().sharedMesh;
-            Assert.AreEqual(5, mesh.subMeshCount, "Peau, intérieur, yeux, corps gras, reins");
+            Assert.GreaterOrEqual(mesh.subMeshCount, 5, "Peau, intérieur, yeux, corps gras, reins (+ rate, itération 11)");
             Material[] mats = cavite.GetComponent<Renderer>().sharedMaterials;
-            Assert.AreEqual(5, mats.Length);
+            Assert.AreEqual(mesh.subMeshCount, mats.Length);
             Assert.AreEqual("Corps_Gras", mats[3].name);
             Assert.AreEqual("Rein", mats[4].name);
 
@@ -199,6 +199,24 @@ namespace Projet.Tests
             Mesh anses = intestin.GetComponent<MeshFilter>().sharedMesh;
             float distance = anses.vertices.Min(v => Vector3.Distance(intestin.localPosition + v, pyloreGrenouille));
             Assert.Less(distance, 0.01f, $"Pylore à {distance * 100f:0.0} cm du duodénum");
+        }
+
+        [Test]
+        public void Org11_LaRateEstDansLeMesentereSousLIntestin()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform cavite = grenouille.transform.Find("Modele_Ouvert/Cavite");
+            Transform intestin = grenouille.transform.Find("Modele_Ouvert/Intestin");
+            Mesh mesh = cavite.GetComponent<MeshFilter>().sharedMesh;
+            Assert.AreEqual(6, mesh.subMeshCount);
+            Assert.AreEqual("Rate", cavite.GetComponent<Renderer>().sharedMaterials[5].name);
+            Bounds rate = mesh.GetSubMesh(5).bounds;
+            Assert.Less(rate.size.magnitude, 0.02f, "Petite");
+            Assert.Less(rate.max.y, intestin.localPosition.y, "Sous l'intestin");
+            Bounds anses = intestin.GetComponent<MeshFilter>().sharedMesh.bounds;
+            anses.center += intestin.localPosition;
+            Assert.IsTrue(anses.min.z < rate.center.z && rate.center.z < anses.max.z
+                && anses.min.x < rate.center.x && rate.center.x < anses.max.x, "Cachée sous les anses : découverte en retirant l'intestin");
         }
     }
 }
