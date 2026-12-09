@@ -57,3 +57,12 @@ Itérations 21 à 30 (corps et cavité creuse) :
   sur les deux modèles, pattes musclées au dessous pâle, palmures festonnées, rabats pâles dessus et musculaires dessous.
 - **Export** : les faces sont triées par matériau, sinon Unity numérote les sous-maillages autrement que le script.
 - `--rendus` produit aussi `5_profil.png` (vue de profil, pour juger la profondeur de la cavité).
+
+Itérations 31 à 40 (peau et silhouette) :
+
+- **Peau** : taches sombres sur les flancs et les pattes, reprojetées sur la peau pour épouser sa courbure
+  (pas de boutons) ; bande vert pâle entre le dos et le ventre ; plis dorso-latéraux pâles du tympan aux hanches.
+- **Tête** : tympan sombre cerclé de peau, narines en haut du museau, liseré pâle de la lèvre supérieure.
+- **Silhouette** : léger creux à la taille devant les hanches. **Doigts** : tubercules pâles sous les jointures.
+- **Budget** : le test limite chaque pièce à 5 000 triangles (la cavité, qui porte aussi tout le fond, en fait 4 416) ;
+  le budget Quest qui compte reste le total de la grenouille ouverte, sous 20 000 (18 222).

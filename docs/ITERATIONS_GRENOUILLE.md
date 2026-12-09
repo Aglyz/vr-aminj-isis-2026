@@ -52,3 +52,20 @@ Le test ignoré est Iter10 (module Android absent), comme dans `ITERATIONS.md`. 
 | 28 | Pieds arrière : palmures au bord festonné en arc entre les orteils, jusqu'au bout des doigts | idem | ef26609 + scène 7ecfb27 |
 | 29 | Peau du ventre et gorge (un peu plus jaune) pâles aussi sur le modèle ouvert, comme sur le corps fermé | EditMode 48/49 +1 ignoré, PlayMode 81/81 | 7316f64 + scène 6effa30 |
 | 30 | Rabats de peau : dessus pâle comme le ventre (rabat fermé), face interne musculaire (rabat ouvert) ; README à jour | idem | 2848c44 + scène 6effa30 |
+
+## Itérations 31 à 40 : corps de la grenouille
+
+| # | Changement | Tests | Commit |
+|---|---|---|---|
+| 31 | Taches sombres (nouveau matériau Taches_Grenouille) sur les flancs et les pattes, collées à la courbure de la peau | EditMode 49/50 +1 ignoré, PlayMode 81/81 | dc70e84 + scène e1d94a0 |
+| 32 | Plis dorso-latéraux : deux bourrelets pâles du tympan jusqu'aux hanches (limite par pièce du test de budget passée à 5 000 : la cavité en fait 4 152 ; total ouvert toujours sous 20 000) | EditMode 52/53 +1 ignoré, PlayMode 81/81 | f303030 + scène 57a9e00 |
+| 33 | Deux narines sombres en haut du museau | idem | 45a1d67 + scène 57a9e00 |
+| 34 | Tympan sombre cerclé d'un bourrelet de peau, bien visible derrière l'œil | idem | 42638a8 + scène 57a9e00 |
+| 35 | Dégradé : bande vert pâle (nouveau matériau Flanc_Grenouille) entre le dos vert et le ventre crème | EditMode 55/56 +1 ignoré, PlayMode 81/81 | dc63c19 + scène 7c1b72d |
+| 36 | Silhouette : léger creux de la taille devant les hanches (corps, cavité et rabats) | idem | 58e2685 + scène 7c1b72d |
+| 37 | Taches des pattes en pièces courbes collées au tube du membre (plus de boutons) : aucun sommet à plus de 2 mm de la peau | idem | 9317aa4 + scène 7c1b72d |
+| 38 | Liseré pâle de la lèvre supérieure, juste au-dessus de la bouche | en cours | 09dfc2e |
+| 39 | Tubercules pâles sous les jointures des doigts et des orteils | en cours | b3f522e |
+| 40 | Documentation : README à jour, rendus de contrôle, journal | en cours | (ce commit) |
+
+Triangles : cavité 4 416, corps fermé 2 476, grenouille ouverte 18 222 (budget Quest 20 000).
