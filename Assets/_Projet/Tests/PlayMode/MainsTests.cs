@@ -403,5 +403,26 @@ namespace Projet.Tests
             Assert.IsTrue(tele.SaisieADistance);
             OrganeDetachable.ClearListeners();
         }
+
+        // Mains itération 14
+        [Test]
+        public void Mains14_ObjetViseDeLoin_SAllume_PuisSEteint()
+        {
+            scene = new TestScene();
+            XRGrabInteractable pince = CreerObjet("Pince_Test");
+            var tele = pince.gameObject.AddComponent<Telekinesie>();
+            var loin = scene.Create("Main_Loin").transform;
+            loin.position = pince.transform.position + Vector3.forward;
+            var proche = scene.Create("Main_Proche").transform;
+            proche.position = pince.transform.position + new Vector3(0.1f, 0f, 0f);
+
+            tele.DebutVisee(proche);
+            Assert.IsFalse(tele.LueurAllumee, "Visé de près : pas de lueur (on le prend directement)");
+            tele.DebutVisee(loin);
+            Assert.IsTrue(tele.LueurAllumee, "Visé de loin : il s'allume, on sait ce qu'on va attirer");
+            Assert.IsNull(tele.Lueur.GetComponent<Collider>());
+            tele.FinVisee(loin);
+            Assert.IsFalse(tele.LueurAllumee, "Plus visé : la lueur s'éteint");
+        }
     }
 }

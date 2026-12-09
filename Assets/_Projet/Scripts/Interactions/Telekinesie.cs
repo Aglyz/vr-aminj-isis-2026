@@ -26,8 +26,16 @@ namespace Projet.Interactions
         /// <summary>Nombre d'objets attirés à la main (tests).</summary>
         public int Attractions { get; private set; }
 
+        [Tooltip("Couleur de la lueur sur l'objet visé de loin.")]
+        public Color couleurLueur = new Color(0.3f, 0.85f, 1f);
+
+        /// <summary>Lueur allumée sur l'objet quand une main le vise de loin (créée au premier besoin).</summary>
+        public Light Lueur { get; private set; }
+        public bool LueurAllumee => Lueur != null && Lueur.enabled;
+
         private XRGrabInteractable grab;
         private float attacheProche;
+        private readonly System.Collections.Generic.HashSet<Transform> mainsQuiVisent = new System.Collections.Generic.HashSet<Transform>();
 
         private void Awake()
         {
@@ -35,15 +43,56 @@ namespace Projet.Interactions
             attacheProche = grab.attachEaseInTime;
             MettreAJour();
             // Le survol précède toujours la saisie : on règle la durée du vol à ce moment-là.
-            grab.hoverEntered.AddListener(args => PreparerSaisie(args.interactorObject.transform));
+            grab.hoverEntered.AddListener(args =>
+            {
+                if (args.interactorObject is UnityEngine.XR.Interaction.Toolkit.Interactors.XRSocketInteractor) return;
+                PreparerSaisie(args.interactorObject.transform);
+                DebutVisee(args.interactorObject.transform);
+            });
+            grab.hoverExited.AddListener(args => FinVisee(args.interactorObject.transform));
             grab.selectEntered.AddListener(args =>
             {
                 if (args.interactorObject is UnityEngine.XR.Interaction.Toolkit.Interactors.XRSocketInteractor) return;
                 PreparerSaisie(args.interactorObject.transform);
+                mainsQuiVisent.Clear();
+                AllumerLueur(false); // l'objet est pris : plus besoin de la lueur
                 if (!SaisieADistance) return;
                 Attractions++;
                 XRBindings.PulseInteractor(args.interactorObject.transform.gameObject, amplitudeAttraction, dureeVibration);
             });
+        }
+
+        /// <summary>Une main commence à viser l'objet : lueur s'il est attirable et loin.</summary>
+        public void DebutVisee(Transform main)
+        {
+            if (main == null || !Attirable || XRBindings.IsSelectedNow(gameObject)) return;
+            if (Vector3.Distance(main.position, transform.position) <= distanceTelekinesie) return;
+            mainsQuiVisent.Add(main);
+            AllumerLueur(true);
+        }
+
+        /// <summary>La main ne vise plus l'objet : la lueur s'éteint quand plus personne ne le vise.</summary>
+        public void FinVisee(Transform main)
+        {
+            mainsQuiVisent.Remove(main);
+            if (mainsQuiVisent.Count == 0) AllumerLueur(false);
+        }
+
+        private void AllumerLueur(bool allumer)
+        {
+            if (Lueur == null)
+            {
+                if (!allumer) return;
+                var go = new GameObject("Lueur_Telekinesie");
+                go.transform.SetParent(transform, false);
+                Lueur = go.AddComponent<Light>();
+                Lueur.type = LightType.Point;
+                Lueur.range = 0.2f;
+                Lueur.intensity = 2f;
+                Lueur.color = couleurLueur;
+                Lueur.shadows = LightShadows.None;
+            }
+            Lueur.enabled = allumer;
         }
 
         /// <summary>

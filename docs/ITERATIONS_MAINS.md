@@ -56,3 +56,4 @@ Viser un objet au rayon et serrer le grip pour l'attirer dans la main, y compris
 | 11 | Un instrument, une épingle ou les gants visés au rayon viennent dans la main au lieu de rester au bout du rayon ; la grenouille ne vole pas | en cours | |
 | 12 | Vol vers la main : de près l'objet arrive tout de suite, de loin il vole en 0,15 à 0,45 s selon la distance (on le voit venir), et la main qui attire vibre | en cours | |
 | 13 | Organes : un organe détaché visé au rayon vient dans la main comme un instrument ; un organe encore attaché reste en place (le viser l'identifie seulement) | en cours | |
+| 14 | Lueur : l'objet visé de loin s'allume d'une lueur bleu clair (seulement s'il peut être attiré), et s'éteint quand on ne le vise plus ou qu'on l'a attrapé | en cours | |
