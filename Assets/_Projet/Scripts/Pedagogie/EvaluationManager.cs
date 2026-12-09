@@ -37,6 +37,23 @@ namespace Projet.Pedagogie
         /// <summary>Nombre d'étoiles (0 à 3) selon le pourcentage.</summary>
         public int Stars => Percent >= 90f ? 3 : Percent >= passPercent ? 2 : Percent >= 50f ? 1 : 0;
 
+        [Tooltip("Temps (s) pour la médaille chrono d'or et d'argent (sans compter le tutoriel).")]
+        public float goldTime = 180f, silverTime = 300f;
+
+        /// <summary>Médaille chrono : « or », « argent » ou vide. Il faut au moins réussir (2 étoiles) pour l'avoir.</summary>
+        public string TimeMedal => !Passed ? string.Empty : ElapsedTime <= goldTime ? "or" : ElapsedTime <= silverTime ? "argent" : string.Empty;
+
+        /// <summary>Ligne chrono de l'écran de fin : médaille gagnée, ou temps à battre pour la suivante.</summary>
+        public string GetTimeMedalLine()
+        {
+            string medal = TimeMedal;
+            if (medal == "or") return "Médaille chrono : OR !";
+            float target = medal == "argent" ? goldTime : silverTime;
+            string next = medal == "argent" ? "l'or" : "l'argent";
+            string prefix = medal == "argent" ? "Médaille chrono : argent. " : string.Empty;
+            return $"{prefix}Vise {next} : réussis la dissection en moins de {Mathf.FloorToInt(target / 60f)} min.";
+        }
+
         /// <summary>Mention affichée en fin de partie.</summary>
         public string Grade => Percent >= 90f ? "Excellent" : Percent >= passPercent ? "Réussi" : Percent >= 50f ? "À revoir" : "Insuffisant";
 
@@ -159,7 +176,7 @@ namespace Projet.Pedagogie
             int seconds = Mathf.FloorToInt(ElapsedTime % 60f);
             string stars = new string('★', Stars) + new string('☆', 3 - Stars);
             string mode = ScenarioManager.InExam ? "  (examen)" : string.Empty;
-            return $"{stars}  {Grade}{mode}\nScore : {Score} / {(ScenarioManager.Instance != null ? ScenarioManager.Instance.MaxScore : 0)} ({Percent:0} %)\nErreurs : {Mistakes}\nTemps : {minutes:00}:{seconds:00}\n{GetRecordLine()}\n{GetStepReview()}";
+            return $"{stars}  {Grade}{mode}\nScore : {Score} / {(ScenarioManager.Instance != null ? ScenarioManager.Instance.MaxScore : 0)} ({Percent:0} %)\nErreurs : {Mistakes}\nTemps : {minutes:00}:{seconds:00}\n{GetTimeMedalLine()}\n{GetRecordLine()}\n{GetStepReview()}";
         }
 
         /// <summary>Ligne du record pour l'écran de fin.</summary>

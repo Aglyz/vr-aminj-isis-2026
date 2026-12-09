@@ -487,5 +487,38 @@ namespace Projet.Tests
             yield return new WaitForSeconds(0.6f);
             Assert.IsEmpty(panel.feedbackText.text);
         }
+
+        // Itération 16 : médaille chrono (or / argent) pour donner envie de rejouer plus vite
+        [UnityTest]
+        public IEnumerator Iter16_MedailleChrono_OrArgentEtObjectifSuivant()
+        {
+            scene = new TestScene("a", "b");
+            scene.Evaluation.recordKey = "Test_Record";
+            try
+            {
+                yield return null;
+                scene.Evaluation.goldTime = 0.3f;
+                scene.Evaluation.silverTime = 10f;
+                scene.Scenario.TryCompleteStep("a");
+                scene.Scenario.TryCompleteStep("b");
+                Assert.AreEqual("or", scene.Evaluation.TimeMedal);
+                StringAssert.Contains("OR", scene.Evaluation.GetSummary());
+
+                scene.Scenario.StartScenario();
+                yield return new WaitForSeconds(0.5f);
+                scene.Scenario.TryCompleteStep("a");
+                scene.Scenario.TryCompleteStep("b");
+                Assert.AreEqual("argent", scene.Evaluation.TimeMedal);
+                StringAssert.Contains("Vise l'or", scene.Evaluation.GetTimeMedalLine());
+
+                scene.Scenario.StartScenario();
+                scene.Scenario.TryCompleteStep("a");
+                for (int i = 0; i < 5; i++) scene.Scenario.TryCompleteStep("x"); // 10 - 10 + 10 = 10 / 20 : pas réussi
+                scene.Scenario.TryCompleteStep("b");
+                Assert.IsFalse(scene.Evaluation.Passed);
+                Assert.AreEqual(string.Empty, scene.Evaluation.TimeMedal, "Pas de médaille si la dissection est ratée, même vite");
+            }
+            finally { scene.Evaluation.ClearRecord(); }
+        }
     }
 }
