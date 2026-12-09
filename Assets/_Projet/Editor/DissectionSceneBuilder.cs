@@ -541,6 +541,7 @@ namespace Projet.EditorTools
             b.transform.localRotation = Quaternion.Euler(0, 3, 0);
             Grabbable(forceps);
             PointDePrise(forceps, new Vector3(0f, 0f, -0.02f));
+            Articuler(forceps, a.transform, b.transform, 3f, 0.3f); // mors qui se rejoignent avec la gâchette
         }
 
         // Ciseaux : deux lames croisées et deux anneaux, saisissables
@@ -557,6 +558,7 @@ namespace Projet.EditorTools
             Prim(PrimitiveType.Cylinder, "Anneau_2", scissors.transform, new Vector3(0.015f, 0, -0.035f), new Vector3(0.025f, 0.004f, 0.025f), ring, local: true);
             Grabbable(scissors);
             PointDePrise(scissors, new Vector3(0f, 0f, -0.035f)); // doigts dans les anneaux
+            Articuler(scissors, a.transform, b.transform, 8f, 0.5f); // lames qui se croisent avec la gâchette
         }
 
         /// <summary>
@@ -586,6 +588,15 @@ namespace Projet.EditorTools
                 if (pose == null) pose = grab.gameObject.AddComponent<PoseDeMain>();
                 pose.Regler(p.x, p.y, p.z);
             }
+        }
+
+        private static void Articuler(GameObject tool, Transform a, Transform b, float ouvert, float ferme)
+        {
+            var articule = tool.AddComponent<OutilArticule>();
+            articule.brancheA = a;
+            articule.brancheB = b;
+            articule.angleOuvert = ouvert;
+            articule.angleFerme = ferme;
         }
 
         /// <summary>Part de la vitesse de la main gardée au lâcher (XRI : 1,5, ce qui projetait les outils).</summary>

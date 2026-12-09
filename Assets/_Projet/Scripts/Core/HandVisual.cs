@@ -30,6 +30,23 @@ namespace Projet.Core
         public IReadOnlyList<Renderer> Renderers => renderers;
         /// <summary>Pose de l'objet tenu (null : la main suit les boutons de la manette).</summary>
         public PoseDeMain PoseTenue { get; private set; }
+        /// <summary>Gâchette pressée par le joueur (0 à 1), même quand la main a la pose d'un objet tenu.</summary>
+        public float Gachette => targetTrigger;
+
+        /// <summary>
+        /// Main virtuelle de la manette qui porte cet interacteur (l'interacteur et la main sont tous deux sous la manette).
+        /// </summary>
+        public static HandVisual DeLInteracteur(GameObject interacteur)
+        {
+            for (Transform t = interacteur != null ? interacteur.transform : null; t != null; t = t.parent)
+                foreach (Transform enfant in t)
+                {
+                    var main = enfant.GetComponent<HandVisual>();
+                    if (main != null) return main;
+                }
+            return null;
+        }
+
         /// <summary>Fermeture actuelle du pouce.</summary>
         public float ThumbCurl { get; private set; }
         public bool IsBuilt => palm != null;

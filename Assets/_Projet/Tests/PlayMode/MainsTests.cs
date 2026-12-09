@@ -272,5 +272,40 @@ namespace Projet.Tests
             Assert.GreaterOrEqual(body.maxAngularVelocity, 30f);
             OrganeDetachable.ClearListeners();
         }
+
+        // Mains itération 9
+        [UnityTest]
+        public IEnumerator Mains09_Ciseaux_SeFermentAvecLaGachetteDeLaMainQuiTient()
+        {
+            yield return CreerRig();
+            HandVisual hand = hands.Hands[0];
+            XRGrabInteractable ciseaux = CreerObjet("Ciseaux_Test");
+            ciseaux.gameObject.AddComponent<PoseDeMain>().Regler(0.55f, 0.35f, 0.7f);
+            var lameA = new GameObject("Lame_1").transform;
+            var lameB = new GameObject("Lame_2").transform;
+            lameA.SetParent(ciseaux.transform, false);
+            lameB.SetParent(ciseaux.transform, false);
+            var articule = ciseaux.gameObject.AddComponent<OutilArticule>();
+            articule.brancheA = lameA;
+            articule.brancheB = lameB;
+
+            // Posés : ouverts, même si le joueur serre la gâchette en l'air.
+            hand.SetInput(0f, 1f);
+            articule.Appliquer(articule.FermetureVoulue(), float.PositiveInfinity);
+            Assert.AreEqual(0f, articule.Fermeture, 0.01f);
+
+            Saisir(ciseaux);
+            yield return null;
+            Assert.AreSame(hand, HandVisual.DeLInteracteur(main.gameObject), "Retrouve la main de la manette");
+            articule.Appliquer(articule.FermetureVoulue(), float.PositiveInfinity);
+            Assert.AreEqual(1f, articule.Fermeture, 0.01f, "Gâchette serrée : lames fermées (malgré la pose de main)");
+            Assert.Less(Quaternion.Angle(lameA.localRotation, lameB.localRotation), 2f);
+
+            hand.SetInput(0f, 0f);
+            articule.Appliquer(articule.FermetureVoulue(), float.PositiveInfinity);
+            Assert.AreEqual(0f, articule.Fermeture, 0.01f);
+            Assert.AreEqual(2f * articule.angleOuvert, Quaternion.Angle(lameA.localRotation, lameB.localRotation), 0.5f, "Gâchette relâchée : lames ouvertes");
+            Lacher(ciseaux);
+        }
     }
 }
