@@ -51,3 +51,4 @@ Le quiz d'identification des organes est exclu (refusé par l'équipe).
 | 16 | Médaille chrono en fin de partie (or < 3 min, argent < 5 min, si la dissection est réussie) | EditMode 20/20 + 1 ignoré, PlayMode 66/66 | Rejouabilité 6,5 → 7 ; 15,3 → 15,4 | dae307a + scène 700930f |
 | 17 | Défi bonus : déposer un organe détaché dans une boîte de Petri (les organes détachables servent enfin) | EditMode 21/21 + 1 ignoré, PlayMode 67/67 | Boucle 7,5 → 8,5, Rejouabilité 7 → 7,5 ; 15,4 → 15,8 | 26f6aa3 + scène 8e646e7 |
 | 18 | Bilan de fin compact : score, erreurs et temps sur une ligne, pas de ligne vide | EditMode 21/21 + 1 ignoré, PlayMode 68/68 | Ergonomie 8 → 8,25 ; 15,8 → 15,8 (gain faible) | ed29afc + scène 6185c8f |
+| 19 | Test PlayMode qui joue la vraie scène de bout en bout, sans faute (tutoriel → rangement) | EditMode 21/21 + 1 ignoré, PlayMode 69/69 | Qualité technique 7,5 → 8,5 ; 15,8 → 16,1 | bb758b4 + scène 6fbb589 |
