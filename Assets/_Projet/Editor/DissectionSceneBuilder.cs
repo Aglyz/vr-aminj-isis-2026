@@ -181,11 +181,12 @@ namespace Projet.EditorTools
             // --- Instruments sur le plateau, à droite de la grenouille -------------------------
             Material metal = Mat("Metal", new Color(0.75f, 0.77f, 0.8f));
             CreateInstrumentTray(metal);
+            CreatePinBox();
             for (int i = 0; i < 6; i++)
             {
                 // 4 épingles pour les pattes, puis 2 pour fixer les rabats de peau
-                // Épingle à tête couchée sur le plateau, tête vers le joueur (voir DissectionSceneBuilder.Epingles.cs)
-                GameObject pin = CreatePin($"Epingle_{i + 1}", new Vector3(0.34f + i * 0.03f, 0.843f, 0.70f), Quaternion.Euler(-90f, 0f, 0f));
+                // Épingle à tête couchée dans sa boîte, tête vers le joueur (voir DissectionSceneBuilder.Epingles.cs)
+                GameObject pin = CreatePin($"Epingle_{i + 1}", PinBoxSlot(i, 6), Quaternion.Euler(-90f, 0f, 0f));
                 Grabbable(pin, LayerDefault | LayerPin);
                 pin.AddComponent<Pin>();
                 Highlight(pin, "epingler");
@@ -706,6 +707,8 @@ namespace Projet.EditorTools
             foreach (var item in Object.FindObjectsByType<Reapparition>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (item.GetComponentInParent<HideAfterStep>() == null) // pas le cube du tutoriel
                     mode.objets.Add(item.transform);
+            GameObject pinBox = GameObject.Find("Boite_Epingles");
+            if (pinBox != null) mode.objets.Add(pinBox.transform); // la boîte suit ses épingles
         }
 
         /// <summary>Outil de debug (bouton rouge sous les boutons de gauche, F1/F2 au clavier) : aller directement à la découpe.</summary>

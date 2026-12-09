@@ -46,6 +46,35 @@ namespace Projet.EditorTools
             return pin;
         }
 
+        // Boîte d'épingles sur le plateau d'instruments : les épingles y sont couchées côte à côte, tête vers le joueur.
+        public static readonly Vector3 PinBoxCenter = new Vector3(0.415f, 0.837f, 0.70f);
+        public static readonly Vector3 PinBoxInnerSize = new Vector3(0.19f, 0.012f, 0.075f);
+
+        /// <summary>Petite boîte ouverte (fond + 4 bords) qui empêche les épingles couchées de rouler.</summary>
+        private static GameObject CreatePinBox()
+        {
+            Material box = Mat("Boite_Epingles", new Color(0.18f, 0.32f, 0.55f));
+            var root = new GameObject("Boite_Epingles");
+            root.transform.position = PinBoxCenter;
+            Vector3 s = PinBoxInnerSize;
+            const float wall = 0.004f;
+            Prim(PrimitiveType.Cube, "Fond", root.transform, Vector3.zero, new Vector3(s.x + 2 * wall, wall, s.z + 2 * wall), box, local: true);
+            float wy = s.y * 0.5f;
+            Prim(PrimitiveType.Cube, "Bord_G", root.transform, new Vector3(-(s.x + wall) * 0.5f, wy, 0f), new Vector3(wall, s.y, s.z + 2 * wall), box, local: true);
+            Prim(PrimitiveType.Cube, "Bord_D", root.transform, new Vector3((s.x + wall) * 0.5f, wy, 0f), new Vector3(wall, s.y, s.z + 2 * wall), box, local: true);
+            Prim(PrimitiveType.Cube, "Bord_Av", root.transform, new Vector3(0f, wy, -(s.z + wall) * 0.5f), new Vector3(s.x, s.y, wall), box, local: true);
+            Prim(PrimitiveType.Cube, "Bord_Ar", root.transform, new Vector3(0f, wy, (s.z + wall) * 0.5f), new Vector3(s.x, s.y, wall), box, local: true);
+            return root;
+        }
+
+        /// <summary>Place de l'épingle i (sur 6) couchée dans la boîte, tête vers le joueur.</summary>
+        private static Vector3 PinBoxSlot(int i, int count)
+        {
+            float spacing = PinBoxInnerSize.x / count;
+            float x = PinBoxCenter.x - PinBoxInnerSize.x * 0.5f + spacing * (i + 0.5f);
+            return new Vector3(x, PinBoxCenter.y + 0.002f + PinGrabRadius + 0.001f, PinBoxCenter.z);
+        }
+
         private static Material MatMetal(string name, Color color, float smoothness)
         {
             bool existed = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>($"{MaterialFolder}/{name}.mat") != null;

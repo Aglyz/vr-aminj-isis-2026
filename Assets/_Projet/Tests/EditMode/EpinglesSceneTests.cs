@@ -38,5 +38,28 @@ namespace Projet.Tests
                 Assert.AreEqual(1f, shaft.GetComponent<Renderer>().sharedMaterial.GetFloat("_Metallic"), 1e-3f, "Tige en acier (métallique)");
             }
         }
+
+        // Itération 2
+        [Test]
+        public void Ep02_EpinglesCoucheesDansLeurBoite_QuiSuitLeModeGaucher()
+        {
+            Pin[] pins = BuildPins();
+            GameObject box = GameObject.Find("Boite_Epingles");
+            Assert.IsNotNull(box, "Boîte d'épingles manquante");
+            Physics.SyncTransforms();
+            Bounds inside = new Bounds(DissectionSceneBuilder.PinBoxCenter + Vector3.up * 0.01f, DissectionSceneBuilder.PinBoxInnerSize + Vector3.up * 0.02f);
+            float floorTop = box.transform.Find("Fond").GetComponent<Collider>().bounds.max.y;
+            foreach (Pin pin in pins)
+            {
+                Assert.IsTrue(inside.Contains(pin.transform.position), $"{pin.name} dans la boîte");
+                Assert.Less(Mathf.Abs(Vector3.Dot(pin.transform.up, Vector3.up)), 0.1f, $"{pin.name} couchée (ne tombe pas)");
+                Assert.Less(pin.transform.up.z, -0.9f, $"{pin.name} tête vers le joueur");
+                Assert.GreaterOrEqual(pin.GetComponent<Collider>().bounds.min.y, floorTop - 1e-4f, $"{pin.name} posée sur le fond, pas dedans");
+                foreach (Pin other in pins)
+                    if (other != pin) Assert.GreaterOrEqual(Vector3.Distance(pin.transform.position, other.transform.position), DissectionSceneBuilder.PinGrabRadius * 2f, "Épingles qui se chevauchent");
+            }
+            var mode = Object.FindAnyObjectByType<ModeGaucher>();
+            Assert.Contains(box.transform, mode.objets, "La boîte passe de l'autre côté avec les épingles en mode gaucher");
+        }
     }
 }
