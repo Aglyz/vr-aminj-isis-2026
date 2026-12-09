@@ -14,10 +14,32 @@ namespace Projet.Interactions
         [Tooltip("Épingle fantôme qui montre où et avec quel angle planter (pendant l'étape, emplacement vide, hors examen).")]
         public GameObject guide;
 
+        [Header("Geste de plantage")]
+        [Tooltip("Point d'attache du socket : l'épingle y arrive un peu haute puis s'enfonce (on la voit se planter).")]
+        public Transform attach;
+        [Tooltip("Hauteur (m, le long de l'épingle) d'où part l'enfoncement.")]
+        public float plantLift = 0.015f;
+        [Tooltip("Durée (s) de l'enfoncement.")]
+        public float plantDuration = 0.15f;
+
+        private Vector3 restLocal;
+        private float plantStart = -1f;
+
+        /// <summary>Distance (m) qu'il reste à enfoncer : 0 quand l'épingle est plantée à fond.</summary>
+        public float LiftRemaining => attach != null ? Vector3.Distance(attach.localPosition, restLocal) : 0f;
+
         /// <summary>Nombre d'épingles plantées ici en ce moment.</summary>
         public int Planted { get; private set; }
 
         public bool GuideVisible => guide != null && guide.activeSelf;
+
+        private void Awake() => RememberRestPose();
+
+        /// <summary>Enregistre la position « plantée à fond » du point d'attache (à rappeler si on change attach).</summary>
+        public void RememberRestPose()
+        {
+            if (attach != null) restLocal = attach.localPosition;
+        }
 
         private void Start()
         {
@@ -25,12 +47,26 @@ namespace Projet.Interactions
             UpdateGuide();
         }
 
-        private void Update() => UpdateGuide();
+        private void Update()
+        {
+            UpdateGuide();
+            if (plantStart < 0f || attach == null) return;
+            float k = plantDuration > 0f ? Mathf.Clamp01((Time.time - plantStart) / plantDuration) : 1f;
+            SetLift(plantLift * (1f - k * k)); // accélère comme une poussée du pouce
+            if (k >= 1f) plantStart = -1f;
+        }
+
+        private void SetLift(float lift) => attach.localPosition = restLocal + attach.localRotation * Vector3.up * lift;
 
         public void OnPinPlaced(GameObject placed)
         {
             if (placed == null || placed.GetComponent<Pin>() == null) return;
             Planted++;
+            if (attach != null)
+            {
+                SetLift(plantLift); // l'épingle arrive posée sur la peau...
+                plantStart = Time.time; // ... et s'enfonce
+            }
             if (counter != null) counter.Increment();
             UpdateGuide();
         }
@@ -39,6 +75,7 @@ namespace Projet.Interactions
         {
             if (removed == null || removed.GetComponent<Pin>() == null) return;
             Planted = Mathf.Max(0, Planted - 1);
+            if (attach != null) { plantStart = -1f; SetLift(0f); }
             if (counter != null) counter.Decrement();
             UpdateGuide();
         }

@@ -90,6 +90,7 @@ namespace Projet.EditorTools
             attach.localRotation = Quaternion.FromToRotation(Vector3.up, axis);
             socketGo.GetComponent<XRSocketInteractor>().attachTransform = attach;
             AddPinGuide(socketGo, attach);
+            socketGo.GetComponent<PinSocket>().attach = attach; // geste de plantage (l'épingle s'enfonce)
             return attach;
         }
 
