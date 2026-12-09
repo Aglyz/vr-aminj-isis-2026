@@ -145,8 +145,14 @@ namespace Projet.EditorTools
             var flapCounter = flapCounterGo.AddComponent<CounterStep>();
             flapCounter.StepId = "rabats";
             flapCounter.Target = 2;
-            Flap(open.transform, "Rabat_Gauche", -0.085f, 0.0425f, 110f, skin, flapCounter);
-            Flap(open.transform, "Rabat_Droit", 0.085f, -0.0425f, -110f, skin, flapCounter);
+            // Rabats rabattus à plat sur la planche puis épinglés, comme en vrai TP (1 épingle au bord de chaque rabat).
+            var skinPinCounterGo = new GameObject("Compteur_Epingles_Peau");
+            skinPinCounterGo.transform.SetParent(open.transform, false);
+            var skinPinCounter = skinPinCounterGo.AddComponent<CounterStep>();
+            skinPinCounter.StepId = "epingler-peau";
+            skinPinCounter.Target = 2;
+            Flap(open.transform, "Rabat_Gauche", -0.085f, 0.0425f, 195f, skin, flapCounter, skinPinCounter);
+            Flap(open.transform, "Rabat_Droit", 0.085f, -0.0425f, -195f, skin, flapCounter, skinPinCounter);
             open.SetActive(false);
 
             var swap = frog.AddComponent<ModelSwap>();
@@ -175,12 +181,14 @@ namespace Projet.EditorTools
             // --- Instruments sur le plateau, à droite de la grenouille -------------------------
             Material metal = Mat("Metal", new Color(0.75f, 0.77f, 0.8f));
             CreateInstrumentTray(metal);
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < 6; i++)
             {
+                // 4 épingles pour les pattes, puis 2 pour fixer les rabats de peau
                 GameObject pin = Prim(PrimitiveType.Cylinder, $"Epingle_{i + 1}", null, new Vector3(0.34f + i * 0.035f, 0.86f, 0.70f), new Vector3(0.012f, 0.035f, 0.012f), metal);
                 Grabbable(pin, LayerDefault | LayerPin);
                 pin.AddComponent<Pin>();
                 Highlight(pin, "epingler");
+                pin.GetComponent<StepHighlight>().stepIds.Add("epingler-peau");
             }
 
             // Gants, à gauche de la grenouille, devant leur boîte
@@ -258,6 +266,8 @@ namespace Projet.EditorTools
                 "Suis les points jaunes dans l'ordre, en partant du plus proche de toi, en effleurant la peau."));
             scenario.Steps.Add(Step("rabats", "Ouverture", "Écarte les deux rabats de peau : vise chaque rabat et serre le bouton de saisie.",
                 "Il faut ouvrir les deux rabats, à gauche et à droite."));
+            scenario.Steps.Add(Step("epingler-peau", "Fixer la peau", "Comme en vrai TP, la peau ouverte se fixe sur la planche : plante une épingle au bord de chaque rabat.",
+                "Prends une épingle sur le plateau et pose-la au bord de chaque rabat de peau rabattu sur la planche."));
             scenario.Steps.Add(Step("identifier", "Anatomie", "Identifie les 5 organes : cœur, poumons, foie, estomac, intestin. Vise chacun et serre le bouton de saisie.",
                 "Vise un organe pour lire sa fiche, puis serre le bouton de saisie pour l'identifier."));
             scenario.Steps.Add(Step("ranger", "Rangement", "Dernier geste de sécurité : jette la lame du scalpel dans le collecteur jaune (boîte OPCT, derrière le plateau d'outils).",
@@ -268,7 +278,8 @@ namespace Projet.EditorTools
             SetSuccess(scenario, "gants", "Gants enfilés : on se protège avant de toucher l'animal.");
             SetSuccess(scenario, "epingler", "Grenouille bien fixée, ventre vers le haut !");
             SetSuccess(scenario, "incision-peau", "Belle incision : la peau est ouverte le long de la ligne médiane.");
-            SetSuccess(scenario, "rabats", "Rabats écartés : les organes sont visibles.");
+            SetSuccess(scenario, "rabats", "Rabats écartés : les organes sont visibles. Fixe maintenant la peau.");
+            SetSuccess(scenario, "epingler-peau", "Peau épinglée : la cavité reste bien ouverte pour observer.");
             SetSuccess(scenario, "identifier", "Les 5 organes sont identifiés ! Dernière étape : ranger.");
             SetSuccess(scenario, "ranger", "Lame jetée dans le collecteur : poste sécurisé, TP terminé !");
             // Les gants s'enfilent à la fin de l'étape « gants » (et pas de la première étape : c'est le tutoriel).
@@ -375,7 +386,7 @@ namespace Projet.EditorTools
             info.system = system;
         }
 
-        private static void Flap(Transform parent, string name, float pivotX, float childX, float angle, Material skin, CounterStep counter)
+        private static void Flap(Transform parent, string name, float pivotX, float childX, float angle, Material skin, CounterStep counter, CounterStep pinCounter)
         {
             var pivot = new GameObject(name);
             pivot.transform.SetParent(parent, false);
@@ -387,6 +398,22 @@ namespace Projet.EditorTools
             opener.openAngle = angle;
             opener.counter = counter;
             Highlight(pivot, "rabats");
+
+            // Emplacement d'épingle au bord libre du rabat, une fois rabattu sur la planche.
+            // Frère du rabat (pas enfant) pour que son collider ne soit pas pris par le XRSimpleInteractable du rabat.
+            // Caché jusqu'à l'ouverture : pas d'épingle possible sur la peau encore fermée.
+            float edge = 2f * childX * 0.85f;
+            float rad = angle * Mathf.Deg2Rad;
+            var socketGo = new GameObject($"Emplacement_{name}");
+            socketGo.transform.SetParent(parent, false);
+            socketGo.transform.localPosition = new Vector3(pivotX + edge * Mathf.Cos(rad), 0.048f + edge * Mathf.Sin(rad) + 0.012f, 0f);
+            var sphere = socketGo.AddComponent<SphereCollider>();
+            sphere.isTrigger = true;
+            sphere.radius = 0.035f;
+            socketGo.AddComponent<XRSocketInteractor>().interactionLayers = LayerPin;
+            socketGo.AddComponent<PinSocket>().counter = pinCounter;
+            socketGo.SetActive(false);
+            opener.activateWhenOpen = new[] { socketGo };
         }
 
         private static InstructionPanel CreatePanel(EvaluationManager evaluation)

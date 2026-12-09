@@ -8,7 +8,7 @@ namespace Projet.Interactions
     /// <summary>
     /// Les organes restent sous la peau tant qu'aucun rabat n'est ouvert : invisibles, et sans collider
     /// (pas de fiche au survol, pas de saisie qui passerait devant les rabats).
-    /// Ils apparaissent dès que le premier rabat s'ouvre (ou, par sécurité, au début de l'étape d'identification).
+    /// Ils apparaissent quand TOUS les rabats sont ouverts (ou, par sécurité, au début de l'étape d'identification).
     /// À mettre sur la grenouille, avec le modèle ouvert et ses rabats.
     /// </summary>
     public class OrganesSousLaPeau : MonoBehaviour
@@ -31,7 +31,7 @@ namespace Projet.Interactions
             }
             if (flaps != null)
                 foreach (FlapOpener flap in flaps)
-                    if (flap != null) flap.onOpened.AddListener(Reveal);
+                    if (flap != null) flap.onOpened.AddListener(RevealIfAllOpen);
         }
 
         private void OnEnable() => GameEvents.StepStarted += OnStepStarted;
@@ -48,6 +48,13 @@ namespace Projet.Interactions
                 if (r.enabled) { r.enabled = false; hiddenRenderers.Add(r); }
             foreach (Collider c in go.GetComponentsInChildren<Collider>(true))
                 if (c.enabled) { c.enabled = false; hiddenColliders.Add(c); }
+        }
+
+        private void RevealIfAllOpen()
+        {
+            foreach (FlapOpener flap in flaps)
+                if (flap != null && !flap.IsOpen) return;
+            Reveal();
         }
 
         /// <summary>Fait apparaître les organes (et leurs points d'attache).</summary>

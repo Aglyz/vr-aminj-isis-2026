@@ -102,6 +102,11 @@ namespace Projet.Tests
                 foreach (FlapOpener flap in All<FlapOpener>()) flap.Open();
                 yield return new WaitForSeconds(1.5f);
 
+                // Peau épinglée sur la planche
+                Assert.AreEqual("epingler-peau", scenario.CurrentStep.id);
+                CounterStep skinPins = All<CounterStep>().First(c => c.StepId == "epingler-peau");
+                for (int i = 0; i < skinPins.Target; i++) skinPins.Increment();
+
                 // Organes
                 Assert.AreEqual("identifier", scenario.CurrentStep.id);
                 foreach (OrganInfo organ in All<OrganInfo>()) organ.Identify();

@@ -17,13 +17,20 @@ namespace Projet.Tests
 
             var scenario = Object.FindAnyObjectByType<ScenarioManager>();
             Assert.IsNotNull(scenario, "ScenarioManager manquant");
-            CollectionAssert.AreEqual(new[] { "tuto-bouton", "tuto-saisir", "gants", "epingler", "incision-peau", "rabats", "identifier", "ranger" },
+            CollectionAssert.AreEqual(new[] { "tuto-bouton", "tuto-saisir", "gants", "epingler", "incision-peau", "rabats", "epingler-peau", "identifier", "ranger" },
                 scenario.Steps.ConvertAll(s => s.id));
 
             Assert.AreEqual(6, Object.FindObjectsByType<IncisionCheckpoint>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Points d'incision");
             Assert.AreEqual(6, Object.FindObjectsByType<OrganInfo>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Organes");
-            Assert.AreEqual(4, Object.FindObjectsByType<PinSocket>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Emplacements d'épingles");
-            Assert.AreEqual(4, Object.FindObjectsByType<Pin>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Épingles");
+            Assert.AreEqual(6, Object.FindObjectsByType<PinSocket>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Emplacements d'épingles (4 pattes + 2 rabats)");
+            Assert.AreEqual(6, Object.FindObjectsByType<Pin>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Épingles");
+            foreach (var flap in Object.FindObjectsByType<FlapOpener>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                Assert.Greater(Mathf.Abs(flap.openAngle), 180f, "Rabat rabattu à plat sur la planche, pas à la verticale");
+                Assert.AreEqual(1, flap.activateWhenOpen.Length, "Un emplacement d'épingle par rabat");
+                Assert.IsFalse(flap.activateWhenOpen[0].activeSelf, "Emplacement caché tant que le rabat est fermé");
+                Assert.AreEqual("epingler-peau", flap.activateWhenOpen[0].GetComponent<PinSocket>().counter.StepId);
+            }
             Assert.AreEqual(2, Object.FindObjectsByType<FlapOpener>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Rabats");
             Assert.IsNotNull(Object.FindAnyObjectByType<ScalpelTip>(), "Pointe du scalpel");
 

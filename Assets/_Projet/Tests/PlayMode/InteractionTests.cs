@@ -271,7 +271,7 @@ namespace Projet.Tests
         // --- Organes sous la peau (retour au casque : fiche au survol pendant l'ouverture) -----
 
         [UnityTest]
-        public IEnumerator Organes_CachesEtSansColliderTantQuAucunRabatNEstOuvert()
+        public IEnumerator Organes_CachesTantQueLesDeuxRabatsNeSontPasOuverts()
         {
             scene = new TestScene("rabats", "identifier");
             GameObject frog = scene.Create("Grenouille");
@@ -280,23 +280,52 @@ namespace Projet.Tests
             var heart = GameObject.CreatePrimitive(PrimitiveType.Sphere);
             heart.transform.SetParent(open.transform, false);
             heart.AddComponent<OrganInfo>();
-            var flapGo = new GameObject("Rabat");
-            flapGo.transform.SetParent(open.transform, false);
-            var flap = flapGo.AddComponent<FlapOpener>();
-            flap.duration = 0.05f;
+            FlapOpener NewFlap(string name)
+            {
+                var go = new GameObject(name);
+                go.transform.SetParent(open.transform, false);
+                var f = go.AddComponent<FlapOpener>();
+                f.duration = 0.05f;
+                return f;
+            }
+            FlapOpener left = NewFlap("Rabat_G"), right = NewFlap("Rabat_D");
             var hider = frog.AddComponent<OrganesSousLaPeau>();
             hider.openModel = open.transform;
-            hider.flaps = new[] { flap };
+            hider.flaps = new[] { left, right };
             yield return null;
 
             Assert.IsFalse(heart.GetComponent<Renderer>().enabled, "Organe invisible avant l'ouverture");
             Assert.IsFalse(heart.GetComponent<Collider>().enabled, "Pas de survol ni de saisie avant l'ouverture");
 
-            flap.Open();
+            left.Open();
+            yield return new WaitForSeconds(0.2f);
+            Assert.IsFalse(hider.Revealed, "Un seul rabat ouvert : organes encore cachés");
+            Assert.IsFalse(heart.GetComponent<Renderer>().enabled);
+
+            right.Open();
             yield return new WaitForSeconds(0.2f);
             Assert.IsTrue(hider.Revealed);
-            Assert.IsTrue(heart.GetComponent<Renderer>().enabled, "Organe visible dès le premier rabat ouvert");
+            Assert.IsTrue(heart.GetComponent<Renderer>().enabled, "Organes visibles une fois les deux rabats ouverts");
             Assert.IsTrue(heart.GetComponent<Collider>().enabled);
+        }
+
+        [UnityTest]
+        public IEnumerator Rabat_SeRabatAPlat_EtFaitApparaitreSonEmplacementDEpingle()
+        {
+            scene = new TestScene("rabats");
+            var flap = scene.Create("Rabat").AddComponent<FlapOpener>();
+            flap.duration = 0.1f;
+            flap.openAngle = 195f;
+            GameObject socket = scene.Create("Emplacement_Rabat");
+            socket.SetActive(false);
+            flap.activateWhenOpen = new[] { socket };
+            yield return null;
+
+            flap.Open();
+            yield return new WaitForSeconds(0.4f);
+            Assert.IsTrue(flap.IsOpen);
+            Assert.Less(flap.transform.up.y, -0.9f, "Rabat retourné à plat");
+            Assert.IsTrue(socket.activeSelf, "Emplacement d'épingle visible une fois le rabat ouvert");
         }
 
         // --- Rabats ------------------------------------------------------------------------
