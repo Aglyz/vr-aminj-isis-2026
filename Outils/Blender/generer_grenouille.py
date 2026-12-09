@@ -426,26 +426,38 @@ def doigts(base, directions, longueur, rayon, palmure):
 
 
 def membre(ctrl, profil, cotes=8, aplatir=0.75, pas=5):
-    """Membre lisse : profil(t) donne le rayon le long du membre (t de 0 à 1)."""
+    """Membre lisse : profil(t) donne le rayon le long du membre (t de 0 à 1).
+    La face tournée vers le haut (le dessous de la patte, grenouille sur le dos) est pâle (matériau 1)."""
     chemin = catmull(ctrl, pas)
     n = len(chemin) - 1
-    return tube(chemin, [profil(i / n) for i in range(n + 1)], cotes=cotes, aplatir=aplatir), chemin
+    m = tube(chemin, [profil(i / n) for i in range(n + 1)], cotes=cotes, aplatir=aplatir)
+    for idx in range(n * cotes):
+        i = idx // cotes
+        face = m.f[idx]
+        c = mul(tuple(sum(m.v[j][k] for j in face) for k in range(3)), 1.0 / len(face))
+        milieu = mul(add(chemin[i], chemin[i + 1]), 0.5)
+        d = sub(c, milieu)
+        if d[1] > 0.45 * math.sqrt(dot(d, d)):
+            m.m[idx] = 1
+    return m, chemin
 
 
 def patte_arriere():
     """Patte arrière épinglée : cuisse musclée vers l'extérieur, jambe repliée vers l'arrière,
     long pied (tarse) et 5 orteils palmés. Nettement plus longue que la patte avant."""
     def profil(t):
-        if t < 0.45:   # cuisse : renflement musculaire
-            return 0.0145 + 0.004 * math.sin(math.pi * t / 0.45) - 0.006 * t
+        genou = 0.0025 * math.exp(-((t - 0.45) / 0.03) ** 2)   # genou marqué
+        talon = 0.0012 * math.exp(-((t - 0.8) / 0.025) ** 2)   # talon
+        if t < 0.45:   # cuisse : gros renflement musculaire, plus fine vers le genou
+            return 0.0145 + 0.0055 * math.sin(math.pi * min(1.0, t / 0.4)) - 0.007 * t + genou
         if t < 0.8:    # jambe : mollet puis fine cheville
             u = (t - 0.45) / 0.35
-            return 0.0095 + 0.002 * math.sin(math.pi * u) - 0.0045 * u
-        return lerp(0.005, 0.0038, (t - 0.8) / 0.2)  # tarse
+            return 0.0092 + 0.0028 * math.sin(math.pi * u) - 0.0045 * u + genou + talon
+        return lerp(0.005, 0.0038, (t - 0.8) / 0.2) + talon  # tarse
     ctrl = [(-0.078, 0.004, 0.022), (-0.03, 0.008, 0.024), (0.03, 0.009, 0.012),   # hanche -> genou
             (0.012, 0.008, -0.03), (-0.004, 0.006, -0.06),                        # jambe -> cheville
             (0.004, 0.004, -0.09)]                                                 # tarse
-    m, chemin = membre(ctrl, profil, cotes=9)
+    m, chemin = membre(ctrl, profil, cotes=12, pas=7)
     pied = chemin[-1]
     dirs = [((0.75, 0, -1), 0.6), ((0.4, 0, -1), 0.85), ((0.1, 0, -1), 1.0), ((-0.2, 0, -1), 0.8), ((-0.5, 0, -0.9), 0.55)]
     m.ajouter(doigts(pied, dirs, 0.05, 0.0024, palmure=True))
@@ -460,7 +472,7 @@ def patte_avant():
         return lerp(0.0075, 0.0045, (t - 0.5) / 0.5)
     ctrl = [(-0.062, 0.004, -0.03), (-0.025, 0.007, -0.018), (0.008, 0.008, -0.008),  # épaule -> coude
             (0.016, 0.007, 0.012), (0.02, 0.005, 0.03)]                               # avant-bras -> poignet
-    m, chemin = membre(ctrl, profil, cotes=8)
+    m, chemin = membre(ctrl, profil, cotes=10, pas=6)
     main = chemin[-1]
     dirs = [((0.9, 0, 0.5), 0.6), ((0.4, 0, 1), 0.95), ((-0.05, 0, 1), 1.0), ((-0.5, 0, 0.8), 0.7)]
     m.ajouter(doigts(main, dirs, 0.026, 0.0021, palmure=False))
@@ -809,10 +821,10 @@ def construire():
         "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate", "Larynx", "Vessie", "Muscle", "Os", "Pupille"], (0, 0, 0)),
         "Rabat_G": (rabat_x_positif(), ["Peau"], (0.0425, PIVOT_Y, 0)),
         "Rabat_D": (rabat_x_positif().miroir_x(), ["Peau"], (-0.0425, PIVOT_Y, 0)),
-        "Patte_Arriere_G": (patte_arriere(), ["Peau"], (0.12, 0.005, -0.13)),
-        "Patte_Arriere_D": (patte_arriere().miroir_x(), ["Peau"], (-0.12, 0.005, -0.13)),
-        "Patte_Avant_G": (patte_avant(), ["Peau"], (0.1, 0.005, 0.12)),
-        "Patte_Avant_D": (patte_avant().miroir_x(), ["Peau"], (-0.1, 0.005, 0.12)),
+        "Patte_Arriere_G": (patte_arriere(), ["Peau", "Ventre"], (0.12, 0.005, -0.13)),
+        "Patte_Arriere_D": (patte_arriere().miroir_x(), ["Peau", "Ventre"], (-0.12, 0.005, -0.13)),
+        "Patte_Avant_G": (patte_avant(), ["Peau", "Ventre"], (0.1, 0.005, 0.12)),
+        "Patte_Avant_D": (patte_avant().miroir_x(), ["Peau", "Ventre"], (-0.1, 0.005, 0.12)),
         "Coeur": (coeur(), ["Coeur", "Oreillette", "Bulbe"], POSITIONS["Coeur"]),
         "Poumon_G": (poumon_gauche(), ["Poumon"], (px, py, pz)),
         "Poumon_D": (poumon_gauche().miroir_x(), ["Poumon"], (-px, py, pz)),

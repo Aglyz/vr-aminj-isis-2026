@@ -470,5 +470,24 @@ namespace Projet.Tests
                 Assert.Greater(pupilles.size.z, pupilles.size.y, $"{chemin} : pupille horizontale (allongée vers la tête)");
             }
         }
+
+        [Test]
+        public void Org26_LesPattesOntUnDessousPaleEtDesCuissesMusclees()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (string nom in new[] { "Patte_ArriereG", "Patte_ArriereD", "Patte_AvantG", "Patte_AvantD" })
+            {
+                Transform patte = grenouille.transform.Find(nom);
+                Mesh mesh = patte.GetComponent<MeshFilter>().sharedMesh;
+                Assert.AreEqual(2, mesh.subMeshCount, $"{nom} : peau + dessous pâle");
+                Material[] mats = patte.GetComponent<Renderer>().sharedMaterials;
+                Assert.AreEqual("Ventre_Grenouille", mats[1].name, nom);
+                Assert.Greater(mesh.GetSubMesh(1).bounds.center.y, mesh.GetSubMesh(0).bounds.center.y,
+                    $"{nom} : le dessous pâle est tourné vers le haut (grenouille sur le dos)");
+            }
+            Mesh arriere = grenouille.transform.Find("Patte_ArriereG").GetComponent<MeshFilter>().sharedMesh;
+            Mesh avant = grenouille.transform.Find("Patte_AvantG").GetComponent<MeshFilter>().sharedMesh;
+            Assert.Greater(arriere.bounds.size.y, avant.bounds.size.y * 1.3f, "Cuisses arrière bien plus épaisses que les bras");
+        }
     }
 }

@@ -47,3 +47,4 @@ Le test ignoré est Iter10 (module Android absent), comme dans `ITERATIONS.md`. 
 | 23 | Colonne vertébrale au fond de la cavité : 9 vertèbres et l'urostyle entre les reins (seuil par pièce du test de budget passé à 4 000, cavité 3 420 ; total toujours sous 20 000) | en cours | |
 | 24 | Loges : le fond de la cavité est creusé sous les poumons, le foie et l'estomac (pas sous la colonne ni les reins) | en cours | |
 | 25 | Yeux : iris doré et pupille noire horizontale tournée vers l'extérieur ; bouche sombre bien marquée | en cours | |
+| 26 | Pattes : cuisses plus musclées, genou et talon marqués, dessous pâle comme le ventre (tourné vers le haut) | en cours | |

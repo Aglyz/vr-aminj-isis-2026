@@ -264,6 +264,9 @@ namespace Projet.EditorTools
                     Mat("Rate", new Color(0.55f, 0.08f, 0.2f)), Mat("Larynx", new Color(0.93f, 0.72f, 0.72f)),
                     Mat("Vessie", new Color(0.95f, 0.92f, 0.7f)), Mat("Muscle_Paroi", new Color(0.62f, 0.18f, 0.2f)),
                     Mat("Os", new Color(0.93f, 0.9f, 0.8f)), pupille };
+                // Pattes : 0 peau du dessus, 1 dessous pâle (tourné vers le haut, grenouille sur le dos)
+                case "Patte_Arriere_":
+                case "Patte_Avant_": return new[] { actuel, Mat("Ventre_Grenouille", new Color(0.86f, 0.85f, 0.66f)) };
                 // Cœur : 0 ventricule, 1 oreillettes (rouge sombre), 2 bulbe artériel et troncs (rose clair)
                 case "Coeur": return new[] { actuel, Mat("Oreillettes", new Color(0.45f, 0.05f, 0.12f)), Mat("Bulbe_Arteriel", new Color(0.95f, 0.55f, 0.6f)) };
                 // Intestin : 0 anses, 1 mésentère (membrane pâle), 2 vaisseaux du mésentère
