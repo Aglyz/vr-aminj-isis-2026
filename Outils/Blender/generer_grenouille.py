@@ -505,6 +505,8 @@ def doigts(base, directions, longueur, rayon, palmure):
         pts = [base, add(base, mul(d, lg * 0.5)), add(add(base, mul(d, lg)), (0, -0.001, 0))]
         m.ajouter(tube(pts, [rayon, rayon * 0.8, rayon * 0.6], cotes=5))
         m.ajouter(ellipsoide(pts[-1], (rayon * 1.25, rayon * 0.8, rayon * 1.25), 6, 4))
+        # tubercule sous-articulaire pâle (matériau 1) sous la jointure du doigt, côté paume (vers le haut)
+        m.ajouter(ellipsoide(add(pts[1], (0.0, rayon * 0.7, 0.0)), (rayon * 0.6, rayon * 0.45, rayon * 0.6), 5, 3), materiau=1)
         bouts.append((d, lg))
     if palmure:
         h = (0, 0.0008, 0)

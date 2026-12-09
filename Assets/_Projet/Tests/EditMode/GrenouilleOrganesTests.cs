@@ -719,6 +719,22 @@ namespace Projet.Tests
             }
         }
 
+        [Test]
+        public void Org39_TuberculesPalesSousLesJointuresDesDoigts()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (var (chemin, avant) in new[] { ("Patte_ArriereG", false), ("Patte_ArriereD", false), ("Patte_AvantG", true), ("Patte_AvantD", true) })
+            {
+                Mesh mesh = grenouille.transform.Find(chemin).GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] v = mesh.vertices;
+                var pales = new System.Collections.Generic.HashSet<int>();
+                // Au-delà du poignet (z > 3,4 cm) ou de la cheville (z < -9,5 cm), la peau pâle ne peut venir que des tubercules.
+                foreach (int i in mesh.GetIndices(1))
+                    if (avant ? v[i].z > 0.034f : v[i].z < -0.095f) pales.Add(i);
+                Assert.Greater(pales.Count, avant ? 30 : 45, $"{chemin} : un tubercule pâle par doigt");
+            }
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;
