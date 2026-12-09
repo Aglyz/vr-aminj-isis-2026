@@ -181,5 +181,24 @@ namespace Projet.Tests
                 Assert.IsTrue(collider.convex, $"{nom} : toujours saisissable (collider convexe)");
             }
         }
+
+        [Test]
+        public void Org09_LEstomacSeFermeParLePyloreCoteIntestin()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform estomac = grenouille.transform.Find("Modele_Ouvert/Estomac");
+            Transform intestin = grenouille.transform.Find("Modele_Ouvert/Intestin");
+            Mesh mesh = estomac.GetComponent<MeshFilter>().sharedMesh;
+            Assert.AreEqual(2, mesh.subMeshCount, "Paroi + pylore");
+            Assert.AreEqual("Pylore", estomac.GetComponent<Renderer>().sharedMaterials[1].name);
+
+            Bounds pylore = mesh.GetSubMesh(1).bounds;
+            Assert.Less(pylore.size.magnitude, 0.02f, "Petit anneau");
+            // Le pylore est au bout de l'estomac, contre le début de l'intestin (duodénum).
+            Vector3 pyloreGrenouille = estomac.localPosition + pylore.center;
+            Mesh anses = intestin.GetComponent<MeshFilter>().sharedMesh;
+            float distance = anses.vertices.Min(v => Vector3.Distance(intestin.localPosition + v, pyloreGrenouille));
+            Assert.Less(distance, 0.01f, $"Pylore à {distance * 100f:0.0} cm du duodénum");
+        }
     }
 }

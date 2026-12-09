@@ -43,6 +43,7 @@ COULEURS = {
     "Oreillette": (0.45, 0.05, 0.12),
     "Bulbe": (0.95, 0.55, 0.6),
     "Mesentere": (0.96, 0.82, 0.78),
+    "Pylore": (0.85, 0.6, 0.45),
     "Repere": (0.9, 0.15, 0.15),
 }
 
@@ -511,14 +512,32 @@ def foie():
 
 def estomac():
     """Estomac en J, à gauche de l'animal : part de l'œsophage (près du centre, sous le cœur),
-    descend le long du flanc gauche puis revient vers le centre jusqu'au pylore."""
+    descend le long du flanc gauche puis revient vers le centre jusqu'au pylore.
+    Paroi épaisse marquée de plis longitudinaux ; le pylore (sous-maillage 1) est un anneau serré
+    qui ferme l'estomac côté duodénum."""
     ctrl = [(-0.022, 0.003, 0.05), (-0.01, 0.002, 0.035), (0.004, 0.0, 0.015), (0.006, 0.0, -0.008),
             (-0.002, 0.0, -0.026), (-0.016, 0.0, -0.032)]
     chemin = catmull(ctrl, 4)
     n = len(chemin)
     r = [0.0045 + 0.0085 * math.sin(math.pi * min(1.0, 0.15 + i / (n * 0.85))) for i in range(n)]
     r[-1] = 0.004
-    return tube(chemin, r, cotes=10, aplatir=0.75)
+    cotes = 16
+    m = tube(chemin, r, cotes=cotes, aplatir=0.75)
+    # Plis : un côté sur deux légèrement rentré, sauf aux deux extrémités.
+    for i in range(1, n - 1):
+        for k in range(0, cotes, 2):
+            idx = i * cotes + k
+            c = chemin[i]
+            m.v[idx] = add(c, mul(sub(m.v[idx], c), 0.9))
+    # Pylore : anneau serré au bout de l'estomac
+    fin, avant = chemin[-1], chemin[-2]
+    axe = norm(sub(fin, avant))
+    u = norm(cross(axe, (0.0, 1.0, 0.0)))
+    v = cross(axe, u)
+    centre = add(fin, mul(axe, -0.0015))
+    cercle = [add(centre, add(mul(u, 0.0043 * math.cos(2 * math.pi * k / 14)), mul(v, 0.0043 * 0.75 * math.sin(2 * math.pi * k / 14)))) for k in range(15)]
+    m.ajouter(tube(cercle, [0.0016] * 15, cotes=5, fermer=False), materiau=1)
+    return m
 
 
 def intestin():
@@ -701,7 +720,7 @@ def construire():
         "Poumon_G": (poumon_gauche(), ["Poumon"], (px, py, pz)),
         "Poumon_D": (poumon_gauche().miroir_x(), ["Poumon"], (-px, py, pz)),
         "Foie": (foie(), ["Foie", "Vesicule"], POSITIONS["Foie"]),
-        "Estomac": (estomac(), ["Estomac"], POSITIONS["Estomac"]),
+        "Estomac": (estomac(), ["Estomac", "Pylore"], POSITIONS["Estomac"]),
         "Intestin": (intestin(), ["Intestin", "Mesentere", "Vaisseau"], POSITIONS["Intestin"]),
     }
     for organe in ("Coeur", "Foie", "Estomac", "Intestin"):

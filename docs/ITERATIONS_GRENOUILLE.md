@@ -18,3 +18,4 @@ sont `GrenouilleOrganesTests` (EditMode) et `GrenouilleOrganesPlayTests` (PlayMo
 | 6 | Cœur : ventricule en cône avec sillon, oreillettes plissées rouge sombre, bulbe artériel rose clair (les 3 cavités se distinguent) | en cours | |
 | 7 | Intestin : mésentère (membrane pâle sous les anses de l'iléon) parcouru de petits vaisseaux | en cours | |
 | 8 | Poumons : surface spongieuse en petites alvéoles (596 triangles par poumon) | en cours | |
+| 9 | Estomac : paroi à plis longitudinaux et pylore (anneau) qui le ferme contre le duodénum | en cours | |
