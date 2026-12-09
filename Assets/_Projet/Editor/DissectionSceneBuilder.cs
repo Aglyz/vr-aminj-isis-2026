@@ -371,6 +371,8 @@ namespace Projet.EditorTools
             grab.interactionLayers = layers;
             // Déplacé par la physique : un objet tenu bute sur la table au lieu de la traverser.
             grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
+            grab.attachEaseInTime = AttacheRapide; // arrive dans la main presque tout de suite (0,15 s : il « glissait » vers la main)
+            go.AddComponent<TenueStable>(); // suit les rotations rapides du poignet
             go.AddComponent<IgnorerCollisionsGrenouille>(); // ... mais pas sur la grenouille (incision, section, épingles)
             go.AddComponent<Reapparition>();
         }
@@ -581,6 +583,9 @@ namespace Projet.EditorTools
                 pose.Regler(p.x, p.y, p.z);
             }
         }
+
+        /// <summary>Temps (s) pour qu'un objet saisi rejoigne la main.</summary>
+        public const float AttacheRapide = 0.05f;
 
         /// <summary>Inclinaison des instruments dans la main (degrés) : pointe un peu vers le bas, comme un crayon.</summary>
         public const float InclinaisonPrise = 15f;

@@ -237,5 +237,20 @@ namespace Projet.Tests
             Assert.AreEqual(maison.y + aPlat.hauteurMax, p.position.y, 0.001f, "Soulevée d'au plus 12 cm");
             Lacher(grenouille);
         }
+
+        // Mains itération 6
+        [Test]
+        public void Mains06_TenueStable_RelevelaLimiteDeRotation()
+        {
+            scene = new TestScene();
+            GameObject outil = scene.Create("Outil");
+            outil.SetActive(false);
+            var body = outil.AddComponent<Rigidbody>();
+            Assert.Less(body.maxAngularVelocity, 10f, "Limite Unity par défaut (7 rad/s)");
+            outil.AddComponent<TenueStable>();
+            outil.SetActive(true);
+            Assert.GreaterOrEqual(body.maxAngularVelocity, 30f, "Le poignet peut tourner vite sans que l'outil traîne");
+            Assert.LessOrEqual(body.maxDepenetrationVelocity, 1f, "Un outil enfoncé dans la table ne saute pas");
+        }
     }
 }

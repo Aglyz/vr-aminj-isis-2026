@@ -70,5 +70,18 @@ namespace Projet.Tests
             // Grenouille : main posée dessus, pas un poing qui l'écrase.
             Assert.Less(GameObject.Find("Grenouille").GetComponent<PoseDeMain>().grip, 0.5f);
         }
+
+        // Mains itération 6 : les objets tenus collent à la main
+        [Test]
+        public void Mains06_ObjetsTenus_ArriventVite_EtSuiventLePoignet()
+        {
+            BuildScene();
+            foreach (string name in new[] { "Scalpel", "Ciseaux", "Pince", "Gants", "Epingle_1" })
+            {
+                XRGrabInteractable grab = Grab(name);
+                Assert.LessOrEqual(grab.attachEaseInTime, 0.06f, $"{name} : rejoint la main sans glisser");
+                Assert.IsNotNull(grab.GetComponent<TenueStable>(), $"{name} : suit les rotations rapides");
+            }
+        }
     }
 }
