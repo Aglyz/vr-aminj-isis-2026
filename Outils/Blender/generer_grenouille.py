@@ -474,12 +474,15 @@ def coeur():
 
 
 def poumon_gauche():
-    """Sac spongieux, plus large à l'arrière, s'affinant vers la bronche (vers la tête et le centre)."""
+    """Sac spongieux, plus large à l'arrière, s'affinant vers la bronche (vers la tête et le centre).
+    Surface en petites alvéoles (bosses régulières) pour qu'on reconnaisse un tissu spongieux."""
     def d(ux, uy, uz):
-        k = 1.0 + 0.08 * math.sin(7 * ux + 1) * math.sin(6 * uz) + 0.06 * math.cos(8 * uy + 3 * uz)
+        k = 1.0 + 0.07 * math.sin(7 * ux + 1) * math.sin(6 * uz) + 0.05 * math.cos(8 * uy + 3 * uz)
+        alveoles = 1.0 + 0.045 * abs(math.sin(15 * ux) * math.sin(13 * uz + 0.7) * math.cos(11 * uy))
         pointe = 1.0 - 0.35 * max(0.0, uz)
+        k *= alveoles
         return (ux * 0.017 * k * pointe, uy * 0.0095 * k * pointe, uz * 0.025 * k)
-    m = sphere_uv(14, 10, d)
+    m = sphere_uv(22, 14, d)
     m.ajouter(tube([(-0.002, 0.0, 0.022), (-0.007, 0.001, 0.029)], [0.0025, 0.002], cotes=6))
     return m
 

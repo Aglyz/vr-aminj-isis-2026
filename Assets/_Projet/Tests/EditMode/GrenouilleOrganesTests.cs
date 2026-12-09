@@ -162,5 +162,24 @@ namespace Projet.Tests
                 && membrane.min.z < vaisseaux.z && vaisseaux.z < membrane.max.z, "Vaisseaux sur la membrane");
             Assert.Less(Mathf.Abs(vaisseaux.y - membrane.max.y), 0.003f, "Vaisseaux posés sur la membrane");
         }
+
+        [Test]
+        public void Org08_LesPoumonsOntUneSurfaceSpongieuseEnAlveoles()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (string nom in new[] { "Poumon_G", "Poumon_D" })
+            {
+                Transform poumon = grenouille.transform.Find($"Modele_Ouvert/{nom}");
+                Mesh mesh = poumon.GetComponent<MeshFilter>().sharedMesh;
+                Assert.Greater(mesh.vertexCount, 250, $"{nom} : assez de sommets pour les alvéoles");
+                Assert.Less(mesh.triangles.Length / 3, 900, $"{nom} : reste léger pour le Quest");
+                // Même gabarit qu'avant : 3 à 4 cm de long, 3 cm de large.
+                Assert.AreEqual(0.034f, mesh.bounds.size.x, 0.008f, nom);
+                Assert.Greater(mesh.bounds.size.z, 0.045f, nom);
+                Assert.Less(mesh.bounds.size.z, 0.075f, nom);
+                var collider = poumon.GetComponent<MeshCollider>();
+                Assert.IsTrue(collider.convex, $"{nom} : toujours saisissable (collider convexe)");
+            }
+        }
     }
 }

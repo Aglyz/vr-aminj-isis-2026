@@ -17,3 +17,4 @@ sont `GrenouilleOrganesTests` (EditMode) et `GrenouilleOrganesPlayTests` (PlayMo
 | 5 | Section d'un organe : son de découpe à l'endroit coupé (comme l'incision) et courte vibration des manettes | en cours | |
 | 6 | Cœur : ventricule en cône avec sillon, oreillettes plissées rouge sombre, bulbe artériel rose clair (les 3 cavités se distinguent) | en cours | |
 | 7 | Intestin : mésentère (membrane pâle sous les anses de l'iléon) parcouru de petits vaisseaux | en cours | |
+| 8 | Poumons : surface spongieuse en petites alvéoles (596 triangles par poumon) | en cours | |
