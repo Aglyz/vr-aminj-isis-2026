@@ -45,6 +45,7 @@ COULEURS = {
     "Mesentere": (0.96, 0.82, 0.78),
     "Pylore": (0.85, 0.6, 0.45),
     "Rate": (0.55, 0.08, 0.2),
+    "Pancreas": (0.97, 0.88, 0.75),
     "Repere": (0.9, 0.15, 0.15),
 }
 
@@ -540,6 +541,9 @@ def estomac():
     centre = add(fin, mul(axe, -0.0015))
     cercle = [add(centre, add(mul(u, 0.0043 * math.cos(2 * math.pi * k / 14)), mul(v, 0.0043 * 0.75 * math.sin(2 * math.pi * k / 14)))) for k in range(15)]
     m.ajouter(tube(cercle, [0.0016] * 15, cotes=5, fermer=False), materiau=1)
+    # Pancréas (sous-maillage 2) : bande pâle et aplatie le long du duodénum, juste après le pylore.
+    pancreas = catmull([(-0.019, -0.003, -0.027), (-0.028, -0.0035, -0.026), (-0.038, -0.003, -0.028)], 3)
+    m.ajouter(tube(pancreas, [0.0026, 0.003, 0.0032, 0.0031, 0.0029, 0.0026, 0.0022], cotes=7, aplatir=0.55), materiau=2)
     return m
 
 
@@ -723,7 +727,7 @@ def construire():
         "Poumon_G": (poumon_gauche(), ["Poumon"], (px, py, pz)),
         "Poumon_D": (poumon_gauche().miroir_x(), ["Poumon"], (-px, py, pz)),
         "Foie": (foie(), ["Foie", "Vesicule"], POSITIONS["Foie"]),
-        "Estomac": (estomac(), ["Estomac", "Pylore"], POSITIONS["Estomac"]),
+        "Estomac": (estomac(), ["Estomac", "Pylore", "Pancreas"], POSITIONS["Estomac"]),
         "Intestin": (intestin(), ["Intestin", "Mesentere", "Vaisseau"], POSITIONS["Intestin"]),
     }
     for organe in ("Coeur", "Foie", "Estomac", "Intestin"):

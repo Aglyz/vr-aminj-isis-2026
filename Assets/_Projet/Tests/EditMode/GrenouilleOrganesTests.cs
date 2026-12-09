@@ -189,7 +189,7 @@ namespace Projet.Tests
             Transform estomac = grenouille.transform.Find("Modele_Ouvert/Estomac");
             Transform intestin = grenouille.transform.Find("Modele_Ouvert/Intestin");
             Mesh mesh = estomac.GetComponent<MeshFilter>().sharedMesh;
-            Assert.AreEqual(2, mesh.subMeshCount, "Paroi + pylore");
+            Assert.GreaterOrEqual(mesh.subMeshCount, 2, "Paroi + pylore (+ pancréas, itération 12)");
             Assert.AreEqual("Pylore", estomac.GetComponent<Renderer>().sharedMaterials[1].name);
 
             Bounds pylore = mesh.GetSubMesh(1).bounds;
@@ -217,6 +217,20 @@ namespace Projet.Tests
             anses.center += intestin.localPosition;
             Assert.IsTrue(anses.min.z < rate.center.z && rate.center.z < anses.max.z
                 && anses.min.x < rate.center.x && rate.center.x < anses.max.x, "Cachée sous les anses : découverte en retirant l'intestin");
+        }
+
+        [Test]
+        public void Org12_LePancreasLongeLeDuodenumApresLePylore()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform estomac = grenouille.transform.Find("Modele_Ouvert/Estomac");
+            Mesh mesh = estomac.GetComponent<MeshFilter>().sharedMesh;
+            Assert.AreEqual(3, mesh.subMeshCount, "Paroi, pylore, pancréas");
+            Assert.AreEqual("Pancreas", estomac.GetComponent<Renderer>().sharedMaterials[2].name);
+            Bounds pancreas = mesh.GetSubMesh(2).bounds, pylore = mesh.GetSubMesh(1).bounds;
+            Assert.Less(Vector3.Distance(pancreas.center, pylore.center), 0.03f, "Juste après le pylore");
+            Assert.Less(pancreas.size.y, pancreas.size.x, "Bande aplatie");
+            Assert.Less(pancreas.size.magnitude, 0.04f, "Petite glande");
         }
     }
 }
