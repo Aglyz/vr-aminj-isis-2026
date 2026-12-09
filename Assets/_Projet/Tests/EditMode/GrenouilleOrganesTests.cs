@@ -1105,9 +1105,15 @@ namespace Projet.Tests
                 int cotePale = 0;
                 foreach (int i in new System.Collections.Generic.HashSet<int>(mesh.GetIndices(2)))
                 {
-                    int proche = -1; float d = float.MaxValue;
-                    foreach (int j in peauIdx) { float dj = (v[j] - v[i]).sqrMagnitude; if (dj < d) { d = dj; proche = j; } }
-                    if (!dessous.Contains(proche)) cotePale++;
+                    // Itération 64 : au bord du rabat, un sommet du dessous et un sommet de la tranche sont au même
+                    // endroit : à égalité, c'est le dessous qui compte.
+                    float dDessous = float.MaxValue, dPale = float.MaxValue;
+                    foreach (int j in peauIdx)
+                    {
+                        float dj = (v[j] - v[i]).sqrMagnitude;
+                        if (dessous.Contains(j)) dDessous = Mathf.Min(dDessous, dj); else dPale = Mathf.Min(dPale, dj);
+                    }
+                    if (dPale + 1e-10f < dDessous) cotePale++;
                 }
                 Assert.AreEqual(0, cotePale, $"{rabat} : {cotePale} sommets de vaisseaux côté peau pâle");
                 Bounds vaisseaux = mesh.GetSubMesh(2).bounds, pale = mesh.GetSubMesh(0).bounds;
@@ -1286,7 +1292,7 @@ namespace Projet.Tests
                 Assert.IsFalse(pli.gameObject.activeSelf, "pli caché tant que le rabat est fermé");
                 Assert.IsNull(pli.GetComponent<Collider>(), "le pli ne gêne pas la saisie des organes");
                 Mesh mPli = pli.GetComponent<MeshFilter>().sharedMesh;
-                Assert.AreEqual(2, mPli.subMeshCount, "peau dessous, face interne dessus");
+                Assert.AreEqual(3, mPli.subMeshCount, "peau dessous, face interne dessus, veine (itération 64)");
                 var pts = new System.Collections.Generic.List<Vector3>();
                 foreach (Vector3 v in mPli.vertices) pts.Add(grenouille.transform.InverseTransformPoint(pli.TransformPoint(v)));
 
@@ -1302,12 +1308,26 @@ namespace Projet.Tests
                     }
                     return vus.Count;
                 }
-                // Le pli part du bord du rabat fermé (là où il rejoint le ventre)...
-                int fermes = Communs();
+                // Le pli part du flanc, là où le rabat fermé rejoint le ventre (à moins de 16 mm de chaque sommet du bord
+                // extérieur du rabat fermé : depuis l'itération 64 il passe un peu au-dessus, sans creux)...
+                var bordFerme = new System.Collections.Generic.Dictionary<int, Vector3>();
+                foreach (int i in peau.GetComponent<MeshFilter>().sharedMesh.GetIndices(0))   // peau seule, sans les vaisseaux
+                {
+                    Vector3 q = grenouille.transform.InverseTransformPoint(peau.TransformPoint(vr[i]));
+                    int cle = Mathf.RoundToInt(q.z * 10000f);
+                    if (!bordFerme.TryGetValue(cle, out Vector3 b) || Mathf.Abs(q.x) > Mathf.Abs(b.x)) bordFerme[cle] = q;
+                }
+                float ecartMax = 0f;
+                foreach (Vector3 b in bordFerme.Values)
+                {
+                    float d = float.MaxValue;
+                    foreach (Vector3 p in pts) d = Mathf.Min(d, (p - b).magnitude);
+                    ecartMax = Mathf.Max(ecartMax, d);
+                }
                 rabat.transform.localRotation = rabat.transform.localRotation * Quaternion.AngleAxis(rabat.openAngle, rabat.axis);
                 // ... et arrive pile sur le bord du rabat couché : plus de vide entre le flanc et le rabat.
                 int ouverts = Communs();
-                Assert.GreaterOrEqual(fermes, 30, $"{rabat.name} : pli raccordé au rabat fermé ({fermes} sommets communs)");
+                Assert.Less(ecartMax, 0.016f, $"{rabat.name} : pli à {ecartMax * 1000f:F1} mm du bord du rabat fermé");
                 Assert.GreaterOrEqual(ouverts, 30, $"{rabat.name} : pli raccordé au rabat ouvert ({ouverts} sommets communs)");
             }
         }
@@ -1373,6 +1393,35 @@ namespace Projet.Tests
                     // Avant l'itération 63, la peau pâle du flanc restait visible entre ce bord et le pli.
                     Assert.LessOrEqual(plusProche, Mathf.Abs(b.x), $"Pli_{rabat.name} à z = {b.z * 1000f:F0} mm : part à {plusProche * 1000f:F1} mm, bord à {Mathf.Abs(b.x) * 1000f:F1} mm");
                 }
+            }
+        }
+
+        [Test]
+        public void Org64_LaVeineCutaneePasseDuRabatALaParoiParLePli()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform ouvert = grenouille.transform.Find("Modele_Ouvert");
+            foreach (FlapOpener rabat in grenouille.GetComponentsInChildren<FlapOpener>(true))
+            {
+                rabat.transform.localRotation = rabat.transform.localRotation * Quaternion.AngleAxis(rabat.openAngle, rabat.axis);
+                Transform pli = ouvert.Find($"Pli_{rabat.name}");
+                Mesh mPli = pli.GetComponent<MeshFilter>().sharedMesh;
+                Assert.AreEqual("Vaisseaux_Peau", pli.GetComponent<Renderer>().sharedMaterials[2].name);
+                Vector3[] vp = mPli.vertices;
+                var veinePli = new System.Collections.Generic.List<Vector3>();
+                foreach (int i in mPli.GetIndices(2)) veinePli.Add(grenouille.transform.InverseTransformPoint(pli.TransformPoint(vp[i])));
+                Assert.Greater(veinePli.Count, 30, "veine sur le pli");
+                Transform peau = rabat.transform.Find("Peau");
+                Mesh mRabat = peau.GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] vr = mRabat.vertices;
+                float d = float.MaxValue;
+                foreach (int i in mRabat.GetIndices(2))
+                {
+                    Vector3 q = grenouille.transform.InverseTransformPoint(peau.TransformPoint(vr[i]));
+                    foreach (Vector3 p in veinePli) d = Mathf.Min(d, (p - q).magnitude);
+                }
+                // Rabat ouvert : la veine du rabat et celle du pli se rejoignent (moins de 2 mm), d'un seul trait.
+                Assert.Less(d, 0.002f, $"{rabat.name} : veine coupée de {d * 1000f:F1} mm entre le rabat et le pli");
             }
         }
 

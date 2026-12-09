@@ -273,7 +273,8 @@ namespace Projet.EditorTools
                 // Rabats de peau : 0 dessus (peau pâle du ventre), 1 face interne musculaire (visible rabat ouvert)
                 // 2 : vaisseaux de la face interne de la peau (itération 53), visibles rabat ouvert
                 // Pli entre le flanc et le rabat couché (itération 61) : 0 peau (dessous), 1 face interne (dessus)
-                case "Pli_": return new[] { ventre, Mat("Muscle_Paroi", new Color(0.62f, 0.18f, 0.2f)) };
+                // 2 : veine musculo-cutanée qui passe du rabat à la paroi du corps (itération 64)
+                case "Pli_": return new[] { ventre, Mat("Muscle_Paroi", new Color(0.62f, 0.18f, 0.2f)), Mat("Vaisseaux_Peau", new Color(0.45f, 0.05f, 0.12f)) };
                 case "Rabat_": return new[] { ventre, Mat("Muscle_Paroi", new Color(0.62f, 0.18f, 0.2f)), Mat("Vaisseaux_Peau", new Color(0.45f, 0.05f, 0.12f)) };
                 // Pattes : 0 peau du dessus, 1 dessous pâle (tourné vers le haut, grenouille sur le dos)
                 case "Patte_Arriere_":

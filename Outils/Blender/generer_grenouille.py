@@ -519,8 +519,9 @@ def rabat_x_positif():
 
 
 HAUTEUR_PLI = 0.002   # itération 61 : léger bombé du pli entre le flanc et le rabat couché
-PAS_PLI = 4
+PAS_PLI = 3
 LEVRE_PLI = 0.006   # itération 62
+RANG_VEINE_PLI = 9   # itération 64 : rangée du rabat où la veine musculo-cutanée passe dans le pli
 
 
 def pli_rabat_x_positif():
@@ -585,20 +586,24 @@ def pli_rabat_x_positif():
             x = lerp(x, min(x, xb - 0.004), smoothstep(0.02, -0.02, a[2]))
             y = max(yb, peau_sous(x, a[2])) + ecart
             couche.append((x - CHARNIERE_X, y - CHARNIERE_Y, a[2]))
+        levre = list(couche)
+        couche = []   # itération 64 : le ruban part directement de la lèvre (une rangée de moins pour le budget)
         for k in range(PAS_PLI + 1):
             t = k / PAS_PLI
             for j in range(nv + 1):
-                a = ferme(r.v[depart + j * l + nu])
+                # Itération 64 : le ruban part de la lèvre et plus du bord du rabat fermé, qui est bas sur le flanc :
+                # plus de creux (ni de sillon sombre) le long du pli.
+                a = levre[j]
                 b = ouvert(r.v[arrivee + j * l + nu])
                 p = lerp3(a, b, t)
                 y = p[1] + HAUTEUR_PLI * math.sin(math.pi * t)
                 # Itération 63 : le ruban ne passe jamais sous la peau du flanc (le bombé des hanches perçait
                 # le pli d'un liseré pâle) : au moins 1,5 mm au-dessus (dessus du ruban), 1,5 mm en dessous (dessous).
-                if 0 < k < PAS_PLI:   # les deux bouts restent soudés aux bords du rabat (fermé / couché)
+                if k < PAS_PLI:   # le bout côté rabat reste soudé au bord du rabat couché
                     y = max(y, peau_sous(p[0] + CHARNIERE_X, p[2]) + ecart - CHARNIERE_Y)
                 couche.append((p[0], y, p[2]))
         couches.append(couche)
-    rangs = PAS_PLI + 1
+    rangs = PAS_PLI
     m.v = couches[0] + couches[1]
     o = len(couches[0])
     n = nv + 1
@@ -613,11 +618,12 @@ def pli_rabat_x_positif():
         m.f.append([a, a + n, o + a + n, o + a]); m.m.append(0)
         a, b = k * n + nv, (k + 1) * n + nv
         m.f.append([a, o + a, o + b, b]); m.m.append(0)
-    for k in (0, rangs):
-        for j in range(nv):
-            a = k * n + j
-            f = [a, o + a, o + a + 1, a + 1]
-            m.f.append(f if k == 0 else list(reversed(f))); m.m.append(1 if k == 0 else 0)  # lèvre : face interne
+    # Tranche de la lèvre (face interne). Côté rabat, pas de tranche : elle serait cachée par celle du rabat couché.
+    for j in range(nv):
+        m.f.append([j, o + j, o + j + 1, j + 1]); m.m.append(1)
+    # Itération 64 : la veine musculo-cutanée traverse le pli (matériau 2), du rabat couché à la paroi du corps.
+    veine = [add(couches[0][k * n + RANG_VEINE_PLI], (0, 0.0006, 0)) for k in range(rangs + 1)]
+    m.ajouter(tube(list(reversed(veine)), [0.0008] * (rangs - 1) + [0.0006, 0.0004], cotes=4), materiau=2)
     return m
 
 
@@ -639,6 +645,15 @@ def vaisseaux_cutanes(m, origine, ep):
         z0 = zs[k]
         pts = [sous(f * w(z0) * 0.62, z0 + (1 - f) * 0.012 * (1 if k % 4 else -1)) for f in (1.0, 0.75, 0.5, 0.3)]
         m.ajouter(tube(pts, [0.0007, 0.0006, 0.0005, 0.0003], cotes=4), materiau=2)
+    # Itération 64 : veine musculo-cutanée, de la veine du flanc jusqu'au bord extérieur du rabat, où elle passe
+    # dans le pli puis dans la paroi du corps (pli_rabat_x_positif la prolonge).
+    # Posée sur les sommets du dessous (les cordes) et pas sur la courbe du ventre, sinon elle s'enfonce dans le
+    # rabat entre deux sommets, près du bord.
+    zv = lerp(Z_RABAT[0], Z_RABAT[1], RANG_VEINE_PLI / 14)
+    dessous = [m.v[7 * 15 + RANG_VEINE_PLI * 7 + i] for i in (4, 5, 6)]
+    dessous[-1] = sub(dessous[-1], (0.0008, 0, 0))
+    pts = [sous(0.62 * w(zv), zv)] + [sub(p, (0, 0.0006, 0)) for p in dessous]
+    m.ajouter(tube(pts, [0.0008] * 4, cotes=4), materiau=2)
     return m
 
 
@@ -1255,8 +1270,8 @@ def construire():
         "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate", "Larynx", "Vessie", "Muscle", "Os", "Pupille", "Ventre", "Gorge", "Tache", "Flanc"], (0, 0, 0)),
         "Rabat_G": (rabat_x_positif(), ["Ventre", "Muscle", "Vaisseau"], (0.0425, PIVOT_Y, 0)),
         "Rabat_D": (rabat_x_positif().miroir_x(), ["Ventre", "Muscle", "Vaisseau"], (-0.0425, PIVOT_Y, 0)),
-        "Pli_G": (pli_rabat_x_positif(), ["Ventre", "Muscle"], (CHARNIERE_X, CHARNIERE_Y, 0)),
-        "Pli_D": (pli_rabat_x_positif().miroir_x(), ["Ventre", "Muscle"], (-CHARNIERE_X, CHARNIERE_Y, 0)),
+        "Pli_G": (pli_rabat_x_positif(), ["Ventre", "Muscle", "Vaisseau"], (CHARNIERE_X, CHARNIERE_Y, 0)),
+        "Pli_D": (pli_rabat_x_positif().miroir_x(), ["Ventre", "Muscle", "Vaisseau"], (-CHARNIERE_X, CHARNIERE_Y, 0)),
         "Patte_Arriere_G": (patte_arriere(), ["Peau", "Ventre", "Tache"], DECALAGE_PATTE_ARRIERE),
         "Patte_Arriere_D": (patte_arriere().miroir_x(), ["Peau", "Ventre", "Tache"], (-0.12, 0.005, -0.13)),
         "Patte_Avant_G": (patte_avant(), ["Peau", "Ventre", "Tache"], DECALAGE_PATTE_AVANT),
