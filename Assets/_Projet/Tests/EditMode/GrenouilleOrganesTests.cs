@@ -77,5 +77,29 @@ namespace Projet.Tests
             Assert.Less(b.size.magnitude, mesh.bounds.size.magnitude / 3f, "Vésicule plus petite que le foie");
             Assert.IsTrue(mesh.bounds.Contains(b.center), "Vésicule dans l'emprise du foie");
         }
+
+        [Test]
+        public void Org03_LeFondDeLaCaviteMontreLesCorpsGrasEtLesReins()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform cavite = grenouille.transform.Find("Modele_Ouvert/Cavite");
+            Mesh mesh = cavite.GetComponent<MeshFilter>().sharedMesh;
+            Assert.AreEqual(5, mesh.subMeshCount, "Peau, intérieur, yeux, corps gras, reins");
+            Material[] mats = cavite.GetComponent<Renderer>().sharedMaterials;
+            Assert.AreEqual(5, mats.Length);
+            Assert.AreEqual("Corps_Gras", mats[3].name);
+            Assert.AreEqual("Rein", mats[4].name);
+
+            // Au fond, à l'arrière (sous l'intestin) et sous la peau des rabats (pas de pièce qui dépasse).
+            Transform intestin = grenouille.transform.Find("Modele_Ouvert/Intestin");
+            for (int i = 3; i <= 4; i++)
+            {
+                Bounds b = mesh.GetSubMesh(i).bounds;
+                Assert.Less(b.center.z, 0f, $"Sous-maillage {i} : à l'arrière de la cavité");
+                Assert.Less(b.max.y, intestin.localPosition.y, $"Sous-maillage {i} : sous l'intestin");
+                Assert.Less(b.max.y, 0.024f, $"Sous-maillage {i} : sous la peau");
+            }
+            Assert.Less(mesh.GetSubMesh(4).bounds.size.x, mesh.GetSubMesh(3).bounds.size.x, "Reins près de la colonne, corps gras sur les côtés");
+        }
     }
 }

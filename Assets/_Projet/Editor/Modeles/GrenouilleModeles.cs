@@ -229,7 +229,9 @@ namespace Projet.EditorTools
             {
                 // Sous-maillages : 0 peau, 1 ventre (ou intérieur de la cavité), 2 yeux et bouche
                 case "Corps": return new[] { actuel, Mat("Ventre_Grenouille", new Color(0.86f, 0.85f, 0.66f)), oeil };
-                case "Cavite": return new[] { peau != null ? peau : actuel, actuel, oeil };
+                // Cavité : 0 peau, 1 intérieur, 2 yeux, 3 corps gras, 4 reins (au fond, visibles sous l'intestin)
+                case "Cavite": return new[] { peau != null ? peau : actuel, actuel, oeil,
+                    Mat("Corps_Gras", new Color(0.98f, 0.72f, 0.25f)), Mat("Rein", new Color(0.45f, 0.1f, 0.1f)) };
                 // Foie : 0 lobes, 1 vésicule biliaire (verte, stocke la bile)
                 case "Foie": return new[] { actuel, Mat("Vesicule_Biliaire", new Color(0.25f, 0.55f, 0.2f)) };
                 default: return new[] { actuel, actuel };

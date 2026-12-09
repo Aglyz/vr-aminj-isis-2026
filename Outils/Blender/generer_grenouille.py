@@ -38,6 +38,8 @@ COULEURS = {
     "Estomac": (0.9, 0.8, 0.6),
     "Intestin": (0.95, 0.85, 0.45),
     "Vesicule": (0.25, 0.55, 0.2),
+    "CorpsGras": (0.98, 0.72, 0.25),
+    "Rein": (0.45, 0.1, 0.1),
 }
 
 
@@ -287,7 +289,23 @@ def cavite():
         if haut and bas and cz / DEMI_LONGUEUR < 0.72 and cy < DEMI_HAUTEUR * 0.7:
             m.m[idx] = 1
     marquer_ventre_et_bouche(m, None)
-    return yeux_et_bouche(m)
+    yeux_et_bouche(m)
+    return fond_de_cavite(m)
+
+
+def fond_de_cavite(m):
+    """Organes non détachables posés au fond de la cavité, visibles une fois l'intestin retiré :
+    corps gras jaune-orangé en doigts (réserves pour l'hiver, matériau 3) sur les côtés de l'arrière,
+    et les deux reins rouge sombre allongés le long de la colonne (matériau 4)."""
+    for s in (1, -1):
+        base = (s * 0.03, FOND_CAVITE + 0.002, -0.03)
+        for k in range(4):  # 4 doigts qui s'écartent vers l'arrière
+            a = math.radians(-25 + 17 * k)
+            bout = add(base, (s * 0.03 * math.sin(a), 0.001, -0.05 * math.cos(a)))
+            milieu = add(mul(add(base, bout), 0.5), (0, 0.0015, 0))
+            m.ajouter(tube(catmull([base, milieu, bout], 3), [0.004, 0.0048, 0.0045, 0.0038, 0.003, 0.0026, 0.002], cotes=6, aplatir=0.7), materiau=3)
+        m.ajouter(ellipsoide((s * 0.011, FOND_CAVITE + 0.0015, -0.075), (0.0055, 0.0035, 0.02), 10, 6, bosses=0.03, graine=s), materiau=4)
+    return m
 
 
 # Rabats : pivot de chaque rabat (repère Grenouille) et décalage de l'objet Peau (voir Flap())
@@ -629,7 +647,7 @@ def construire():
     px, py, pz = POSITIONS["Poumon"]
     pieces = {
         "Corps": (corps(), ["Peau", "Ventre", "Oeil"], (0, 0, 0)),
-        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil"], (0, 0, 0)),
+        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein"], (0, 0, 0)),
         "Rabat_G": (rabat_x_positif(), ["Peau"], (0.0425, PIVOT_Y, 0)),
         "Rabat_D": (rabat_x_positif().miroir_x(), ["Peau"], (-0.0425, PIVOT_Y, 0)),
         "Patte_Arriere_G": (patte_arriere(), ["Peau"], (0.12, 0.005, -0.13)),
@@ -721,6 +739,7 @@ def rendus(dossier, objets, positions):
         ob.rotation_euler = (0, ang, 0)
     vue("2_ouverte.png", ["Cavite", "Rabat_G", "Rabat_D"] + pattes + organes, (0.0, 0.42, -0.36), (0, 0, 0.0))
     vue("3_organes.png", ["Cavite"] + organes, (0.0, 0.3, -0.17), (0, 0.02, 0.0))
+    vue("4_fond.png", ["Cavite", "Coeur", "Foie", "Poumon_G", "Poumon_D"], (0.0, 0.3, -0.25), (0, 0.0, -0.06))
 
 
 def _visee(direction):
