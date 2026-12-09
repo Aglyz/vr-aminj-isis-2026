@@ -208,10 +208,14 @@ namespace Projet.EditorTools
             go.transform.SetParent(piece.parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = entiere;
             Color couleur = modele == "Coeur" ? new Color(0.7f, 0.12f, 0.18f) : new Color(0.92f, 0.75f, 0.7f);
-            go.AddComponent<MeshRenderer>().sharedMaterial = Mat(modele == "Coeur" ? "Liaison_Vaisseau" : "Liaison_Conduit", couleur);
+            Material materiau = Mat(modele == "Coeur" ? "Liaison_Vaisseau" : "Liaison_Conduit", couleur);
+            go.AddComponent<MeshRenderer>().sharedMaterial = materiau;
             var liaison = go.AddComponent<LiaisonOrgane>();
             liaison.organe = detachable;
             liaison.maillageCoupe = coupee;
+            // Tranche du moignon plus sombre (sous-maillage 1 du moignon).
+            if (coupee != null && coupee.subMeshCount > 1)
+                liaison.materiauxCoupe = new[] { materiau, Mat("Section_Moignon", new Color(0.4f, 0.04f, 0.08f)) };
         }
 
         /// <summary>Les ciseaux de la scène coupent aussi les points d'attache.</summary>

@@ -29,3 +29,4 @@ Le test ignoré est Iter10 (module Android absent), comme dans `ITERATIONS.md`. 
 |---|---|---|---|
 | 11 | Rate rouge sombre dans le mésentère, sous l'intestin | en cours | |
 | 12 | Pancréas : bande pâle et aplatie le long du duodénum, juste après le pylore (part avec l'estomac) | en cours | |
+| 13 | Moignon : tranche rouge sombre au bout coupé de la liaison | en cours | |

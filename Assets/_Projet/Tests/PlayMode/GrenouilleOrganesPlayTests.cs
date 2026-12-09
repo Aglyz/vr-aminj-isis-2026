@@ -72,6 +72,7 @@ namespace Projet.Tests
             yield return null;
             Assert.IsTrue(liaison.EstCoupee, "Organe détaché : liaison tranchée");
             Assert.AreSame(coupee, liaison.GetComponent<MeshFilter>().sharedMesh, "Il ne reste que le moignon");
+            Assert.AreEqual(1, liaison.GetComponent<Renderer>().sharedMaterials.Length, "Sans materiauxCoupe : matériaux inchangés");
 
             organe.RemettreEnPlace();
             yield return null;
@@ -123,6 +124,25 @@ namespace Projet.Tests
             Assert.Greater(max, taille.x * 1.03f, "L'organe grossit un instant");
             Assert.IsFalse(organe.EnSursaut);
             Assert.AreEqual(taille, organe.transform.localScale, "Puis retrouve exactement sa taille");
+        }
+
+        [UnityTest]
+        public IEnumerator Org13_LeMoignonPrendSesMateriauxAvecLaTranche()
+        {
+            scene = new TestScene("identifier");
+            GameObject frog = scene.Create("Grenouille");
+            OrganeDetachable organe = CreerOrgane(frog.transform);
+            LiaisonOrgane liaison = CreerLiaison(frog.transform, organe, out Mesh entiere, out Mesh coupee);
+            var paroi = new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"));
+            var tranche = new Material(paroi);
+            liaison.materiauxCoupe = new[] { paroi, tranche };
+            yield return null;
+
+            organe.Couper();
+            Material[] mats = liaison.GetComponent<Renderer>().sharedMaterials;
+            Assert.AreEqual(2, mats.Length);
+            Assert.AreSame(tranche, mats[1], "Tranche du moignon");
+            Object.Destroy(entiere); Object.Destroy(coupee); Object.Destroy(paroi); Object.Destroy(tranche);
         }
     }
 }

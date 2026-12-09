@@ -14,6 +14,8 @@ namespace Projet.Interactions
         public OrganeDetachable organe;
         [Tooltip("Moignon qui reste une fois l'organe détaché.")]
         public Mesh maillageCoupe;
+        [Tooltip("Matériaux du moignon (le 2e colore la tranche). Vide : on garde ceux de la liaison.")]
+        public Material[] materiauxCoupe;
 
         public bool EstCoupee { get; private set; }
 
@@ -36,6 +38,8 @@ namespace Projet.Interactions
             EstCoupee = true;
             var filtre = GetComponent<MeshFilter>();
             if (maillageCoupe != null) filtre.sharedMesh = maillageCoupe;
+            if (maillageCoupe != null && materiauxCoupe != null && materiauxCoupe.Length > 0 && TryGetComponent(out Renderer rendu))
+                rendu.sharedMaterials = materiauxCoupe;
             else gameObject.SetActive(false);
         }
     }

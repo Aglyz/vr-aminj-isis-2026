@@ -46,6 +46,7 @@ COULEURS = {
     "Pylore": (0.85, 0.6, 0.45),
     "Rate": (0.55, 0.08, 0.2),
     "Pancreas": (0.97, 0.88, 0.75),
+    "Section": (0.4, 0.04, 0.08),
     "Repere": (0.9, 0.15, 0.15),
 }
 
@@ -628,7 +629,13 @@ def liaison(organe, cote=1, coupee=False):
             chemin = chemin[len(chemin) // 2:]
         n = len(chemin)
         rayons = [r * (1.0 - 0.15 * i / max(1, n - 1)) for i in range(n)]
-        m.ajouter(tube(chemin, rayons, cotes=6))
+        t = tube(chemin, rayons, cotes=6)
+        if coupee:  # tranche du moignon (sous-maillage 1) : le bouchon côté coupe, plus sombre
+            debut = n * 6
+            for idx, face in enumerate(t.f):
+                if face[0] == debut:
+                    t.m[idx] = 1
+        m.ajouter(t)
     return m
 
 
@@ -733,11 +740,11 @@ def construire():
     for organe in ("Coeur", "Foie", "Estomac", "Intestin"):
         mat = "Vaisseau" if organe == "Coeur" else "Conduit"
         pieces[f"Liaison_{organe}"] = (liaison(organe), [mat], (0, 0, 0))
-        pieces[f"Liaison_{organe}_Coupee"] = (liaison(organe, coupee=True), [mat], (0, 0, 0))
+        pieces[f"Liaison_{organe}_Coupee"] = (liaison(organe, coupee=True), [mat, "Section"], (0, 0, 0))
         pieces[f"Repere_Coupe_{organe}"] = (repere_coupe(organe), ["Repere"], point_section(organe))
     for suffixe, cote in (("G", 1), ("D", -1)):
         pieces[f"Liaison_Poumon_{suffixe}"] = (liaison("Poumon", cote), ["Conduit"], (0, 0, 0))
-        pieces[f"Liaison_Poumon_{suffixe}_Coupee"] = (liaison("Poumon", cote, coupee=True), ["Conduit"], (0, 0, 0))
+        pieces[f"Liaison_Poumon_{suffixe}_Coupee"] = (liaison("Poumon", cote, coupee=True), ["Conduit", "Section"], (0, 0, 0))
         pieces[f"Repere_Coupe_Poumon_{suffixe}"] = (repere_coupe("Poumon", cote), ["Repere"], point_section("Poumon", cote))
     return pieces
 

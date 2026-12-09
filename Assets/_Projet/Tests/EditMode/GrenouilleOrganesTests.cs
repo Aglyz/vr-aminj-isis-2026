@@ -232,5 +232,26 @@ namespace Projet.Tests
             Assert.Less(pancreas.size.y, pancreas.size.x, "Bande aplatie");
             Assert.Less(pancreas.size.magnitude, 0.04f, "Petite glande");
         }
+
+        [Test]
+        public void Org13_LeMoignonMontreUneTrancheSombreCoteCoupe()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (LiaisonOrgane liaison in grenouille.GetComponentsInChildren<LiaisonOrgane>(true))
+            {
+                Mesh moignon = liaison.maillageCoupe;
+                Assert.AreEqual(2, moignon.subMeshCount, $"{liaison.name} : moignon + tranche");
+                Assert.AreEqual(2, liaison.materiauxCoupe.Length, liaison.name);
+                Assert.AreEqual("Section_Moignon", liaison.materiauxCoupe[1].name, liaison.name);
+                Assert.AreEqual(1, liaison.GetComponent<MeshFilter>().sharedMesh.subMeshCount, $"{liaison.name} : liaison entière d'un seul tenant");
+                Assert.AreEqual(1, liaison.GetComponent<Renderer>().sharedMaterials.Length, $"{liaison.name} : un seul matériau avant la coupe");
+
+                // La tranche est au bout coupé : du côté du point d'attache, pas au bout qui rejoint le corps.
+                Vector3 point = liaison.transform.InverseTransformPoint(liaison.organe.pointSection.transform.position);
+                Bounds tranche = moignon.GetSubMesh(1).bounds;
+                float plusProche = moignon.vertices.Min(v => Vector3.Distance(v, point));
+                Assert.Less(Vector3.Distance(tranche.center, point), plusProche + 0.006f, $"{liaison.name} : tranche côté coupe");
+            }
+        }
     }
 }
