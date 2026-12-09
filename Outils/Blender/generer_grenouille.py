@@ -572,7 +572,91 @@ def membre(ctrl, profil, cotes=8, aplatir=0.75, pas=5, decalage=None):
         d = sub(c, milieu)
         if d[1] > 0.45 * math.sqrt(dot(d, d)):
             m.m[idx] = 1
+    if decalage is not None:
+        m.ajouter(conge(chemin, rayons, decalage, cotes, aplatir))
     return m, chemin
+
+
+def sur_la_peau(p):
+    """Ramène un point (repère Grenouille) sur la peau du corps, en ne bougeant que x et y."""
+    uz = max(-0.999, min(0.999, p[2] / DEMI_LONGUEUR))
+    ux = p[0] / (DEMI_LARGEUR * largeur(uz))
+    uy = p[1] / (DEMI_HAUTEUR * hauteur(uz) * (0.55 if p[1] < 0 else 1.0))
+    f = math.sqrt(max(0.0, 1.0 - uz * uz) / max(1e-9, ux * ux + uy * uy))
+    return (p[0] * f, p[1] * f, p[2])
+
+
+LARGEUR_CONGE = 0.006   # le congé s'étale sur 6 mm du corps et 6 mm du membre (itération 43)
+
+
+def conge(chemin, rayons, decalage, cotes, aplatir, rangees=4):
+    """Congé de raccord entre la racine d'un membre et la peau du corps : une collerette de peau qui part
+    du corps à plat et se relève pour épouser le membre, au lieu d'une simple intersection de deux volumes.
+    Calculé dans le repère de la patte ; decalage la place dans le repère Grenouille."""
+    m = Maillage()
+    rang = []
+    for k in range(cotes):
+        a = 2 * math.pi * k / cotes
+        # point de la surface du membre à l'angle a, pour chaque point du chemin
+        surf = []
+        for i, c in enumerate(chemin):
+            j = min(i, len(chemin) - 2)
+            d = norm(sub(chemin[j + 1], chemin[j]))
+            h = norm(cross(d, (0.0, 1.0, 0.0)))
+            v = cross(d, h)  # même sens de rotation que tube() : faces tournées vers l'extérieur
+            o = add(mul(h, math.cos(a) * rayons[i]), mul(v, math.sin(a) * rayons[i]))
+            surf.append(add(c, (o[0], o[1] * aplatir, o[2])))
+        # premier passage de la surface du membre hors du corps
+        i0 = next((i for i in range(1, len(surf)) if profondeur_corps(add(surf[i], decalage)) >= 1.0), None)
+        if i0 is None:
+            return Maillage()
+        sa, sb = profondeur_corps(add(surf[i0 - 1], decalage)), profondeur_corps(add(surf[i0], decalage))
+        t = (1.0 - sa) / max(1e-9, sb - sa)
+        x0 = add(surf[i0 - 1], mul(sub(surf[i0], surf[i0 - 1]), t))     # sur la ligne de jonction
+        # côté membre : LARGEUR_CONGE plus loin le long du membre
+        lg, i1 = 0.0, i0
+        prec = x0
+        while i1 < len(surf) - 1 and lg + math.dist(prec, surf[i1]) < LARGEUR_CONGE:
+            lg += math.dist(prec, surf[i1])
+            prec = surf[i1]
+            i1 += 1
+        p_membre = surf[i1]
+        t_membre = norm(sub(surf[min(i1 + 1, len(surf) - 1)], surf[i1 - 1]))
+        # côté corps : on s'écarte du membre sur la peau
+        axe = chemin[max(0, i0 - 1)]
+        radial = sub(x0, axe)
+        # on glisse sur la peau : direction radiale du membre projetée dans le plan tangent du corps
+        xg, e = add(x0, decalage), 1e-4
+        n_corps = norm(tuple(profondeur_corps(add(xg, tuple(e if q == k else 0.0 for q in range(3))))
+                             - profondeur_corps(sub(xg, tuple(e if q == k else 0.0 for q in range(3)))) for k in range(3)))
+        glisse = sub(radial, mul(n_corps, dot(radial, n_corps)))
+        if dot(glisse, glisse) < 1e-12:
+            glisse = radial
+        p_corps = sub(sur_la_peau(add(add(x0, mul(norm(glisse), LARGEUR_CONGE)), decalage)), decalage)
+        t_corps = norm(sub(x0, p_corps))
+        # courbe de Hermite du corps vers le membre
+        lgc = math.dist(p_corps, p_membre)
+        ligne = []
+        for r in range(rangees + 1):
+            u = r / rangees
+            h00, h10, h01, h11 = 2 * u ** 3 - 3 * u ** 2 + 1, u ** 3 - 2 * u ** 2 + u, -2 * u ** 3 + 3 * u ** 2, u ** 3 - u ** 2
+            q = add(add(mul(p_corps, h00), mul(t_corps, h10 * lgc)), add(mul(p_membre, h01), mul(t_membre, h11 * lgc)))
+            ligne.append(q)
+        rang.append(ligne)
+    for k in range(cotes):
+        for r in range(rangees + 1):
+            m.v.append(rang[k][r])
+    n = rangees + 1
+    for k in range(cotes):
+        k2 = (k + 1) % cotes
+        for r in range(rangees):
+            m.f.append([k * n + r, k2 * n + r, k2 * n + r + 1, k * n + r + 1])
+            # pâle si la facette regarde vers le haut (dessous de la patte et ventre, grenouille sur le dos)
+            c = mul(add(add(rang[k][r], rang[k2][r]), add(rang[k][r + 1], rang[k2][r + 1])), 0.25)
+            axe = chemin[0]
+            dd = sub(c, axe)
+            m.m.append(1 if dd[1] > 0.45 * math.sqrt(dot(dd, dd)) else 0)
+    return m
 
 
 DECALAGE_PATTE_ARRIERE = (0.12, 0.005, -0.13)   # position de l'objet patte gauche dans le repère Grenouille

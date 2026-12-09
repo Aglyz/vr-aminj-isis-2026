@@ -802,6 +802,40 @@ namespace Projet.Tests
             }
         }
 
+        [Test]
+        public void Org43_UnCongeDePeauRaccordeChaquePatteAuCorps()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform tCorps = grenouille.transform.Find("Modele_Ferme/Corps");
+            Mesh corps = tCorps.GetComponent<MeshFilter>().sharedMesh;
+            Vector3[] vc = corps.vertices;
+            var tri = new System.Collections.Generic.List<Vector3>();
+            foreach (int sm in new[] { 0, 1, 6 })
+                foreach (int i in corps.GetIndices(sm)) tri.Add(grenouille.transform.InverseTransformPoint(tCorps.TransformPoint(vc[i])));
+            foreach (var (chemin, minimum) in new[] { ("Patte_ArriereG", 28), ("Patte_ArriereD", 28), ("Patte_AvantG", 6), ("Patte_AvantD", 6) })
+            {
+                Transform t = grenouille.transform.Find(chemin);
+                var patte = new System.Collections.Generic.List<Vector3>();
+                foreach (Vector3 v in t.GetComponent<MeshFilter>().sharedMesh.vertices)
+                    patte.Add(grenouille.transform.InverseTransformPoint(t.TransformPoint(v)));
+                Vector3 racine = patte[0];
+                foreach (Vector3 p in patte) if (Mathf.Abs(p.x) < Mathf.Abs(racine.x)) racine = p;
+                var poses = new System.Collections.Generic.HashSet<Vector3Int>();
+                foreach (Vector3 p in patte)
+                {
+                    if ((p - racine).magnitude > 0.03f) continue;
+                    var cle = Vector3Int.RoundToInt(p * 10000f);  // sommets confondus (normales, couleurs) comptés une fois
+                    if (poses.Contains(cle)) continue;
+                    float d = float.MaxValue;
+                    for (int k = 0; k < tri.Count; k += 3)
+                        if (Mathf.Abs(tri[k].z - p.z) < 0.02f) d = Mathf.Min(d, DistanceTriangle(p, tri[k], tri[k + 1], tri[k + 2]));
+                    if (d < 0.0008f) poses.Add(cle);
+                }
+                // Le bord du congé est posé à plat sur la peau du corps, tout autour de la racine.
+                Assert.GreaterOrEqual(poses.Count, minimum, $"{chemin} : {poses.Count} sommets posés sur la peau du corps");
+            }
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;
