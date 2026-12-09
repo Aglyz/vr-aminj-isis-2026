@@ -10,13 +10,15 @@ sont `GrenouilleOrganesTests` (EditMode) et `GrenouilleOrganesPlayTests` (PlayMo
 
 | # | Changement | Tests | Commit |
 |---|---|---|---|
-| 1 | Liaisons visibles : crosses aortiques du cœur, bronches, œsophage, cholédoque du foie, rectum vers le cloaque. Elles partent du point d'attache ; couper l'organe tranche la liaison et laisse un moignon côté corps. Cachées sous la peau comme les organes. | en cours | |
-| 2 | Foie : lobes en feuille (bords fins, effilés vers l'arrière) et vésicule biliaire verte entre les lobes | en cours | |
-| 3 | Fond de la cavité : corps gras jaune-orangé en doigts et deux reins rouge sombre le long de la colonne, découverts quand on retire l'intestin | en cours | |
-| 4 | Point d'attache : bague rouge « coupe ici » autour de la liaison au lieu d'une boule (même zone de coupe de 5,4 mm) | en cours | |
-| 5 | Section d'un organe : son de découpe à l'endroit coupé (comme l'incision) et courte vibration des manettes | en cours | |
-| 6 | Cœur : ventricule en cône avec sillon, oreillettes plissées rouge sombre, bulbe artériel rose clair (les 3 cavités se distinguent) | en cours | |
-| 7 | Intestin : mésentère (membrane pâle sous les anses de l'iléon) parcouru de petits vaisseaux | en cours | |
-| 8 | Poumons : surface spongieuse en petites alvéoles (596 triangles par poumon) | en cours | |
-| 9 | Estomac : paroi à plis longitudinaux et pylore (anneau) qui le ferme contre le duodénum | en cours | |
-| 10 | Section : l'organe fait un petit sursaut (grossit de 10 % puis revient) pour montrer qu'il est libre | en cours | |
+| 1 | Liaisons visibles : crosses aortiques du cœur, bronches, œsophage, cholédoque du foie, rectum vers le cloaque. Elles partent du point d'attache ; couper l'organe tranche la liaison et laisse un moignon côté corps. Cachées sous la peau comme les organes. | EditMode 22/24 (+1 ignoré, 1 échec connu hors boucle, corrigé ensuite), PlayMode 76/76 | ebb2bb5 + scène 397b22a |
+| 2 | Foie : lobes en feuille (bords fins, effilés vers l'arrière) et vésicule biliaire verte entre les lobes | EditMode 27/28 +1 ignoré, PlayMode 77/77 | 65263da + scène 28042ca |
+| 3 | Fond de la cavité : corps gras jaune-orangé en doigts et deux reins rouge sombre le long de la colonne, découverts quand on retire l'intestin | idem | 094f0cb + scène 28042ca |
+| 4 | Point d'attache : bague rouge « coupe ici » autour de la liaison au lieu d'une boule (même zone de coupe de 5,4 mm) | idem | 08dddff + scène 28042ca |
+| 5 | Section d'un organe : son de découpe à l'endroit coupé (comme l'incision) et courte vibration des manettes | idem | 6352b48 + scène 28042ca |
+| 6 | Cœur : ventricule en cône avec sillon, oreillettes plissées rouge sombre, bulbe artériel rose clair (les 3 cavités se distinguent) | idem | 4fae6e1 + scène 28042ca |
+| 7 | Intestin : mésentère (membrane pâle sous les anses de l'iléon) parcouru de petits vaisseaux | EditMode 30/31 +1 ignoré, PlayMode 77/77 | 32fa250, ee6d08a + scène fc473cd |
+| 8 | Poumons : surface spongieuse en petites alvéoles (596 triangles par poumon) | idem | db10bcc + scène fc473cd |
+| 9 | Estomac : paroi à plis longitudinaux et pylore (anneau) qui le ferme contre le duodénum | idem | dd288e9 + scène fc473cd |
+| 10 | Section : l'organe fait un petit sursaut (grossit de 10 % puis revient) pour montrer qu'il est libre | EditMode 30/31 +1 ignoré, PlayMode 78/78 | 2080104 + scène fce9fb5 |
+
+Le test ignoré est Iter10 (module Android absent), comme dans `ITERATIONS.md`. Triangles : 9 422 → 14 728 (Quest : OK).
