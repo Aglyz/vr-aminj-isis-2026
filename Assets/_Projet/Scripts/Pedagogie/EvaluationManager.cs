@@ -189,7 +189,18 @@ namespace Projet.Pedagogie
             int seconds = Mathf.FloorToInt(ElapsedTime % 60f);
             string stars = new string('★', Stars) + new string('☆', 3 - Stars);
             string mode = ScenarioManager.InExam ? "  (examen)" : string.Empty;
-            return $"{stars}  {Grade}{mode}\nScore : {Score} / {(ScenarioManager.Instance != null ? ScenarioManager.Instance.MaxScore : 0)} ({Percent:0} %)\nErreurs : {Mistakes}\nTemps : {minutes:00}:{seconds:00}\n{GetTimeMedalLine()}\n{GetRecordLine()}\n{GetStepReview()}\n{GetBonusLine()}";
+            // Une information par ligne au plus, lignes vides retirées : le bilan reste lisible sur le panneau.
+            var lines = new List<string>
+            {
+                $"{stars}  {Grade}{mode}",
+                $"Score : {Score} / {(ScenarioManager.Instance != null ? ScenarioManager.Instance.MaxScore : 0)} ({Percent:0} %) · Erreurs : {Mistakes} · Temps : {minutes:00}:{seconds:00}",
+                GetTimeMedalLine(),
+                GetRecordLine(),
+                GetStepReview(),
+                GetBonusLine(),
+            };
+            lines.RemoveAll(string.IsNullOrEmpty);
+            return string.Join("\n", lines);
         }
 
         /// <summary>Ligne du record pour l'écran de fin.</summary>

@@ -571,5 +571,27 @@ namespace Projet.Tests
             }
             finally { scene.Evaluation.ClearRecord(); }
         }
+
+        // Itération 18 : bilan de fin compact (6 lignes au plus, aucune ligne vide)
+        [UnityTest]
+        public IEnumerator Iter18_BilanCompact_SixLignesAuPlus()
+        {
+            scene = new TestScene("a", "b");
+            scene.Evaluation.recordKey = "Test_Record";
+            scene.Evaluation.ClearRecord();
+            try
+            {
+                yield return null;
+                scene.Scenario.TryCompleteStep("a");
+                scene.Scenario.TryCompleteStep("x");
+                scene.Scenario.TryCompleteStep("b");
+                string[] lines = scene.Evaluation.GetSummary().Split('\n');
+                Assert.LessOrEqual(lines.Length, 6, scene.Evaluation.GetSummary());
+                foreach (string line in lines) Assert.IsFalse(string.IsNullOrWhiteSpace(line), "Pas de ligne vide");
+                StringAssert.Contains("Erreurs : 1", lines[1]);
+                StringAssert.Contains("Temps :", lines[1]);
+            }
+            finally { scene.Evaluation.ClearRecord(); }
+        }
     }
 }
