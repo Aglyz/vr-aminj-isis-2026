@@ -49,3 +49,4 @@ Le quiz d'identification des organes est exclu (refusé par l'équipe).
 | 14 | Anecdote « Le savais-tu ? » en fin de partie, différente à chaque partie | EditMode 20/20 + 1 ignoré, PlayMode 64/64 | Apprentissage 7 → 7,5, Rejouabilité 6 → 6,5 ; 14,9 → 15,1 | daba71d (f953fb3) + scène 3b0f825 |
 | 15 | Remédiations affichées 8 s au lieu de 4 (le temps de lire) | EditMode 20/20 + 1 ignoré, PlayMode 65/65 | Feedback 8,5 → 9 ; 15,1 → 15,3 | de53acb + scène 89d8925 |
 | 16 | Médaille chrono en fin de partie (or < 3 min, argent < 5 min, si la dissection est réussie) | EditMode 20/20 + 1 ignoré, PlayMode 66/66 | Rejouabilité 6,5 → 7 ; 15,3 → 15,4 | dae307a + scène 700930f |
+| 17 | Défi bonus : déposer un organe détaché dans une boîte de Petri (les organes détachables servent enfin) | EditMode 21/21 + 1 ignoré, PlayMode 67/67 | Boucle 7,5 → 8,5, Rejouabilité 7 → 7,5 ; 15,4 → 15,8 | 26f6aa3 + scène 8e646e7 |
