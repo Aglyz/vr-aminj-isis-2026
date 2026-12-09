@@ -252,5 +252,25 @@ namespace Projet.Tests
             Assert.GreaterOrEqual(body.maxAngularVelocity, 30f, "Le poignet peut tourner vite sans que l'outil traîne");
             Assert.LessOrEqual(body.maxDepenetrationVelocity, 1f, "Un outil enfoncé dans la table ne saute pas");
         }
+
+        // Mains itération 8
+        [Test]
+        public void Mains08_OrganeDetache_TenuLaOuOnLAttrape_EtSuitLePoignet()
+        {
+            scene = new TestScene();
+            GameObject organe = scene.Create("Foie_Test");
+            organe.SetActive(false);
+            organe.AddComponent<SphereCollider>();
+            var body = organe.AddComponent<Rigidbody>();
+            var grab = organe.AddComponent<XRGrabInteractable>();
+            var detachable = organe.AddComponent<OrganeDetachable>();
+            organe.SetActive(true);
+
+            Assert.IsTrue(grab.useDynamicAttach, "Tenu à l'endroit saisi, pas recentré dans la main");
+            Assert.LessOrEqual(grab.attachEaseInTime, 0.06f);
+            detachable.Couper();
+            Assert.GreaterOrEqual(body.maxAngularVelocity, 30f);
+            OrganeDetachable.ClearListeners();
+        }
     }
 }
