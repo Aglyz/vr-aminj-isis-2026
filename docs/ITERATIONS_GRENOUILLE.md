@@ -64,8 +64,8 @@ Le test ignoré est Iter10 (module Android absent), comme dans `ITERATIONS.md`. 
 | 35 | Dégradé : bande vert pâle (nouveau matériau Flanc_Grenouille) entre le dos vert et le ventre crème | EditMode 55/56 +1 ignoré, PlayMode 81/81 | dc63c19 + scène 7c1b72d |
 | 36 | Silhouette : léger creux de la taille devant les hanches (corps, cavité et rabats) | idem | 58e2685 + scène 7c1b72d |
 | 37 | Taches des pattes en pièces courbes collées au tube du membre (plus de boutons) : aucun sommet à plus de 2 mm de la peau | idem | 9317aa4 + scène 7c1b72d |
-| 38 | Liseré pâle de la lèvre supérieure, juste au-dessus de la bouche | en cours | 09dfc2e |
-| 39 | Tubercules pâles sous les jointures des doigts et des orteils | en cours | b3f522e |
-| 40 | Documentation : README à jour, rendus de contrôle, journal | en cours | (ce commit) |
+| 38 | Liseré pâle de la lèvre supérieure, juste au-dessus de la bouche | EditMode 57/58 +1 ignoré, PlayMode 81/81 | 09dfc2e + scène 6d51b1a |
+| 39 | Tubercules pâles sous les jointures des doigts et des orteils | idem | b3f522e + scène 6d51b1a |
+| 40 | Documentation : README à jour, rendus de contrôle, journal | idem | 394a0fd + scène 6d51b1a |
 
 Triangles : cavité 4 416, corps fermé 2 476, grenouille ouverte 18 222 (budget Quest 20 000).
