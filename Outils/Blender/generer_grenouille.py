@@ -304,6 +304,21 @@ def taches_corps(m, materiau):
     return m
 
 
+def plis_dorso_lateraux(m, materiau):
+    """Plis dorso-latéraux : deux bourrelets de peau pâle, de l'arrière du tympan jusqu'aux hanches,
+    à la limite du dos et des flancs (côté planche : la grenouille est sur le dos)."""
+    for s in (1, -1):
+        pts = []
+        for i in range(9):
+            uz = 0.42 - i * 0.125
+            u = norm((s * 0.82, -0.55, uz))
+            q = point_corps(*u)
+            pts.append((q[0] * 1.004, q[1] * 1.004, q[2]))
+        rayons = [0.0008, 0.0014, 0.0016, 0.0016, 0.0016, 0.0016, 0.0015, 0.0012, 0.0007]
+        m.ajouter(tube(pts, rayons, cotes=5), materiau=materiau)
+    return m
+
+
 def taches_membre(m, chemin, rayons, positions, materiau):
     """Taches (bandes sombres) sur le côté extérieur et le dessous d'un membre, aux fractions « positions »."""
     n = len(chemin) - 1
@@ -329,6 +344,7 @@ def corps():
     marquer_ventre_et_bouche(m, 1, 3, 4)
     cloaque_externe(m, 3)
     taches_corps(m, 5)
+    plis_dorso_lateraux(m, 1)
     return yeux_et_bouche(m, pupille=3)
 
 
@@ -376,6 +392,7 @@ def cavite():
     yeux_et_bouche(m, pupille=10)
     cloaque_externe(m, 10)
     taches_corps(m, 13)
+    plis_dorso_lateraux(m, 11)
     return fond_de_cavite(m)
 
 

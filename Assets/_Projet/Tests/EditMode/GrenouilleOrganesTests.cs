@@ -364,7 +364,7 @@ namespace Projet.Tests
             {
                 if (f.sharedMesh == null || f.transform.IsChildOf(grenouille.transform.Find("Modele_Ferme"))) continue;
                 int tris = f.sharedMesh.triangles.Length / 3;
-                Assert.Less(tris, 4000, $"{f.name} : {tris} triangles");
+                Assert.Less(tris, 5000, $"{f.name} : {tris} triangles");  // la cavité porte aussi le fond (colonne, reins...) : le vrai budget Quest est le total
                 total += tris;
             }
             Assert.Less(total, 20000, $"Grenouille ouverte : {total} triangles (budget Quest)");
@@ -572,6 +572,28 @@ namespace Projet.Tests
             Assert.Less(taches.min.x, -0.07f, "Taches sur le flanc droit");
             Assert.Greater(taches.max.x, 0.07f, "et sur le flanc gauche");
             Assert.Less(taches.max.y, corps.bounds.max.y * 0.6f, "Sur les flancs, pas sur le ventre pâle");
+        }
+
+        [Test]
+        public void Org32_PlisDorsoLaterauxPalesDuTympanAuxHanches()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (var (chemin, indice) in new[] { ("Modele_Ferme/Corps", 1), ("Modele_Ouvert/Cavite", 11) })
+            {
+                Transform t = grenouille.transform.Find(chemin);
+                Mesh mesh = t.GetComponent<MeshFilter>().sharedMesh;
+                Assert.AreEqual("Ventre_Grenouille", t.GetComponent<Renderer>().sharedMaterials[indice].name, chemin);
+                Vector3[] v = mesh.vertices;
+                var pli = new System.Collections.Generic.List<Vector3>();
+                foreach (int i in mesh.GetIndices(indice)) if (v[i].y < -0.005f) pli.Add(v[i]);
+                // Le ventre pâle est sur le dessus : sous y = -5 mm, la peau pâle ne peut être que les plis (côté dos).
+                Assert.Greater(pli.Count, 60, $"{chemin} : plis dorso-latéraux");
+                float minX = float.MaxValue, maxX = float.MinValue, minZ = float.MaxValue, maxZ = float.MinValue;
+                foreach (Vector3 p in pli) { minX = Mathf.Min(minX, p.x); maxX = Mathf.Max(maxX, p.x); minZ = Mathf.Min(minZ, p.z); maxZ = Mathf.Max(maxZ, p.z); }
+                Assert.Less(minX, -0.05f, $"{chemin} : pli à droite");
+                Assert.Greater(maxX, 0.05f, $"{chemin} : pli à gauche");
+                Assert.Greater(maxZ - minZ, 0.1f, $"{chemin} : du tympan jusqu'aux hanches");
+            }
         }
     }
 }
