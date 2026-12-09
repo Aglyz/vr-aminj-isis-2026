@@ -37,6 +37,13 @@ namespace Projet.Interactions
             else if (Time.time - lostSince >= delay) Respawn();
         }
 
+        /// <summary>Change la place de retour (mode gaucher).</summary>
+        public void SetHome(Vector3 position, Quaternion rotation)
+        {
+            HomePosition = position;
+            HomeRotation = rotation;
+        }
+
         public bool IsLost() =>
             transform.position.y < minHeight || Vector3.Distance(transform.position, HomePosition) > maxDistance;
 

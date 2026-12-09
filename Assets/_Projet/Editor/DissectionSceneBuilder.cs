@@ -227,6 +227,7 @@ namespace Projet.EditorTools
             CreatePanel(evaluation);
             CreateFloatingOrganCard();
             CreateHeightButton();
+            CreateLeftHandedButton(frog.transform.position.x);
 
             // --- Scénario ----------------------------------------------------------------------
             scenario.Steps.Clear();
@@ -240,10 +241,10 @@ namespace Projet.EditorTools
                 "Approche ta main du cube, serre le bouton de saisie, déplace le cube au-dessus du cercle vert et relâche.");
             tutoGrab.isTutorial = true;
             scenario.Steps.Add(tutoGrab);
-            scenario.Steps.Add(Step("gants", "Hygiène", "Mets tes gants : attrape les gants bleus à gauche de la grenouille.",
-                "Les gants bleus sont posés à gauche de la planche."));
+            scenario.Steps.Add(Step("gants", "Hygiène", "Mets tes gants : attrape les gants bleus à côté de la grenouille.",
+                "Les gants bleus sont posés à côté de la planche, du côté opposé aux instruments."));
             scenario.Steps.Add(Step("epingler", "Fixer la grenouille", "Plante une épingle dans chacune des 4 pattes.",
-                "Prends les épingles sur le plateau à droite et pose-les sur les pattes."));
+                "Prends les épingles à côté des instruments et pose-les sur les pattes."));
             scenario.Steps.Add(Step("incision-peau", "Incision", "Prends le scalpel sur le plateau et passe sa pointe sur les points jaunes, du bas vers le haut, sans enfoncer la lame : la veine abdominale passe juste dessous. Tu peux tenir la grenouille par la tête de l'autre main.",
                 "Suis les points jaunes dans l'ordre, en partant du plus proche de toi, en effleurant la peau."));
             scenario.Steps.Add(Step("rabats", "Ouverture", "Écarte les deux rabats de peau : vise chaque rabat et serre le bouton de saisie.",
@@ -627,6 +628,18 @@ namespace Projet.EditorTools
             text.text = caption;
             text.color = Color.black;
             return button;
+        }
+
+        /// <summary>Bouton « Gaucher / Droitier » sous le bouton Hauteur : instruments de l'autre côté de la grenouille.</summary>
+        private static void CreateLeftHandedButton(float frogX)
+        {
+            GameObject button = LabeledButton(null, "Bouton_Gaucher", "Gaucher /\nDroitier", new Vector3(-0.75f, 1.14f, 1.05f),
+                Mat("Bouton_Hauteur_Bleu", new Color(0.45f, 0.75f, 1f)));
+            var mode = button.AddComponent<ModeGaucher>();
+            mode.axeX = frogX;
+            foreach (var item in Object.FindObjectsByType<Reapparition>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+                if (item.GetComponentInParent<HideAfterStep>() == null) // pas le cube du tutoriel
+                    mode.objets.Add(item.transform);
         }
 
         /// <summary>Bouton « Hauteur », toujours disponible à gauche du panneau : jouer assis ou à petite taille.</summary>

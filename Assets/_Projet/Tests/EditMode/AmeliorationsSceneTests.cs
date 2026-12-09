@@ -140,5 +140,26 @@ namespace Projet.Tests
             var touch = settings.GetFeature<UnityEngine.XR.OpenXR.Features.Interactions.OculusTouchControllerProfile>();
             Assert.IsTrue(touch != null && touch.enabled, "Profil Oculus Touch désactivé sur Android");
         }
+
+        // Itération 11
+        [Test]
+        public void Iter11_BoutonGaucher_DeplaceInstrumentsEtGants_PasLeCubeDuTutoriel()
+        {
+            ScenarioManager scenario = BuildScene();
+            var mode = Object.FindAnyObjectByType<ModeGaucher>();
+            Assert.IsNotNull(mode, "Bouton gaucher manquant");
+            var names = mode.objets.ConvertAll(t => t.name);
+            foreach (string expected in new[] { "Scalpel", "Gants", "Pince", "Epingle_1", "Epingle_4" })
+                Assert.Contains(expected, names);
+            Assert.IsFalse(names.Contains("Cube_Entrainement"), "Le cube du tutoriel ne bouge pas");
+            Assert.AreEqual(GameObject.Find("Grenouille").transform.position.x, mode.axeX, 1e-4f);
+            // Les consignes ne disent plus « à gauche » / « à droite » pour les objets qui changent de côté
+            foreach (string id in new[] { "gants", "epingler" })
+            {
+                ScenarioStep step = scenario.Steps.Find(s => s.id == id);
+                StringAssert.DoesNotContain("à gauche", step.instruction + step.hint, id);
+                StringAssert.DoesNotContain("à droite", step.instruction + step.hint, id);
+            }
+        }
     }
 }

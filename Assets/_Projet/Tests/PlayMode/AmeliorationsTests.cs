@@ -333,5 +333,35 @@ namespace Projet.Tests
             Assert.AreEqual(1.5f, head.transform.position.y, 1e-4f, "On peut redescendre");
             Assert.IsEmpty(scene.Mistakes, "Ajuster la hauteur n'est jamais une erreur");
         }
+
+        // Itération 11 : mode gaucher, les instruments passent de l'autre côté de la grenouille
+        [UnityTest]
+        public IEnumerator Iter11_ModeGaucher_InstrumentsEnMiroir_EtPlaceDeRetourSuit()
+        {
+            scene = new TestScene("a");
+            GameObject scalpel = scene.Create("Scalpel");
+            scalpel.transform.position = new Vector3(1.35f, 0.86f, 0.47f);
+            scalpel.AddComponent<Rigidbody>().isKinematic = true;
+            var home = scalpel.AddComponent<Reapparition>();
+            var mode = scene.Create("Bouton_Gaucher").AddComponent<ModeGaucher>();
+            mode.axeX = 1f;
+            mode.objets.Add(scalpel.transform);
+            yield return null;
+
+            mode.Basculer();
+            Assert.IsTrue(mode.Gaucher);
+            Assert.AreEqual(0.65f, scalpel.transform.position.x, 1e-4f, "Symétrique par rapport à la grenouille");
+            Assert.AreEqual(0.47f, scalpel.transform.position.z, 1e-4f);
+            Assert.AreEqual(0.65f, home.HomePosition.x, 1e-4f, "S'il tombe, il revient du bon côté");
+
+            scalpel.transform.position = new Vector3(5f, 0f, 5f);
+            home.Respawn();
+            Assert.AreEqual(0.65f, scalpel.transform.position.x, 1e-4f);
+
+            mode.Basculer();
+            Assert.IsFalse(mode.Gaucher);
+            Assert.AreEqual(1.35f, scalpel.transform.position.x, 1e-4f, "Retour en mode droitier");
+            Assert.IsEmpty(scene.Mistakes);
+        }
     }
 }
