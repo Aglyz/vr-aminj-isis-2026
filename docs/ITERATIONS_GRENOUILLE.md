@@ -81,6 +81,6 @@ Triangles : cavité 4 416, corps fermé 2 476, grenouille ouverte 18 222 (budget
 | 45 | Épaules reculées derrière le tympan : les bras ne passent plus devant les yeux | idem | 492d3bf + scène 0df291d |
 | 46 | Congé arrêté sur un seul anneau du membre : plus d'éclats de facettes ni de manchon vert à l'épaule | EditMode 64/65 +1 ignoré, PlayMode 81/81 | 062a786 + scène 52e03d0 |
 | 47 | Le congé ne s'étale plus au-dessus du trou de la cavité (modèle ouvert) | idem | 3cb3a3c + scène 52e03d0 |
-| 48 | Pattes allégées (taches des cuisses, anneaux du membre) : grenouille ouverte à 18 574 triangles | en cours | e12338c |
-| 49 | Congé soudé à l'anneau du membre (mêmes sommets, donc plus de couture d'ombrage) | en cours | 616432a |
-| 50 | Documentation : README, journal, rendus `6_hanche.png` et `7_epaule.png` | en cours | (ce commit) |
+| 48 | Pattes allégées (taches des cuisses, anneaux du membre) : grenouille ouverte à 18 574 triangles | EditMode 66/67 +1 ignoré, PlayMode 81/81 | e12338c + scène cfcb4b3 |
+| 49 | Congé soudé à l'anneau du membre (mêmes sommets, donc plus de couture d'ombrage) | idem | 616432a + scène cfcb4b3 |
+| 50 | Documentation : README, journal, rendus `6_hanche.png` et `7_epaule.png` | idem | 8637a99 + scène cfcb4b3 |
