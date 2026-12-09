@@ -113,5 +113,16 @@ namespace Projet.Tests
             }
             Assert.AreEqual(InteractableFarAttachMode.Far, Grab("Grenouille").farAttachMode, "La grenouille ne vole pas");
         }
+
+        // Mains itération 13 : organes attirables une fois détachés
+        [Test]
+        public void Mains13_Organes_AttirablesSeulementUneFoisDetaches()
+        {
+            BuildScene();
+            var organes = Object.FindObjectsByType<OrganeDetachable>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            Assert.IsNotEmpty(organes);
+            foreach (OrganeDetachable organe in organes)
+                Assert.IsNotNull(organe.GetComponent<Telekinesie>(), $"{organe.name} : télékinésie");
+        }
     }
 }

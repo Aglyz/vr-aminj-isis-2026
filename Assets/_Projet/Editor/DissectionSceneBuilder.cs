@@ -583,6 +583,9 @@ namespace Projet.EditorTools
         {
             foreach (XRGrabInteractable grab in Object.FindObjectsByType<XRGrabInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
+                // Organes : télékinésie aussi, active seulement une fois l'organe détaché.
+                if (grab.GetComponent<OrganeDetachable>() != null && grab.GetComponent<Telekinesie>() == null)
+                    grab.gameObject.AddComponent<Telekinesie>();
                 string cle = grab.GetComponent<OrganeDetachable>() != null ? "Organe"
                     : grab.name.StartsWith("Epingle") ? "Epingle" : grab.name;
                 if (!PosesDeMain.TryGetValue(cle, out Vector3 p)) continue;

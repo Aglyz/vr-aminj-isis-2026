@@ -5,6 +5,7 @@ using Projet.Interactions;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics;
+using UnityEngine.XR.Interaction.Toolkit.Attachment;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
@@ -372,6 +373,35 @@ namespace Projet.Tests
             yield return null;
             Assert.AreEqual(1, tele.Attractions);
             Lacher(scalpel);
+        }
+
+        // Mains itération 13
+        [Test]
+        public void Mains13_OrganeAttache_ResteEnPlace_OrganeDetache_VientDansLaMain()
+        {
+            scene = new TestScene();
+            GameObject organe = scene.Create("Coeur_Test");
+            organe.SetActive(false);
+            organe.AddComponent<SphereCollider>();
+            organe.AddComponent<Rigidbody>();
+            var grab = organe.AddComponent<XRGrabInteractable>();
+            var detachable = organe.AddComponent<OrganeDetachable>();
+            var tele = organe.AddComponent<Telekinesie>();
+            organe.SetActive(true);
+
+            Assert.IsFalse(tele.Attirable);
+            Assert.AreEqual(InteractableFarAttachMode.Far, grab.farAttachMode, "Attaché : viser l'identifie sans l'arracher");
+            var loin = scene.Create("Main_Loin").transform;
+            loin.position = organe.transform.position + Vector3.forward;
+            tele.PreparerSaisie(loin);
+            Assert.IsFalse(tele.SaisieADistance);
+
+            detachable.Couper();
+            Assert.IsTrue(tele.Attirable);
+            Assert.AreEqual(InteractableFarAttachMode.Near, grab.farAttachMode, "Détaché : il vient dans la main");
+            tele.PreparerSaisie(loin);
+            Assert.IsTrue(tele.SaisieADistance);
+            OrganeDetachable.ClearListeners();
         }
     }
 }

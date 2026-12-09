@@ -119,6 +119,8 @@ namespace Projet.Interactions
                 grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
             }
             body.maxAngularVelocity = 50f; // suit les rotations rapides du poignet (Unity : 7 rad/s)
+            var telekinesie = GetComponent<Telekinesie>();
+            if (telekinesie != null) telekinesie.MettreAJour(); // détaché : on peut l'attirer à la main de loin
             onDetache.Invoke();
             Detache?.Invoke(this);
             Core.GameEvents.RaiseInfo("Organe détaché", "Saisis-le pour le sortir et l'observer.");
