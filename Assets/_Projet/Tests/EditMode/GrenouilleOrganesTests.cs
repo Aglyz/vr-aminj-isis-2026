@@ -1425,6 +1425,41 @@ namespace Projet.Tests
             }
         }
 
+        [Test]
+        public void Org65_ALAisselleLePliPartDuBordDeLaCavite()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform ouvert = grenouille.transform.Find("Modele_Ouvert");
+            Transform tCav = ouvert.Find("Cavite");
+            Mesh cav = tCav.GetComponent<MeshFilter>().sharedMesh;
+            Vector3[] vc = cav.vertices;
+            foreach (FlapOpener rabat in grenouille.GetComponentsInChildren<FlapOpener>(true))
+            {
+                Transform pli = ouvert.Find($"Pli_{rabat.name}");
+                var pts = new System.Collections.Generic.List<Vector3>();
+                foreach (Vector3 v in pli.GetComponent<MeshFilter>().sharedMesh.vertices)
+                    pts.Add(grenouille.transform.InverseTransformPoint(pli.TransformPoint(v)));
+                float cote = Mathf.Sign(pts[0].x);
+                // Bord de l'ouverture (haut de la paroi coupée, sous-maillage 8) par rangée, côté de ce pli.
+                var bord = new System.Collections.Generic.Dictionary<int, Vector3>();
+                foreach (int i in cav.GetIndices(8))
+                {
+                    Vector3 p = grenouille.transform.InverseTransformPoint(tCav.TransformPoint(vc[i]));
+                    if (p.x * cote <= 0f || p.z < 0.045f || p.z > 0.07f) continue;
+                    int cle = Mathf.RoundToInt(p.z * 1000f);
+                    if (!bord.TryGetValue(cle, out Vector3 b) || Mathf.Abs(p.x) > Mathf.Abs(b.x)) bord[cle] = p;
+                }
+                Assert.Greater(bord.Count, 0, "rangées du bord de la cavité à l'aisselle");
+                foreach (Vector3 b in bord.Values)
+                {
+                    float plusProche = float.MaxValue;
+                    foreach (Vector3 p in pts) if (Mathf.Abs(p.z - b.z) < 0.012f) plusProche = Mathf.Min(plusProche, Mathf.Abs(p.x));
+                    // Avant l'itération 65, une fente sombre restait sous le bras entre ce bord et le pli.
+                    Assert.LessOrEqual(plusProche, Mathf.Abs(b.x), $"Pli_{rabat.name} à z = {b.z * 1000f:F0} mm : part à {plusProche * 1000f:F1} mm, bord à {Mathf.Abs(b.x) * 1000f:F1} mm");
+                }
+            }
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;

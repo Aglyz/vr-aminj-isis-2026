@@ -521,6 +521,7 @@ def rabat_x_positif():
 HAUTEUR_PLI = 0.002   # itération 61 : léger bombé du pli entre le flanc et le rabat couché
 PAS_PLI = 3
 LEVRE_PLI = 0.006   # itération 62
+RACINE_BRAS_Z = 0.058   # itération 65 : z de la racine du bras (RACINE_PATTE_AVANT + DECALAGE_PATTE_AVANT)
 RANG_VEINE_PLI = 9   # itération 64 : rangée du rabat où la veine musculo-cutanée passe dans le pli
 
 
@@ -583,7 +584,9 @@ def pli_rabat_x_positif():
             xb, yb = bord_cavite(a[2])
             # Calée sur le bord de la cavité côté cuisses seulement : à l'avant, elle recouvrirait les poumons.
             x = a[0] + CHARNIERE_X - LEVRE_PLI
-            x = lerp(x, min(x, xb - 0.004), smoothstep(0.02, -0.02, a[2]))
+            # Itération 65 : idem à l'aisselle, pour recouvrir la racine du bras laissée à nu par la découpe.
+            aisselle = math.exp(-((a[2] - RACINE_BRAS_Z) / 0.02) ** 2)
+            x = lerp(x, min(x, xb - 0.004), max(smoothstep(0.02, -0.02, a[2]), aisselle))
             y = max(yb, peau_sous(x, a[2])) + ecart
             couche.append((x - CHARNIERE_X, y - CHARNIERE_Y, a[2]))
         levre = list(couche)
