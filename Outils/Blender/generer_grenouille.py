@@ -577,7 +577,8 @@ def pli_rabat_x_positif():
     # dessous : du dessous du rabat fermé à la peau du rabat couché, tournée vers la planche.
     # Itération 62 : une lèvre de LEVRE_PLI vers la ligne médiane, posée sur le ventre, recouvre la bande de peau
     # verte qui restait entre le bord de la cavité et le départ du pli.
-    for depart, arrivee, ecart in ((0, off, 0.0015), (off, 0, -0.0015)):
+    # Itération 67 : lèvre fine (0,9 mm) qui s'épaissit jusqu'aux 3 mm du rabat : plus de marche sur le ventre.
+    for depart, arrivee, ecart, fin in ((0, off, 0.0015, 0.0006), (off, 0, -0.0015, -0.0003)):
         couche = []
         for j in range(nv + 1):
             a = ferme(r.v[depart + j * l + nu])
@@ -587,7 +588,7 @@ def pli_rabat_x_positif():
             # Itération 65 : idem à l'aisselle, pour recouvrir la racine du bras laissée à nu par la découpe.
             aisselle = math.exp(-((a[2] - RACINE_BRAS_Z) / 0.02) ** 2)
             x = lerp(x, min(x, xb - 0.004), max(smoothstep(0.02, -0.02, a[2]), aisselle))
-            y = max(yb, peau_sous(x, a[2])) + ecart
+            y = max(yb, peau_sous(x, a[2])) + fin
             couche.append((x - CHARNIERE_X, y - CHARNIERE_Y, a[2]))
         levre = list(couche)
         couche = []   # itération 64 : le ruban part directement de la lèvre (une rangée de moins pour le budget)
@@ -603,7 +604,7 @@ def pli_rabat_x_positif():
                 # Itération 63 : le ruban ne passe jamais sous la peau du flanc (le bombé des hanches perçait
                 # le pli d'un liseré pâle) : au moins 1,5 mm au-dessus (dessus du ruban), 1,5 mm en dessous (dessous).
                 if k < PAS_PLI:   # le bout côté rabat reste soudé au bord du rabat couché
-                    y = max(y, peau_sous(p[0] + CHARNIERE_X, p[2]) + ecart - CHARNIERE_Y)
+                    y = max(y, peau_sous(p[0] + CHARNIERE_X, p[2]) + lerp(fin, ecart, t) - CHARNIERE_Y)
                 couche.append((p[0], y, p[2]))
         couches.append(couche)
     rangs = PAS_PLI

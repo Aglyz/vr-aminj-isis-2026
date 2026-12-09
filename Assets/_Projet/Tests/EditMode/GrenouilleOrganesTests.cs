@@ -1488,6 +1488,40 @@ namespace Projet.Tests
             }
         }
 
+        [Test]
+        public void Org67_LaLevreDuPliEstFineSurLeVentre()
+        {
+            GameObject grenouille = ConstruireScene();
+            Transform ouvert = grenouille.transform.Find("Modele_Ouvert");
+            foreach (string nom in new[] { "Pli_Rabat_Gauche", "Pli_Rabat_Droit" })
+            {
+                Transform t = ouvert.Find(nom);
+                Mesh m = t.GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] v = m.vertices;
+                // Rangées du ruban (pas la veine) : sommets des sous-maillages 0 et 1, groupés par z.
+                var rangees = new System.Collections.Generic.Dictionary<int, System.Collections.Generic.List<Vector3>>();
+                foreach (int sm in new[] { 0, 1 })
+                    foreach (int i in m.GetIndices(sm))
+                    {
+                        Vector3 p = grenouille.transform.InverseTransformPoint(t.TransformPoint(v[i]));
+                        int cle = Mathf.RoundToInt(p.z * 10000f);
+                        if (!rangees.TryGetValue(cle, out var l)) rangees[cle] = l = new System.Collections.Generic.List<Vector3>();
+                        l.Add(p);
+                    }
+                float pire = 0f;
+                foreach (var l in rangees.Values)
+                {
+                    float xMin = float.MaxValue;
+                    foreach (Vector3 p in l) xMin = Mathf.Min(xMin, Mathf.Abs(p.x));
+                    float bas = float.MaxValue, haut = float.MinValue;
+                    foreach (Vector3 p in l) if (Mathf.Abs(p.x) < xMin + 0.0001f) { bas = Mathf.Min(bas, p.y); haut = Mathf.Max(haut, p.y); }
+                    pire = Mathf.Max(pire, haut - bas);
+                }
+                // Avant l'itération 67 : 3 mm d'épaisseur dès la lèvre, une marche visible sur le ventre.
+                Assert.Less(pire, 0.0012f, $"{nom} : lèvre de {pire * 1000f:F1} mm");
+            }
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;
