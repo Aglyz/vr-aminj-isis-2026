@@ -34,6 +34,7 @@ COULEURS = {
     "Pupille": (0.02, 0.02, 0.02),
     "Gorge": (0.9, 0.86, 0.55),
     "Tache": (0.12, 0.25, 0.1),
+    "Flanc": (0.6, 0.72, 0.45),
     "Cavite": (0.55, 0.3, 0.3),
     "Coeur": (0.8, 0.1, 0.15),
     "Poumon": (0.95, 0.6, 0.65),
@@ -262,7 +263,7 @@ def yeux_et_bouche(m, pupille, tympan=0):
     return m
 
 
-def marquer_ventre_et_bouche(m, materiau_ventre, materiau_bouche, materiau_gorge=None):
+def marquer_ventre_et_bouche(m, materiau_ventre, materiau_bouche, materiau_gorge=None, materiau_flanc=None):
     """Ventre et gorge pâles : bande longitudinale qui suit les méridiens (bord net, sans escalier).
     Bouche : une rangée de faces sombres le long du bord du museau (matériau des pupilles)."""
     seg = SEGMENTS_CORPS
@@ -277,6 +278,8 @@ def marquer_ventre_et_bouche(m, materiau_ventre, materiau_bouche, materiau_gorge
         if materiau_ventre is not None and math.sin(th) > 0.6 and m.m[idx] == 0:
             # Gorge (sous la tête) un peu plus jaune que le ventre, avec un léger dégradé
             m.m[idx] = materiau_gorge if materiau_gorge is not None and uz > 0.45 else materiau_ventre
+        elif materiau_flanc is not None and 0.3 < math.sin(th) <= 0.6 and m.m[idx] == 0:
+            m.m[idx] = materiau_flanc  # bande vert pâle : dégradé du vert du dos au crème du ventre
         if uz > DEBUT_BOUCHE and j in (0, seg // 2 - 1):
             m.m[idx] = materiau_bouche  # bouche sombre (même matériau que les pupilles)
     return m
@@ -346,7 +349,7 @@ def cloaque_externe(m, materiau):
 def corps():
     """Modèle fermé : corps lisse, ventre et gorge pâles (matériau 1), yeux (2), pupilles, bouche et cloaque (3)."""
     m = sphere_uv(SEGMENTS_CORPS, ANNEAUX_CORPS, point_corps)
-    marquer_ventre_et_bouche(m, 1, 3, 4)
+    marquer_ventre_et_bouche(m, 1, 3, 4, 6)
     cloaque_externe(m, 3)
     taches_corps(m, 5)
     plis_dorso_lateraux(m, 1)
@@ -393,7 +396,7 @@ def cavite():
             # Paroi coupée (matériau 8) : le bord de la cavité, entre la peau et le fond, montre le muscle.
             if any(c < 0.002 for c in creux) or max(m.v[i][1] for i in face) > FOND_CAVITE + 0.0065:
                 m.m[idx] = 8
-    marquer_ventre_et_bouche(m, 11, 10, 12)  # peau du ventre restée autour de la cavité : pâle comme le corps fermé
+    marquer_ventre_et_bouche(m, 11, 10, 12, 14)  # peau du ventre restée autour de la cavité : pâle comme le corps fermé
     yeux_et_bouche(m, pupille=10, tympan=13)
     cloaque_externe(m, 10)
     taches_corps(m, 13)
@@ -903,8 +906,8 @@ def construire():
     Suffixe _G / _D = côté GAUCHE / DROIT DE L'ANIMAL (sur le dos : gauche en X+, droite en X-)."""
     px, py, pz = POSITIONS["Poumon"]
     pieces = {
-        "Corps": (corps(), ["Peau", "Ventre", "Oeil", "Pupille", "Gorge", "Tache"], (0, 0, 0)),
-        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate", "Larynx", "Vessie", "Muscle", "Os", "Pupille", "Ventre", "Gorge", "Tache"], (0, 0, 0)),
+        "Corps": (corps(), ["Peau", "Ventre", "Oeil", "Pupille", "Gorge", "Tache", "Flanc"], (0, 0, 0)),
+        "Cavite": (cavite(), ["Peau", "Cavite", "Oeil", "CorpsGras", "Rein", "Rate", "Larynx", "Vessie", "Muscle", "Os", "Pupille", "Ventre", "Gorge", "Tache", "Flanc"], (0, 0, 0)),
         "Rabat_G": (rabat_x_positif(), ["Ventre", "Muscle"], (0.0425, PIVOT_Y, 0)),
         "Rabat_D": (rabat_x_positif().miroir_x(), ["Ventre", "Muscle"], (-0.0425, PIVOT_Y, 0)),
         "Patte_Arriere_G": (patte_arriere(), ["Peau", "Ventre", "Tache"], (0.12, 0.005, -0.13)),

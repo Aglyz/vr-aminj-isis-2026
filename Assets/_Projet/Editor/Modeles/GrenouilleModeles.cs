@@ -257,16 +257,17 @@ namespace Projet.EditorTools
             Material ventre = Mat("Ventre_Grenouille", new Color(0.86f, 0.85f, 0.66f));
             Material gorge = Mat("Gorge_Grenouille", new Color(0.9f, 0.86f, 0.55f)); // un peu plus jaune que le ventre
             Material tache = Mat("Taches_Grenouille", new Color(0.12f, 0.25f, 0.1f));  // taches sombres de la peau
+            Material flanc = Mat("Flanc_Grenouille", new Color(0.6f, 0.72f, 0.45f));   // dégradé vert -> crème sur les flancs
             switch (modele)
             {
                 // Sous-maillages : 0 peau, 1 ventre (ou intérieur de la cavité), 2 yeux et bouche
-                case "Corps": return new[] { actuel, ventre, oeil, pupille, gorge, tache };
-                // Cavité : 0 peau, 1 intérieur, 2 yeux, 3 corps gras, 4 reins, 5 rate (au fond, visibles sous l'intestin), 6 larynx et cloaque, 7 vessie, 8 paroi coupée (muscle), 9 colonne vertébrale, 10 pupilles, 11 ventre et 12 gorge (peau restée autour), 13 taches
+                case "Corps": return new[] { actuel, ventre, oeil, pupille, gorge, tache, flanc };
+                // Cavité : 0 peau, 1 intérieur, 2 yeux, 3 corps gras, 4 reins, 5 rate (au fond, visibles sous l'intestin), 6 larynx et cloaque, 7 vessie, 8 paroi coupée (muscle), 9 colonne vertébrale, 10 pupilles, 11 ventre et 12 gorge (peau restée autour), 13 taches, 14 flancs
                 case "Cavite": return new[] { peau != null ? peau : actuel, actuel, oeil,
                     Mat("Corps_Gras", new Color(0.98f, 0.72f, 0.25f)), Mat("Rein", new Color(0.45f, 0.1f, 0.1f)),
                     Mat("Rate", new Color(0.55f, 0.08f, 0.2f)), Mat("Larynx", new Color(0.93f, 0.72f, 0.72f)),
                     Mat("Vessie", new Color(0.95f, 0.92f, 0.7f)), Mat("Muscle_Paroi", new Color(0.62f, 0.18f, 0.2f)),
-                    Mat("Os", new Color(0.93f, 0.9f, 0.8f)), pupille, ventre, gorge, tache };
+                    Mat("Os", new Color(0.93f, 0.9f, 0.8f)), pupille, ventre, gorge, tache, flanc };
                 // Rabats de peau : 0 dessus (peau pâle du ventre), 1 face interne musculaire (visible rabat ouvert)
                 case "Rabat_": return new[] { ventre, Mat("Muscle_Paroi", new Color(0.62f, 0.18f, 0.2f)) };
                 // Pattes : 0 peau du dessus, 1 dessous pâle (tourné vers le haut, grenouille sur le dos)

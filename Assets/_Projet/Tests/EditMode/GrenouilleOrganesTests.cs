@@ -637,5 +637,24 @@ namespace Projet.Tests
                 Assert.Greater(droite, 20, $"{chemin} : tympan droit");
             }
         }
+
+        [Test]
+        public void Org35_BandeVertPaleEntreLeDosEtLeVentre()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (var (chemin, indice) in new[] { ("Modele_Ferme/Corps", 6), ("Modele_Ouvert/Cavite", 14) })
+            {
+                Transform t = grenouille.transform.Find(chemin);
+                Mesh mesh = t.GetComponent<MeshFilter>().sharedMesh;
+                Material[] mats = t.GetComponent<Renderer>().sharedMaterials;
+                Assert.AreEqual(mesh.subMeshCount, mats.Length, chemin);
+                Assert.AreEqual("Flanc_Grenouille", mats[indice].name, chemin);
+                Assert.Greater(mesh.GetIndices(indice).Length / 3, 50, $"{chemin} : bande de dégradé");
+                Bounds flanc = mesh.GetSubMesh(indice).bounds;
+                Assert.Greater(flanc.min.y, -0.001f, $"{chemin} : sur la moitié ventrale, au-dessus du vert du dos");
+                Assert.Less(flanc.min.x, -0.06f, $"{chemin} : flanc droit");
+                Assert.Greater(flanc.max.x, 0.06f, $"{chemin} : flanc gauche");
+            }
+        }
     }
 }
