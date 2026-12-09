@@ -1,6 +1,7 @@
 using System.Collections;
 using NUnit.Framework;
 using Projet.Core;
+using Projet.Interactions;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics;
@@ -26,9 +27,9 @@ namespace Projet.Tests
         [TearDown] public void TearDown() => scene.Dispose();
 
         /// <summary>Une manette gauche avec un interacteur de saisie, et les mains virtuelles.</summary>
-        private IEnumerator CreerRig(bool deuxMains = false)
+        private IEnumerator CreerRig(bool deuxMains = false, string etape = "gants")
         {
-            scene = new TestScene("gants");
+            scene = new TestScene(etape);
             GameObject controller = scene.Create("Left Controller");
             controller.transform.position = new Vector3(0f, -50f, 0f);
             controller.AddComponent<HapticImpulsePlayer>();
@@ -145,6 +146,64 @@ namespace Projet.Tests
             Assert.IsTrue(Projet.Interactions.XRBindings.PulseInteractor(interactor, 0.3f, 0.05f), "Trouve la manette de cette main");
             Assert.IsFalse(Projet.Interactions.XRBindings.PulseInteractor(scene.Create("Sans_Manette"), 0.3f, 0.05f));
             Assert.IsNotNull(player);
+        }
+
+        // Mains itération 4
+        [UnityTest]
+        public IEnumerator Mains04_ChaquePointCoupe_FaitVibrerLaMainQuiTientLeScalpel()
+        {
+            yield return CreerRig(etape: "incision");
+
+            // Ligne de 2 points
+            GameObject ligne = scene.Create("Ligne");
+            for (int i = 0; i < 2; i++)
+            {
+                var point = new GameObject($"Point_{i}");
+                point.transform.SetParent(ligne.transform);
+                point.transform.localPosition = new Vector3(0, 0, i * 0.1f);
+                var sphere = point.AddComponent<SphereCollider>();
+                sphere.isTrigger = true;
+                sphere.radius = 0.02f;
+                point.AddComponent<IncisionCheckpoint>();
+            }
+            var path = ligne.AddComponent<IncisionPath>();
+            path.StepId = "incision";
+
+            // Scalpel tenu (sans suivre la main, pour le déplacer à la main du test), pointe en enfant
+            XRGrabInteractable scalpel = CreerObjet("Scalpel_Test");
+            scalpel.trackPosition = false;
+            scalpel.trackRotation = false;
+            var tip = new GameObject("Pointe");
+            tip.transform.SetParent(scalpel.transform, false);
+            var tipSphere = tip.AddComponent<SphereCollider>();
+            tipSphere.isTrigger = true;
+            tipSphere.radius = 0.005f;
+            tip.AddComponent<ScalpelTip>();
+            yield return null;
+            Assert.AreEqual("incision", scene.Scenario.CurrentStep.id);
+
+            Saisir(scalpel);
+            yield return new WaitForFixedUpdate();
+            int avant = RetourHaptique.Compteur;
+
+            scalpel.transform.position = ligne.transform.GetChild(0).position;
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(1, path.NextIndex, "La pointe a coupé le point 0");
+            Assert.AreEqual(avant + 1, RetourHaptique.Compteur, "La main qui tient le scalpel sent le point coupé");
+
+            // Repasser sur un point déjà coupé ne vibre plus.
+            scalpel.transform.position = new Vector3(3f, 1f, 0f);
+            yield return new WaitForFixedUpdate();
+            scalpel.transform.position = ligne.transform.GetChild(0).position;
+            yield return new WaitForFixedUpdate();
+            yield return new WaitForFixedUpdate();
+            Assert.AreEqual(avant + 1, RetourHaptique.Compteur);
+
+            // Outil posé (personne ne le tient) : rien ne vibre.
+            Lacher(scalpel);
+            yield return null;
+            Assert.AreEqual(0, RetourHaptique.Outil(tip, 0.5f, 0.1f));
         }
     }
 }
