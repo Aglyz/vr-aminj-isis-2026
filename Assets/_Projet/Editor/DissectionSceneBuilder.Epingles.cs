@@ -28,16 +28,7 @@ namespace Projet.EditorTools
 
             var pin = new GameObject(name);
             pin.transform.SetPositionAndRotation(position, rotation);
-            float half = PinLength * 0.5f;
-            const float tipLength = 0.006f;
-            // Tige (le cylindre Unity fait 2 m de haut à l'échelle 1)
-            NoCollider(Prim(PrimitiveType.Cylinder, "Tige", pin.transform, new Vector3(0f, tipLength * 0.5f, 0f),
-                new Vector3(PinShaftDiameter, (PinLength - tipLength) * 0.5f, PinShaftDiameter), steel, local: true));
-            // Pointe : plus fine, au bout
-            NoCollider(Prim(PrimitiveType.Cylinder, "Pointe", pin.transform, new Vector3(0f, -half + tipLength * 0.5f, 0f),
-                new Vector3(PinShaftDiameter * 0.45f, tipLength * 0.5f, PinShaftDiameter * 0.45f), steel, local: true));
-            // Tête ronde
-            NoCollider(Prim(PrimitiveType.Sphere, "Tete", pin.transform, new Vector3(0f, half, 0f), Vector3.one * PinHeadDiameter, head, local: true));
+            PinVisual(pin.transform, steel, head);
 
             var capsule = pin.AddComponent<CapsuleCollider>();
             capsule.direction = 1; // axe y
@@ -98,7 +89,39 @@ namespace Projet.EditorTools
             attach.localPosition = entry - socketGo.transform.localPosition + axis * (PinLength * 0.5f - depth);
             attach.localRotation = Quaternion.FromToRotation(Vector3.up, axis);
             socketGo.GetComponent<XRSocketInteractor>().attachTransform = attach;
+            AddPinGuide(socketGo, attach);
             return attach;
+        }
+
+        /// <summary>Tige, pointe et tête (sans collider) sous « parent », dans le repère de l'épingle.</summary>
+        private static void PinVisual(Transform parent, Material steel, Material head)
+        {
+            float half = PinLength * 0.5f;
+            const float tipLength = 0.006f;
+            // Tige (le cylindre Unity fait 2 m de haut à l'échelle 1)
+            NoCollider(Prim(PrimitiveType.Cylinder, "Tige", parent, new Vector3(0f, tipLength * 0.5f, 0f),
+                new Vector3(PinShaftDiameter, (PinLength - tipLength) * 0.5f, PinShaftDiameter), steel, local: true));
+            // Pointe : plus fine, au bout
+            NoCollider(Prim(PrimitiveType.Cylinder, "Pointe", parent, new Vector3(0f, -half + tipLength * 0.5f, 0f),
+                new Vector3(PinShaftDiameter * 0.45f, tipLength * 0.5f, PinShaftDiameter * 0.45f), steel, local: true));
+            // Tête ronde
+            NoCollider(Prim(PrimitiveType.Sphere, "Tete", parent, new Vector3(0f, half, 0f), Vector3.one * PinHeadDiameter, head, local: true));
+        }
+
+        /// <summary>
+        /// Épingle fantôme (transparente) posée sur le point d'attache : montre où et avec quel angle planter.
+        /// Affichée par PinSocket seulement pendant l'étape, tant que l'emplacement est vide, jamais en examen.
+        /// </summary>
+        private static void AddPinGuide(GameObject socketGo, Transform attach)
+        {
+            Material ghost = MatTransparent("Epingle_Fantome", new Color(0.55f, 0.85f, 1f, 0.35f));
+            var guide = new GameObject("Guide_Epingle");
+            guide.transform.SetParent(attach, false);
+            PinVisual(guide.transform, ghost, ghost);
+            foreach (Renderer r in guide.GetComponentsInChildren<Renderer>())
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            guide.SetActive(false);
+            socketGo.GetComponent<PinSocket>().guide = guide;
         }
 
         private static Material MatMetal(string name, Color color, float smoothness)

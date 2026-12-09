@@ -87,5 +87,20 @@ namespace Projet.Tests
                 Assert.Greater(head.y, boardTop + 0.015f, $"{socket.name} : tête bien visible au-dessus");
             }
         }
+
+        // Itération 4
+        [Test]
+        public void Ep04_ChaqueEmplacementASonEpingleFantome_SansCollider()
+        {
+            BuildPins();
+            foreach (PinSocket socket in Object.FindObjectsByType<PinSocket>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                Assert.IsNotNull(socket.guide, $"{socket.name} sans épingle fantôme");
+                Assert.IsFalse(socket.guide.activeSelf, "Cachée au départ");
+                Assert.AreEqual(socket.GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactors.XRSocketInteractor>().attachTransform, socket.guide.transform.parent, "Posée au bon angle (sur le point d'attache)");
+                Assert.AreEqual(0, socket.guide.GetComponentsInChildren<Collider>(true).Length, "Le fantôme ne gêne pas l'emplacement");
+                Assert.Greater(socket.guide.GetComponentsInChildren<Renderer>(true).Length, 0);
+            }
+        }
     }
 }
