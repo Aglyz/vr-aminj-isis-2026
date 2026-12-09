@@ -1187,6 +1187,47 @@ namespace Projet.Tests
             Assert.Less(fente, 0.004f, $"fente de {fente * 1000f:F1} mm");
         }
 
+        [Test]
+        public void Org57_LesRabatsOuvertsNeRentrentPasDansLesCuisses()
+        {
+            GameObject grenouille = ConstruireScene();
+            Vector3 G(Transform t, Vector3 v) => grenouille.transform.InverseTransformPoint(t.TransformPoint(v));
+            var pointsRabats = new System.Collections.Generic.List<Vector3>();
+            foreach (FlapOpener rabat in grenouille.GetComponentsInChildren<FlapOpener>(true))
+            {
+                rabat.transform.localRotation = rabat.transform.localRotation * Quaternion.AngleAxis(rabat.openAngle, rabat.axis);
+                Transform peau = rabat.transform.Find("Peau");
+                foreach (Vector3 v in peau.GetComponent<MeshFilter>().sharedMesh.vertices) pointsRabats.Add(G(peau, v));
+            }
+            foreach (string chemin in new[] { "Patte_ArriereG", "Patte_ArriereD" })
+            {
+                Transform t = grenouille.transform.Find(chemin);
+                Mesh mesh = t.GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] v = mesh.vertices;
+                Vector3[] g = new Vector3[v.Length];
+                for (int i = 0; i < v.Length; i++) g[i] = G(t, v[i]);
+                int[] tri = mesh.triangles;
+                float pire = 0f;
+                foreach (Vector3 p in pointsRabats)
+                {
+                    // Point du rabat dans la cuisse : la face de patte la plus proche le voit de dos (moins d'1 cm de la peau).
+                    float meilleur = float.MaxValue; int face = -1;
+                    for (int k = 0; k < tri.Length; k += 3)
+                    {
+                        float d = DistanceTriangle(p, g[tri[k]], g[tri[k + 1]], g[tri[k + 2]]);
+                        if (d < meilleur) { meilleur = d; face = k; }
+                    }
+                    if (meilleur > 0.01f) continue;
+                    Vector3 a = g[tri[face]], b = g[tri[face + 1]], c = g[tri[face + 2]];
+                    Vector3 n = Vector3.Cross(b - a, c - a);
+                    Vector3 centre = (a + b + c) / 3f;
+                    if (Vector3.Dot(n, p - centre) < 0f) pire = Mathf.Max(pire, meilleur);
+                }
+                // Avant l'itération 57, le bout des rabats ouverts s'enfonçait de près d'1 cm sous la jambe.
+                Assert.Less(pire, 0.001f, $"{chemin} : un rabat ouvert entre de {pire * 1000f:F1} mm dans la patte");
+            }
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;

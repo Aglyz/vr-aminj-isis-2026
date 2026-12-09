@@ -778,8 +778,8 @@ def patte_arriere():
             return 0.0092 + 0.0028 * math.sin(math.pi * u) - 0.0045 * u + genou + talon
         return lerp(0.005, 0.0038, (t - 0.8) / 0.2) + talon  # tarse
     ctrl = [RACINE_PATTE_ARRIERE,  # racine enfoncée sous la peau (itération 41 : plus de jour à la hanche)
-            (-0.078, 0.004, 0.022), (-0.03, 0.008, 0.024), (0.03, 0.009, 0.012),   # hanche -> genou
-            (0.012, 0.008, -0.03), (-0.004, 0.006, -0.06),                        # jambe -> cheville
+            (-0.078, 0.004, 0.022), (-0.03, 0.01, 0.024), (0.05, 0.013, 0.012),   # hanche -> genou (relevé et écarté : itération 57)
+            (0.034, 0.008, -0.03), (-0.004, 0.006, -0.06),                        # jambe -> cheville (écartée : itération 57)
             (0.004, 0.004, -0.09)]                                                 # tarse
     m, chemin = membre(ctrl, profil, cotes=12, pas=6, decalage=DECALAGE_PATTE_ARRIERE)
     taches_membre(m, chemin, m.rayons, (0.22, 0.34, 0.6, 0.72), 2, finesse=(6, 3))  # bandes sombres de la cuisse et de la jambe
