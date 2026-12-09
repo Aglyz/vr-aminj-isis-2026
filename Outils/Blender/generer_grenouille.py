@@ -461,6 +461,12 @@ ANGLE_OUVERTURE = 168.0                 # DissectionSceneBuilder.FlapOpenAngle
 Z_RABAT = (-0.142, 0.128)   # itération 52 : jusqu'au bout de la cavité
 
 
+def epaisseur_rabat(t, ep):
+    """Itération 54 : la peau s'amincit vers le bord de l'incision (t = 0, ligne médiane) : 1,2 mm au bord coupé,
+    l'épaisseur pleine (ep) côté flanc, pour que la tranche se lise comme de la peau et pas comme une planche."""
+    return lerp(0.0012, ep, min(1.0, t / 0.5))
+
+
 def rabat_x_positif():
     """Peau du rabat en X+ (côté gauche de l'animal), épousant le ventre, dans le repère de son objet 'Peau'."""
     origine = (0.085 - 0.0425, PIVOT_Y, 0.0)
@@ -478,7 +484,7 @@ def rabat_x_positif():
             x = (i / nu) * w * frac
             y = dessus_corps(x, z) + 0.0015
             dessus.append(sub((x, y, z), origine))
-            dessous.append(sub((x, y - ep, z), origine))
+            dessous.append(sub((x, y - epaisseur_rabat(i / nu, ep), z), origine))
     m.v = dessus + dessous
     off = len(dessus)
     l = nu + 1
@@ -506,7 +512,8 @@ def vaisseaux_cutanes(m, origine, ep):
     """Itération 53 : face interne de la peau parcourue de vaisseaux (matériau 2), visibles une fois le rabat
     retourné sur la planche : une veine cutanée le long du flanc et ses branches vers la ligne médiane."""
     def sous(x, z):  # point juste sous la face interne du rabat fermé (repère de l'objet Peau)
-        return sub((x, dessus_corps(x, z) + 0.0015 - ep - 0.0005, z), origine)
+        t = x / max(1e-6, w(z) * 0.97)
+        return sub((x, dessus_corps(x, z) + 0.0015 - epaisseur_rabat(t, ep) - 0.0005, z), origine)
 
     def w(z):
         return DEMI_LARGEUR * largeur(z / DEMI_LONGUEUR)

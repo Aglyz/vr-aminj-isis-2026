@@ -1103,6 +1103,38 @@ namespace Projet.Tests
             }
         }
 
+        [Test]
+        public void Org54_LaPeauSAmincitVersLeBordDeLIncision()
+        {
+            GameObject grenouille = ConstruireScene();
+            foreach (string rabat in new[] { "Rabat_Gauche", "Rabat_Droit" })
+            {
+                Transform peau = grenouille.transform.Find($"Modele_Ouvert/{rabat}/Peau");
+                Mesh mesh = peau.GetComponent<MeshFilter>().sharedMesh;
+                Vector3[] v = mesh.vertices;
+                // épaisseur = écart en y entre les sommets du dessus et du dessous qui ont les mêmes (x, z)
+                var colonnes = new System.Collections.Generic.Dictionary<Vector2Int, Vector2>();
+                foreach (int sm in new[] { 0, 1 })
+                    foreach (int i in mesh.GetIndices(sm))
+                    {
+                        Vector3 p = grenouille.transform.InverseTransformPoint(peau.TransformPoint(v[i]));
+                        var cle = new Vector2Int(Mathf.RoundToInt(p.x * 10000f), Mathf.RoundToInt(p.z * 10000f));
+                        colonnes[cle] = colonnes.TryGetValue(cle, out Vector2 e) ? new Vector2(Mathf.Min(e.x, p.y), Mathf.Max(e.y, p.y)) : new Vector2(p.y, p.y);
+                    }
+                float bord = 0f, flanc = 0f;
+                foreach (var c in colonnes)
+                {
+                    float x = Mathf.Abs(c.Key.x) / 10000f, z = c.Key.y / 10000f, ep = c.Value.y - c.Value.x;
+                    if (Mathf.Abs(z) > 0.02f || ep <= 0f) continue;
+                    if (x < 0.002f) bord = Mathf.Max(bord, ep);
+                    else if (x > 0.065f && x < 0.078f) flanc = Mathf.Max(flanc, ep);
+                }
+                Assert.Greater(bord, 0f, $"{rabat} : bord de l'incision trouvé");
+                Assert.Less(bord, 0.0016f, $"{rabat} : peau fine au bord coupé ({bord * 1000f:F1} mm)");
+                Assert.Greater(flanc, 0.0025f, $"{rabat} : peau pleine côté flanc ({flanc * 1000f:F1} mm)");
+            }
+        }
+
         private static float DistanceTriangle(Vector3 p, Vector3 a, Vector3 b, Vector3 c)
         {
             Vector3 ab = b - a, ac = c - a, ap = p - a;
