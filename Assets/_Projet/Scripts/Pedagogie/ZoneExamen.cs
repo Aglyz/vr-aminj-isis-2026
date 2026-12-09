@@ -43,7 +43,7 @@ namespace Projet.Pedagogie
         {
             var ids = new HashSet<string>();
             foreach (ObjetExaminable o in FindObjectsByType<ObjetExaminable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
-                if (o.Fiche != null) ids.Add(o.ficheId);
+                if (o.Fiche != null && o.gameObject.scene == gameObject.scene) ids.Add(o.ficheId); // pas ceux d'une autre scène chargée
             Total = ids.Count;
         }
 
