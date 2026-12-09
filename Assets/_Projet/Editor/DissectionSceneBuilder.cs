@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using Projet.Core;
 using Projet.Interactions;
@@ -218,6 +219,7 @@ namespace Projet.EditorTools
             tipCollider.radius = 0.008f;
             tip.AddComponent<ScalpelTip>();
             Grabbable(scalpel);
+            PointDePrise(scalpel, new Vector3(0f, 0f, -0.02f)); // manche tenu comme un crayon, lame devant les doigts
             Highlight(scalpel, "incision-peau");
             scalpel.GetComponent<StepHighlight>().stepIds.Add("ranger");
             CreateSharpsDeposit();
@@ -241,6 +243,7 @@ namespace Projet.EditorTools
             // --- Coin tutoriel (à gauche du joueur) et bouton Recommencer ----------------------
             CreateTutorialCorner();
             CreateRestartButton();
+            AppliquerPosesDeMain();
 
             // --- Panneau de consignes -------------------------------------------------------
             CreatePanel(evaluation);
@@ -355,8 +358,10 @@ namespace Projet.EditorTools
             grab.trackPosition = true;
             grab.trackRotation = true;
             grab.throwOnDetach = false;
+            grab.farAttachMode = UnityEngine.XR.Interaction.Toolkit.Attachment.InteractableFarAttachMode.Far; // visée au rayon : elle ne vole pas vers la main
             grab.useDynamicAttach = true; // reste tenue à l'endroit saisi (sinon elle se cale par son centre dans la main)
             frog.AddComponent<FrogHolder>();
+            frog.AddComponent<GrenouilleAPlat>(); // tenue, elle reste à plat près de la planche (ne se retourne pas)
         }
 
         /// <summary>Objet saisissable indispensable : ne traverse ni la table ni le sol (Velocity Tracking + ContinuousDynamic) et revient à sa place s'il est perdu.</summary>
@@ -371,6 +376,13 @@ namespace Projet.EditorTools
             grab.interactionLayers = layers;
             // Déplacé par la physique : un objet tenu bute sur la table au lieu de la traverser.
             grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
+            grab.attachEaseInTime = AttacheRapide; // arrive dans la main presque tout de suite (0,15 s : il « glissait » vers la main)
+            go.AddComponent<TenueStable>(); // suit les rotations rapides du poignet
+            go.AddComponent<Telekinesie>().MettreAJour(); // visé au rayon, il vient dans la main (réglage écrit dans la scène)
+            // Lâcher en douceur : un outil reposé près de la grenouille ne part pas en vol ni ne roule hors de la table.
+            grab.throwVelocityScale = ElanAuLacher;
+            grab.throwAngularVelocityScale = 0.3f;
+            body.angularDamping = 1.5f;
             go.AddComponent<IgnorerCollisionsGrenouille>(); // ... mais pas sur la grenouille (incision, section, épingles)
             go.AddComponent<Reapparition>();
         }
@@ -536,6 +548,8 @@ namespace Projet.EditorTools
             GameObject b = Prim(PrimitiveType.Cube, "Branche_2", forceps.transform, new Vector3(0.006f, 0, 0), new Vector3(0.006f, 0.006f, 0.13f), metal, local: true);
             b.transform.localRotation = Quaternion.Euler(0, 3, 0);
             Grabbable(forceps);
+            PointDePrise(forceps, new Vector3(0f, 0f, -0.02f));
+            Articuler(forceps, a.transform, b.transform, 3f, 0.3f); // mors qui se rejoignent avec la gâchette
         }
 
         // Ciseaux : deux lames croisées et deux anneaux, saisissables
@@ -551,6 +565,71 @@ namespace Projet.EditorTools
             Prim(PrimitiveType.Cylinder, "Anneau_1", scissors.transform, new Vector3(-0.015f, 0, -0.035f), new Vector3(0.025f, 0.004f, 0.025f), ring, local: true);
             Prim(PrimitiveType.Cylinder, "Anneau_2", scissors.transform, new Vector3(0.015f, 0, -0.035f), new Vector3(0.025f, 0.004f, 0.025f), ring, local: true);
             Grabbable(scissors);
+            PointDePrise(scissors, new Vector3(0f, 0f, -0.035f)); // doigts dans les anneaux
+            Articuler(scissors, a.transform, b.transform, 8f, 0.5f); // lames qui se croisent avec la gâchette
+        }
+
+        /// <summary>
+        /// Pose de la main pour chaque objet saisissable : (majeur-annulaire-auriculaire, index, pouce), 0 = ouvert, 1 = fermé.
+        /// Le scalpel se tient comme un crayon (index tendu sur le dos de la lame), la pince et les épingles en pincée,
+        /// les ciseaux par les anneaux, la grenouille main à plat posée dessus, les organes du bout des doigts.
+        /// </summary>
+        public static readonly Dictionary<string, Vector3> PosesDeMain = new Dictionary<string, Vector3>
+        {
+            { "Scalpel", new Vector3(0.7f, 0.25f, 0.55f) },
+            { "Pince", new Vector3(0.65f, 0.45f, 0.6f) },
+            { "Ciseaux", new Vector3(0.55f, 0.35f, 0.7f) },
+            { "Epingle", new Vector3(0.85f, 0.6f, 0.75f) },
+            { "Gants", new Vector3(0.8f, 0.7f, 0.7f) },
+            { "Grenouille", new Vector3(0.4f, 0.3f, 0.35f) },
+            { "Organe", new Vector3(0.5f, 0.5f, 0.5f) },
+        };
+
+        private static void AppliquerPosesDeMain()
+        {
+            foreach (XRGrabInteractable grab in Object.FindObjectsByType<XRGrabInteractable>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                // Organes : télékinésie aussi, active seulement une fois l'organe détaché.
+                if (grab.GetComponent<OrganeDetachable>() != null && grab.GetComponent<Telekinesie>() == null)
+                    grab.gameObject.AddComponent<Telekinesie>().MettreAJour();
+                string cle = grab.GetComponent<OrganeDetachable>() != null ? "Organe"
+                    : grab.name.StartsWith("Epingle") ? "Epingle" : grab.name;
+                if (!PosesDeMain.TryGetValue(cle, out Vector3 p)) continue;
+                var pose = grab.GetComponent<PoseDeMain>();
+                if (pose == null) pose = grab.gameObject.AddComponent<PoseDeMain>();
+                pose.Regler(p.x, p.y, p.z);
+            }
+        }
+
+        private static void Articuler(GameObject tool, Transform a, Transform b, float ouvert, float ferme)
+        {
+            var articule = tool.AddComponent<OutilArticule>();
+            articule.brancheA = a;
+            articule.brancheB = b;
+            articule.angleOuvert = ouvert;
+            articule.angleFerme = ferme;
+        }
+
+        /// <summary>Part de la vitesse de la main gardée au lâcher (XRI : 1,5, ce qui projetait les outils).</summary>
+        public const float ElanAuLacher = 0.6f;
+
+        /// <summary>Temps (s) pour qu'un objet saisi rejoigne la main.</summary>
+        public const float AttacheRapide = 0.05f;
+
+        /// <summary>Inclinaison des instruments dans la main (degrés) : pointe un peu vers le bas, comme un crayon.</summary>
+        public const float InclinaisonPrise = 15f;
+
+        /// <summary>
+        /// Point de prise d'un instrument : la main le tient à cet endroit (manche, anneaux), pointe vers l'avant
+        /// et un peu vers le bas, au lieu de le caler par son centre.
+        /// </summary>
+        private static void PointDePrise(GameObject tool, Vector3 localPosition)
+        {
+            var attach = new GameObject("Point_Prise").transform;
+            attach.SetParent(tool.transform, false);
+            attach.localPosition = localPosition;
+            attach.localRotation = Quaternion.Euler(-InclinaisonPrise, 0f, 0f);
+            tool.GetComponent<XRGrabInteractable>().attachTransform = attach;
         }
 
         /// <summary>Fiche organe qui flotte au-dessus de l'organe survolé (texte 3D sur un fond sombre).</summary>

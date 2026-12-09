@@ -61,6 +61,9 @@ namespace Projet.Interactions
             {
                 grab.throwOnDetach = false;
                 grab.movementType = XRBaseInteractable.MovementType.Kinematic;
+                // Tenu là où on l'attrape (un lobe du foie, le bout de l'intestin), sans se recentrer dans la main.
+                grab.useDynamicAttach = true;
+                grab.attachEaseInTime = 0.05f;
             }
         }
 
@@ -115,6 +118,9 @@ namespace Projet.Interactions
                 // Déplacé par la physique : ne traverse plus la table quand on le tient.
                 grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
             }
+            body.maxAngularVelocity = 50f; // suit les rotations rapides du poignet (Unity : 7 rad/s)
+            var telekinesie = GetComponent<Telekinesie>();
+            if (telekinesie != null) telekinesie.MettreAJour(); // détaché : on peut l'attirer à la main de loin
             onDetache.Invoke();
             Detache?.Invoke(this);
             Core.GameEvents.RaiseInfo("Organe détaché", "Saisis-le pour le sortir et l'observer.");

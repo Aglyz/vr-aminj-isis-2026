@@ -48,7 +48,9 @@ namespace Projet.Interactions
         {
             if (path == null) return;
             if (other.GetComponentInParent<ScalpelTip>() == null) return;
+            bool dejaFait = IsDone;
             path.Touch(index);
+            if (!dejaFait && IsDone) RetourHaptique.Incision(other.gameObject); // la main sent la peau céder
         }
 
         public void MarkDone()
