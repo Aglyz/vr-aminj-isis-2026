@@ -348,37 +348,70 @@ namespace Projet.Tests
             FinSurvol(proche);
         }
 
-        // Mains itération 12
+        /// <summary>Rayon de test (near-far comme celui des Starter Assets) : serre le grip quand on le lui dit.</summary>
+        private class RayonTest : NearFarInteractor
+        {
+            public bool Serre;
+            public override bool isSelectActive => Serre;
+        }
+
+        // Mains itération 12 (télékinésie à deux boutons)
         [UnityTest]
-        public IEnumerator Mains12_ObjetAttireDeLoin_VoleVersLaMainEtFaitVibrer()
+        public IEnumerator Mains12_GripAuRayon_TenuAuBoutDuRayon_PuisBoutonA_LeRameneDansLaMain()
         {
             yield return CreerRig();
             XRGrabInteractable scalpel = CreerObjet("Scalpel_Test");
-            scalpel.attachEaseInTime = 0.05f;
+            scalpel.movementType = XRBaseInteractable.MovementType.Instantaneous;
+            scalpel.attachEaseInTime = 0f;
+            scalpel.useDynamicAttach = false;
             var tele = scalpel.gameObject.AddComponent<Telekinesie>();
+            Assert.AreEqual(InteractableFarAttachMode.Far, scalpel.farAttachMode, "Saisi au rayon : il reste au bout du rayon");
 
-            var proche = scene.Create("Main_Proche").transform;
-            proche.position = scalpel.transform.position + new Vector3(0.1f, 0f, 0f);
-            tele.PreparerSaisie(proche);
-            Assert.IsFalse(tele.SaisieADistance);
-            Assert.AreEqual(0.05f, scalpel.attachEaseInTime, 0.001f, "De près : dans la main tout de suite");
-
-            var loin = scene.Create("Main_Loin").transform;
-            loin.position = scalpel.transform.position + new Vector3(0f, 0f, 1f);
-            tele.PreparerSaisie(loin);
-            Assert.IsTrue(tele.SaisieADistance);
-            Assert.That(scalpel.attachEaseInTime, Is.InRange(0.15f, 0.45f), "De loin : on le voit voler vers la main");
-
-            // Vraie saisie depuis la main de test (50 m plus bas) : attraction comptée et main qui vibre.
-            Saisir(scalpel);
+            GameObject manette = scene.Create("Manette_Rayon");
+            manette.transform.position = scalpel.transform.position + new Vector3(0f, 0f, -2f);
+            manette.AddComponent<HapticImpulsePlayer>();
+            var rayonGo = new GameObject("Rayon");
+            rayonGo.SetActive(false);
+            rayonGo.transform.SetParent(manette.transform, false);
+            var rayon = rayonGo.AddComponent<RayonTest>();
+            rayon.handedness = InteractorHandedness.Right;
+            rayonGo.SetActive(true);
             yield return null;
+
+            // Grip au rayon : la prise se fait au point visé, à 2 m de la main.
+            Vector3 vise = scalpel.transform.position;
+            rayon.Serre = true;
+            rayon.interactionManager.SelectEnter((IXRSelectInteractor)rayon, (IXRSelectInteractable)scalpel);
+            var attache = rayonGo.GetComponent<IInteractionAttachController>();
+            Assert.IsNotNull(attache);
+            attache.MoveTo(vise);
+            yield return null;
+            yield return null;
+            Assert.IsTrue(rayon.IsSelecting((IXRSelectInteractable)scalpel));
+            Assert.Greater(Vector3.Distance(scalpel.transform.position, manette.transform.position), 1.5f, "Tenu à distance, au bout du rayon");
+            Assert.AreEqual(0, tele.Attractions, "Le grip seul ne l'attire pas");
+            Assert.IsTrue(tele.PeutRamener(rayon));
+            Assert.IsFalse(tele.PeutRamener(main), "Une main qui ne le tient pas ne le ramène pas");
+
+            // Second bouton (A à droite) : il revient dans la main, on le voit venir, la main vibre.
+            BoutonRetour.Simuler(InteractorHandedness.Right);
+            yield return null;
+            Assert.IsTrue(tele.EnRetour);
             Assert.AreEqual(1, tele.Attractions);
-            Lacher(scalpel);
+            yield return new WaitForSeconds(0.6f);
+            Assert.IsFalse(tele.EnRetour);
+            Assert.IsFalse(attache.hasOffset, "Plus de décalage : il est dans la main");
+            Assert.Less(Vector3.Distance(scalpel.transform.position, manette.transform.position), 0.05f, "Ramené dans la main");
+            Assert.IsTrue(rayon.IsSelecting((IXRSelectInteractable)scalpel), "Toujours tenu après le retour");
+            Assert.IsFalse(tele.Ramener(rayon), "Déjà dans la main : rien à ramener");
+
+            rayon.Serre = false;
+            rayon.interactionManager.SelectExit((IXRSelectInteractor)rayon, (IXRSelectInteractable)scalpel);
         }
 
         // Mains itération 13
         [Test]
-        public void Mains13_OrganeAttache_ResteEnPlace_OrganeDetache_VientDansLaMain()
+        public void Mains13_OrganeAttache_NeSeRamenePas_OrganeDetache_Attirable()
         {
             scene = new TestScene();
             GameObject organe = scene.Create("Coeur_Test");
@@ -398,8 +431,8 @@ namespace Projet.Tests
             Assert.IsFalse(tele.SaisieADistance);
 
             detachable.Couper();
-            Assert.IsTrue(tele.Attirable);
-            Assert.AreEqual(InteractableFarAttachMode.Near, grab.farAttachMode, "Détaché : il vient dans la main");
+            Assert.IsTrue(tele.Attirable, "Détaché : le bouton A / X peut le ramener");
+            Assert.AreEqual(InteractableFarAttachMode.Far, grab.farAttachMode, "Saisi au rayon, il reste au bout du rayon");
             tele.PreparerSaisie(loin);
             Assert.IsTrue(tele.SaisieADistance);
             OrganeDetachable.ClearListeners();

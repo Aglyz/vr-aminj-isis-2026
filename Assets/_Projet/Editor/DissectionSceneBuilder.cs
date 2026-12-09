@@ -385,7 +385,7 @@ namespace Projet.EditorTools
             grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
             grab.attachEaseInTime = AttacheRapide; // arrive dans la main presque tout de suite (0,15 s : il « glissait » vers la main)
             go.AddComponent<TenueStable>(); // suit les rotations rapides du poignet
-            go.AddComponent<Telekinesie>().MettreAJour(); // visé au rayon, il vient dans la main (réglage écrit dans la scène)
+            go.AddComponent<Telekinesie>().MettreAJour(); // grip au rayon : tenu au bout du rayon ; A / X : ramené dans la main
             // Lâcher en douceur : un outil reposé près de la grenouille ne part pas en vol ni ne roule hors de la table.
             grab.throwVelocityScale = ElanAuLacher;
             grab.throwAngularVelocityScale = 0.3f;
@@ -959,7 +959,8 @@ namespace Projet.EditorTools
 
         /// <summary>
         /// Confort VR : coupe le déplacement et la rotation continus au stick du XR Origin des Starter Assets.
-        /// Restent la téléportation et la rotation par crans. Par nom de type pour ne pas dépendre des Samples.
+        /// Restent la téléportation et la rotation par crans. Le saut est coupé aussi : le bouton A sert
+        /// à ramener dans la main l'objet tenu à distance (Telekinesie). Par nom de type pour ne pas dépendre des Samples.
         /// Renvoie le nombre de réglages modifiés.
         /// </summary>
         public static int DisableContinuousLocomotion(GameObject origin)
@@ -968,7 +969,8 @@ namespace Projet.EditorTools
             foreach (MonoBehaviour component in origin.GetComponentsInChildren<MonoBehaviour>(true))
             {
                 if (component == null) continue;
-                if (HasTypeNamed(component.GetType(), "ContinuousMoveProvider") || HasTypeNamed(component.GetType(), "ContinuousTurnProvider"))
+                if (HasTypeNamed(component.GetType(), "ContinuousMoveProvider") || HasTypeNamed(component.GetType(), "ContinuousTurnProvider")
+                    || HasTypeNamed(component.GetType(), "JumpProvider"))
                 {
                     if (component.enabled) { component.enabled = false; changed++; }
                 }

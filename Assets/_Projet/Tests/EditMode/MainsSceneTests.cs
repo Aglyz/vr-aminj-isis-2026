@@ -100,18 +100,19 @@ namespace Projet.Tests
             }
         }
 
-        // Mains itération 11 : télékinésie, un objet visé au rayon vient dans la main
+        // Mains itération 11 (télékinésie à deux boutons) : un objet saisi au rayon reste au bout du rayon
         [Test]
-        public void Mains11_ObjetsVisesAuRayon_ViennentDansLaMain_PasLaGrenouille()
+        public void Mains11_ObjetsVisesAuRayon_RestentAuBoutDuRayon_PasDeTelekinesiePourLaGrenouille()
         {
             BuildScene();
             foreach (string name in new[] { "Scalpel", "Ciseaux", "Pince", "Gants", "Epingle_1" })
             {
                 XRGrabInteractable grab = Grab(name);
                 Assert.IsNotNull(grab.GetComponent<Telekinesie>(), name);
-                Assert.AreEqual(InteractableFarAttachMode.Near, grab.farAttachMode, $"{name} : attiré dans la main");
+                Assert.AreEqual(InteractableFarAttachMode.Far, grab.farAttachMode, $"{name} : tenu au bout du rayon, A / X le ramène");
             }
             Assert.AreEqual(InteractableFarAttachMode.Far, Grab("Grenouille").farAttachMode, "La grenouille ne vole pas");
+            Assert.IsNull(Grab("Grenouille").GetComponent<Telekinesie>(), "La grenouille ne se ramène pas à la main");
         }
 
         // Mains itération 13 : organes attirables une fois détachés
