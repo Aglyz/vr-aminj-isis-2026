@@ -8,8 +8,23 @@ namespace Projet.Core
     {
         public string stepId;
 
-        private void Awake() => GameEvents.StepCompleted += OnStepCompleted;
-        private void OnDestroy() => GameEvents.StepCompleted -= OnStepCompleted;
+        private void Awake()
+        {
+            GameEvents.StepCompleted += OnStepCompleted;
+            GameEvents.StepStarted += OnStepStarted;
+        }
+
+        private void OnDestroy()
+        {
+            GameEvents.StepCompleted -= OnStepCompleted;
+            GameEvents.StepStarted -= OnStepStarted;
+        }
+
+        // En mode examen le tutoriel est sauté : son coin disparaît dès la première étape.
+        private void OnStepStarted(int index, ScenarioStep step)
+        {
+            if (ScenarioManager.InExam && this != null) gameObject.SetActive(false);
+        }
 
         private void OnStepCompleted(int index, ScenarioStep step)
         {

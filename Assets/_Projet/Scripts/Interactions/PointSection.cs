@@ -23,6 +23,7 @@ namespace Projet.Interactions
             if (organe == null || organe.EstDetache || !organe.PeutEtreCoupe) return;
             if (other.GetComponentInParent<ScalpelTip>() == null && other.GetComponentInParent<LameCoupante>() == null) return;
             organe.Couper();
+            RetourHaptique.Section(other.gameObject);
         }
     }
 

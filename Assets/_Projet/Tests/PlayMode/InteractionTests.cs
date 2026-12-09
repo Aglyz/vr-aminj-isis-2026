@@ -268,6 +268,116 @@ namespace Projet.Tests
             Assert.AreEqual(1, path.NextIndex, "La pointe doit couper aussi quand la grenouille est tenue en main");
         }
 
+        // --- Organes sous la peau (retour au casque : fiche au survol pendant l'ouverture) -----
+
+        [UnityTest]
+        public IEnumerator Organes_CachesTantQueLesDeuxRabatsNeSontPasOuverts()
+        {
+            scene = new TestScene("rabats", "identifier");
+            GameObject frog = scene.Create("Grenouille");
+            var open = new GameObject("Modele_Ouvert");
+            open.transform.SetParent(frog.transform, false);
+            var heart = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            heart.transform.SetParent(open.transform, false);
+            heart.AddComponent<OrganInfo>();
+            FlapOpener NewFlap(string name)
+            {
+                var go = new GameObject(name);
+                go.transform.SetParent(open.transform, false);
+                var f = go.AddComponent<FlapOpener>();
+                f.duration = 0.05f;
+                return f;
+            }
+            FlapOpener left = NewFlap("Rabat_G"), right = NewFlap("Rabat_D");
+            var hider = frog.AddComponent<OrganesSousLaPeau>();
+            hider.openModel = open.transform;
+            hider.flaps = new[] { left, right };
+            yield return null;
+
+            Assert.IsFalse(heart.GetComponent<Renderer>().enabled, "Organe invisible avant l'ouverture");
+            Assert.IsFalse(heart.GetComponent<Collider>().enabled, "Pas de survol ni de saisie avant l'ouverture");
+
+            left.Open();
+            yield return new WaitForSeconds(0.2f);
+            Assert.IsFalse(hider.Revealed, "Un seul rabat ouvert : organes encore cachés");
+            Assert.IsFalse(heart.GetComponent<Renderer>().enabled);
+
+            right.Open();
+            yield return new WaitForSeconds(0.2f);
+            Assert.IsTrue(hider.Revealed);
+            Assert.IsTrue(heart.GetComponent<Renderer>().enabled, "Organes visibles une fois les deux rabats ouverts");
+            Assert.IsTrue(heart.GetComponent<Collider>().enabled);
+        }
+
+        [UnityTest]
+        public IEnumerator Instrument_IgnoreLaGrenouilleMaisPasLaTable()
+        {
+            scene = new TestScene("x");
+            GameObject frog = scene.Create("Grenouille");
+            var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            body.transform.SetParent(frog.transform, false);
+            var table = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            table.transform.SetParent(scene.Create("Table").transform, false);
+            var tool = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            tool.transform.SetParent(scene.Create("Outil").transform, false);
+            var ignore = tool.transform.parent.gameObject.AddComponent<IgnorerCollisionsGrenouille>();
+            ignore.grenouille = frog.transform;
+            yield return null;
+
+            Assert.IsTrue(Physics.GetIgnoreCollision(tool.GetComponent<Collider>(), body.GetComponent<Collider>()), "Passe à travers la grenouille");
+            Assert.IsFalse(Physics.GetIgnoreCollision(tool.GetComponent<Collider>(), table.GetComponent<Collider>()), "Bute sur la table");
+        }
+
+        [UnityTest]
+        public IEnumerator Rabat_SeRabatAPlat_EtFaitApparaitreSonEmplacementDEpingle()
+        {
+            scene = new TestScene("rabats");
+            var flap = scene.Create("Rabat").AddComponent<FlapOpener>();
+            flap.duration = 0.1f;
+            flap.openAngle = 195f;
+            GameObject socket = scene.Create("Emplacement_Rabat");
+            socket.SetActive(false);
+            flap.activateWhenOpen = new[] { socket };
+            yield return null;
+
+            flap.Open();
+            yield return new WaitForSeconds(0.4f);
+            Assert.IsTrue(flap.IsOpen);
+            Assert.Less(flap.transform.up.y, -0.9f, "Rabat retourné à plat");
+            Assert.IsTrue(socket.activeSelf, "Emplacement d'épingle visible une fois le rabat ouvert");
+        }
+
+        [UnityTest]
+        public IEnumerator Rabat_LePliDePeauApparaitQuandLeRabatEstPresqueCouche()
+        {
+            // Itération 68 de la grenouille : le pli entre le flanc et le rabat n'apparaît plus d'un coup à la fin.
+            scene = new TestScene("rabats");
+            var flap = scene.Create("Rabat").AddComponent<FlapOpener>();
+            flap.duration = 0.5f;
+            flap.openAngle = 168f;
+            GameObject pli = scene.Create("Pli_Rabat");
+            pli.SetActive(false);
+            flap.activateNearEnd = new[] { pli };
+            yield return null;
+
+            flap.Open();
+            bool avantLaFin = false, tropTot = false;
+            float debut = Time.time;
+            while (!flap.IsOpen && Time.time - debut < 3f)
+            {
+                if (pli.activeSelf)
+                {
+                    avantLaFin = true;
+                    if (Quaternion.Angle(Quaternion.identity, flap.transform.localRotation) < 120f) tropTot = true;
+                }
+                yield return null;
+            }
+            Assert.IsTrue(flap.IsOpen);
+            Assert.IsTrue(pli.activeSelf, "Pli visible rabat ouvert");
+            Assert.IsTrue(avantLaFin, "Pli déjà visible pendant la fin de l'ouverture");
+            Assert.IsFalse(tropTot, "Pas de pli tant que le rabat est encore loin de la planche");
+        }
+
         // --- Rabats ------------------------------------------------------------------------
 
         [UnityTest]
@@ -331,6 +441,29 @@ namespace Projet.Tests
             Assert.IsFalse(scene.ScenarioFinished);
             coeur.Identify();
             Assert.IsTrue(scene.ScenarioFinished);
+        }
+
+        [UnityTest]
+        public IEnumerator Organes_EnBleuTantQuIlsNeSontPasIdentifies()
+        {
+            scene = new TestScene("avant", "identifier");
+            var step = scene.Create("Identification").AddComponent<OrganIdentificationStep>();
+            step.RequiredOrgans.Clear();
+            step.RequiredOrgans.AddRange(new[] { "Cœur", "Poumons" });
+            OrganInfo coeur = Organ("Cœur");
+            OrganInfo poumonG = Organ("Poumons");
+            OrganInfo poumonD = Organ("Poumons");
+            yield return null;
+
+            Assert.IsFalse(coeur.AIdentifier, "Pas de bleu avant l'étape d'identification");
+            scene.Scenario.TryCompleteStep("avant");
+            Assert.IsTrue(coeur.AIdentifier && poumonG.AIdentifier && poumonD.AIdentifier, "Tous en bleu au début de l'étape");
+
+            poumonG.Identify();
+            Assert.IsFalse(poumonG.AIdentifier || poumonD.AIdentifier, "Les deux poumons reprennent leur couleur");
+            Assert.IsTrue(coeur.AIdentifier, "Le cœur reste bleu");
+            coeur.Identify();
+            Assert.IsFalse(coeur.AIdentifier);
         }
 
         [UnityTest]

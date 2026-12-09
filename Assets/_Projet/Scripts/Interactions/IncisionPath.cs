@@ -48,7 +48,7 @@ namespace Projet.Interactions
         // Seul le prochain point pulse, et seulement pendant l'étape d'incision.
         private void UpdateTarget()
         {
-            bool active = ScenarioManager.IsCurrentStep(stepId) && !IsCompleted;
+            bool active = ScenarioManager.IsCurrentStep(stepId) && !IsCompleted && !ScenarioManager.InExam;
             for (int i = 0; i < checkpoints.Count; i++)
                 checkpoints[i].IsNextTarget = active && i == NextIndex;
         }

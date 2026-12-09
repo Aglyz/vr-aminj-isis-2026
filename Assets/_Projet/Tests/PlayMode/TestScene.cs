@@ -21,6 +21,9 @@ namespace Projet.Tests
         {
             GameEvents.ClearAllListeners();
             OrganInfo.ClearListeners();
+            BonusPetri.ClearListeners();
+            ZoneExamen.ClearListeners();
+            ScenarioManager.ExamModeNextRun = false;
 
             GameObject managers = Create("Managers");
             Scenario = managers.AddComponent<ScenarioManager>();
@@ -46,6 +49,9 @@ namespace Projet.Tests
                 if (go != null) Object.DestroyImmediate(go);
             GameEvents.ClearAllListeners();
             OrganInfo.ClearListeners();
+            BonusPetri.ClearListeners();
+            ZoneExamen.ClearListeners();
+            ScenarioManager.ExamModeNextRun = false;
         }
     }
 }

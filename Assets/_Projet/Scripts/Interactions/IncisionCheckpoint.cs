@@ -12,7 +12,16 @@ namespace Projet.Interactions
         public IncisionPath path;
         public int index;
 
-        [SerializeField] private Color doneColor = new Color(0.3f, 0.9f, 0.4f);
+        /// <summary>Couleur d'un point à toucher : jaune (paire jaune/bleu lisible par les daltoniens).</summary>
+        public static readonly Color TodoColor = new Color(1f, 0.85f, 0.1f);
+
+        /// <summary>Couleur d'un point validé : bleu.</summary>
+        public static readonly Color DoneColor = new Color(0.15f, 0.4f, 1f);
+
+        /// <summary>Taille d'un point validé par rapport à sa taille de départ (repère de forme en plus de la couleur).</summary>
+        public const float DoneScale = 0.6f;
+
+        public bool IsDone { get; private set; }
 
         [SerializeField] private float pulseAmount = 0.35f;
 
@@ -30,7 +39,8 @@ namespace Projet.Interactions
 
         private void Update()
         {
-            float factor = IsNextTarget ? 1f + pulseAmount * (0.5f + 0.5f * Mathf.Sin(Time.time * 8f)) : 1f;
+            float factor = IsDone ? DoneScale
+                : IsNextTarget ? 1f + pulseAmount * (0.5f + 0.5f * Mathf.Sin(Time.time * 8f)) : 1f;
             transform.localScale = baseScale * factor;
         }
 
@@ -38,12 +48,15 @@ namespace Projet.Interactions
         {
             if (path == null) return;
             if (other.GetComponentInParent<ScalpelTip>() == null) return;
+            bool dejaFait = IsDone;
             path.Touch(index);
+            if (!dejaFait && IsDone) RetourHaptique.Incision(other.gameObject); // la main sent la peau céder
         }
 
         public void MarkDone()
         {
-            if (cachedRenderer != null) cachedRenderer.material.color = doneColor;
+            IsDone = true;
+            if (cachedRenderer != null) cachedRenderer.material.color = DoneColor;
         }
     }
 }

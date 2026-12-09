@@ -56,6 +56,51 @@ namespace Projet.Tests
         }
 
         [UnityTest]
+        public IEnumerator Debug_SauteJusquALaDecoupe_EtPasPlusLoin()
+        {
+            scene = new TestScene("tuto", "gants", "epingler", "incision-peau", "rabats");
+            scene.Scenario.Steps[0].isTutorial = true;
+            var debug = scene.Create("Bouton_Debug").AddComponent<DebugSauterEtapes>();
+            yield return null;
+
+            Assert.AreEqual(3, debug.SauterJusquA("incision-peau"));
+            Assert.AreEqual("incision-peau", scene.Scenario.CurrentStep.id);
+            CollectionAssert.AreEqual(new[] { "tuto", "gants", "epingler" }, scene.Completed);
+            Assert.AreEqual(0, debug.SauterJusquA("incision-peau"), "Déjà à la découpe : rien à sauter");
+            Assert.AreEqual(0, debug.SauterJusquA("gants"), "Ne revient jamais en arrière");
+            debug.EtapeSuivante();
+            Assert.AreEqual("rabats", scene.Scenario.CurrentStep.id);
+            Assert.IsEmpty(scene.Mistakes, "Sauter n'est pas une erreur");
+        }
+
+        [UnityTest]
+        public IEnumerator Debug_PlanteLesEpinglesDesEtapesSautees()
+        {
+            scene = new TestScene("gants", "epingler", "incision-peau", "rabats", "epingler-peau");
+            var legs = scene.Create("Compteur_Pattes").AddComponent<CounterStep>();
+            legs.StepId = "epingler";
+            var skin = scene.Create("Compteur_Peau").AddComponent<CounterStep>();
+            skin.StepId = "epingler-peau";
+            var legSocket = scene.Create("Emplacement_Patte").AddComponent<PinSocket>();
+            legSocket.counter = legs;
+            legSocket.transform.position = new Vector3(1f, 2f, 3f);
+            var skinSocket = scene.Create("Emplacement_Rabat").AddComponent<PinSocket>();
+            skinSocket.counter = skin;
+            skinSocket.transform.position = new Vector3(-1f, 2f, 3f);
+            GameObject pinA = scene.Create("Epingle_A"); pinA.AddComponent<Pin>();
+            GameObject pinB = scene.Create("Epingle_B"); pinB.AddComponent<Pin>();
+            var debug = scene.Create("Bouton_Debug").AddComponent<DebugSauterEtapes>();
+            yield return null;
+
+            debug.SauterJusquA("incision-peau");
+            Assert.IsTrue(pinA.transform.position == legSocket.transform.position || pinB.transform.position == legSocket.transform.position,
+                "Une épingle est plantée dans la patte après le saut");
+            Assert.IsFalse(pinA.transform.position == skinSocket.transform.position || pinB.transform.position == skinSocket.transform.position,
+                "Pas d'épingle sur la peau : cette étape n'est pas encore passée");
+            Assert.IsEmpty(scene.Mistakes, "Les épingles posées par le debug ne sont pas des erreurs");
+        }
+
+        [UnityTest]
         public IEnumerator Progression_TutorielEtDissectionComptesSeparement()
         {
             scene = new TestScene("t1", "t2", "a", "b", "c");

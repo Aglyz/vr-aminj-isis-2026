@@ -17,19 +17,44 @@ namespace Projet.Tests
 
             var scenario = Object.FindAnyObjectByType<ScenarioManager>();
             Assert.IsNotNull(scenario, "ScenarioManager manquant");
-            CollectionAssert.AreEqual(new[] { "tuto-bouton", "tuto-saisir", "gants", "epingler", "incision-peau", "rabats", "identifier" },
+            CollectionAssert.AreEqual(new[] { "tuto-bouton", "tuto-saisir", "gants", "epingler", "incision-peau", "rabats", "epingler-peau", "identifier", "ranger" },
                 scenario.Steps.ConvertAll(s => s.id));
 
             Assert.AreEqual(6, Object.FindObjectsByType<IncisionCheckpoint>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Points d'incision");
             Assert.AreEqual(6, Object.FindObjectsByType<OrganInfo>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Organes");
-            Assert.AreEqual(4, Object.FindObjectsByType<PinSocket>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Emplacements d'épingles");
-            Assert.AreEqual(4, Object.FindObjectsByType<Pin>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Épingles");
+            Assert.AreEqual(6, Object.FindObjectsByType<PinSocket>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Emplacements d'épingles (4 pattes + 2 rabats)");
+            Assert.AreEqual(6, Object.FindObjectsByType<Pin>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Épingles");
+            foreach (var flap in Object.FindObjectsByType<FlapOpener>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                Assert.Greater(Mathf.Abs(flap.openAngle), 150f, "Rabat rabattu à plat sur la planche, pas à la verticale");
+                Assert.Less(flap.transform.localPosition.y, 0.01f, "Charnière au ras de la planche (sinon le rabat retourné reste en l'air)");
+                // Une fois ouvert, toute la peau est couchée entre la planche et 2 cm au-dessus
+                Quaternion closed = flap.transform.localRotation;
+                flap.transform.localRotation = closed * Quaternion.AngleAxis(flap.openAngle, flap.axis);
+                // (sommets du maillage : le modèle ouvert est inactif, Renderer.bounds serait vide)
+                MeshFilter skinMesh = flap.GetComponentInChildren<MeshFilter>(true);
+                float minY = float.MaxValue, maxY = float.MinValue;
+                foreach (Vector3 v in skinMesh.sharedMesh.vertices)
+                {
+                    float y = skinMesh.transform.TransformPoint(v).y;
+                    minY = Mathf.Min(minY, y); maxY = Mathf.Max(maxY, y);
+                }
+                float board = flap.transform.parent.position.y - 0.005f;
+                Assert.Less(maxY - board, 0.03f, $"{flap.name} : rabat couché sur la planche");
+                Assert.Greater(minY - board, -0.01f, $"{flap.name} : rabat pas enfoncé dans la planche");
+                flap.transform.localRotation = closed;
+                Assert.AreEqual(1, flap.activateWhenOpen.Length, "Un emplacement d'épingle par rabat");
+                Assert.AreEqual(1, flap.activateNearEnd.Length, "Un pli de peau par rabat (itérations 61 et 68)");
+                Assert.IsFalse(flap.activateNearEnd[0].activeSelf, "Pli de peau caché tant que le rabat est fermé");
+                Assert.IsFalse(flap.activateWhenOpen[0].activeSelf, "Emplacement caché tant que le rabat est fermé");
+                Assert.AreEqual("epingler-peau", flap.activateWhenOpen[0].GetComponent<PinSocket>().counter.StepId);
+            }
             Assert.AreEqual(2, Object.FindObjectsByType<FlapOpener>(FindObjectsInactive.Include, FindObjectsSortMode.None).Length, "Rabats");
             Assert.IsNotNull(Object.FindAnyObjectByType<ScalpelTip>(), "Pointe du scalpel");
 
             Assert.IsTrue(scenario.Steps[0].isTutorial && scenario.Steps[1].isTutorial, "Les 2 premières étapes sont le tutoriel");
             Assert.IsFalse(scenario.Steps[2].isTutorial, "La dissection n'est pas du tutoriel");
-            Assert.AreEqual(50, scenario.MaxScore, "5 étapes notées x 10 points");
+            Assert.AreEqual(70, scenario.MaxScore, "7 étapes notées x 10 points");
 
             // Les gants ne disparaissent qu'à la fin de l'étape « gants », jamais pendant le tutoriel
             foreach (var step in scenario.Steps)
@@ -71,11 +96,26 @@ namespace Projet.Tests
                 Assert.AreEqual(0, mask & scalpelGrab.interactionLayers.value, "Les pattes refusent le scalpel");
                 Assert.AreEqual(0, mask & cubeGrab.interactionLayers.value, "Les pattes refusent le cube");
             }
+            foreach (string tool in new[] { "Scalpel", "Gants", "Pince", "Ciseaux", "Epingle_1" })
+            {
+                var g = GameObject.Find(tool).GetComponent<UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable>();
+                Assert.AreEqual(UnityEngine.XR.Interaction.Toolkit.Interactables.XRBaseInteractable.MovementType.VelocityTracking, g.movementType, $"{tool} ne traverse pas la table");
+                Assert.IsNotNull(g.GetComponent<IgnorerCollisionsGrenouille>(), $"{tool} passe quand même à travers la grenouille");
+            }
             foreach (string lost in new[] { "Coin_Tutoriel/Cube_Entrainement", "Gants", "Scalpel" })
                 Assert.IsNotNull(GameObject.Find(lost).GetComponent<Reapparition>(), $"{lost} réapparaît s'il est perdu");
             Assert.IsNotNull(GameObject.Find("Sol").GetComponent<UnityEngine.XR.Interaction.Toolkit.Locomotion.Teleportation.TeleportationArea>(), "Sol : zone de téléportation");
 
-            // Tutoriel, fin de partie, sons
+            // Organes sous la peau jusqu'à l'ouverture d'un rabat
+            var underSkin = GameObject.Find("Grenouille").GetComponent<OrganesSousLaPeau>();
+            Assert.IsNotNull(underSkin, "Organes cachés avant l'ouverture");
+            Assert.AreEqual(2, underSkin.flaps.Length, "Les deux rabats révèlent les organes");
+
+                        var debugButton = GameObject.Find("Bouton_Debug");
+            Assert.IsNotNull(debugButton?.GetComponent<DebugSauterEtapes>(), "Outil de debug présent");
+            Assert.AreEqual("incision-peau", debugButton.GetComponent<DebugSauterEtapes>().etapeCible);
+
+                        // Tutoriel, fin de partie, sons
             Assert.IsNotNull(GameObject.Find("Coin_Tutoriel/Bouton_Vert"), "Bouton du tutoriel");
             Assert.IsNotNull(GameObject.Find("Coin_Tutoriel/Cube_Entrainement"), "Cube du tutoriel");
             Assert.IsNotNull(Object.FindAnyObjectByType<ShowWhenFinished>().target, "Bouton Recommencer relié");

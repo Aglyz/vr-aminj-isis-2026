@@ -54,6 +54,7 @@ namespace Projet.Interactions
 
         public void SetHighlighted(bool value)
         {
+            if (ScenarioManager.InExam) value = false; // en examen, aucune aide visuelle
             IsHighlighted = value;
             if (!value && renderers != null)
                 foreach (Renderer r in renderers) r.SetPropertyBlock(emptyBlock);

@@ -5,6 +5,10 @@
         "Projet.Runtime",
         "Projet.Editor",
         "Unity.XR.Interaction.Toolkit",
+        "Unity.TextMeshPro",
+        "Unity.XR.OpenXR",
+        "Unity.XR.OpenXR.Editor",
+        "Unity.XR.OpenXR.Features.MetaQuestSupport",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

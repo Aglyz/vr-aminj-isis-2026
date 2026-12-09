@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Projet.Interactions;
 using UnityEngine;
 
 namespace Projet.Core
@@ -22,6 +23,29 @@ namespace Projet.Core
         [Tooltip("Rotation de la main dans le repère de la manette. Z = 90 : paume tournée vers l'intérieur.")]
         public Vector3 rotationOffset = new Vector3(0f, 0f, 90f);
 
+        [Header("Retour haptique de la prise (seulement la main concernée)")]
+        [Tooltip("Petit « tac » quand la main attrape un objet.")]
+        public float grabPulseAmplitude = 0.3f;
+        public float grabPulseDuration = 0.05f;
+        [Tooltip("Tic plus léger quand la main lâche l'objet.")]
+        public float releasePulseAmplitude = 0.12f;
+        public float releasePulseDuration = 0.03f;
+
+        [Tooltip("Effleurement quand la main arrive à portée d'un objet à saisir (pas au rayon, de loin).")]
+        public float hoverPulseAmplitude = 0.08f;
+        public float hoverPulseDuration = 0.02f;
+        [Tooltip("Distance (m) entre la main et l'objet en dessous de laquelle on sent qu'il est à portée.")]
+        public float hoverPulseRange = 0.15f;
+        [Tooltip("Délai minimal entre deux effleurements d'une même main (s).")]
+        public float hoverPulseCooldown = 0.25f;
+
+        /// <summary>Nombre d'effleurements « à portée » demandés (tests).</summary>
+        public int HoverPulseCount { get; private set; }
+
+        /// <summary>Nombre de vibrations de prise / lâcher demandées (tests).</summary>
+        public int GrabPulseCount { get; private set; }
+        public int ReleasePulseCount { get; private set; }
+
         private readonly List<HandVisual> hands = new List<HandVisual>();
         public IReadOnlyList<HandVisual> Hands => hands;
 
@@ -43,6 +67,18 @@ namespace Projet.Core
         {
             skinMaterial = material;
             foreach (HandVisual hand in hands) hand.SetMaterial(material);
+        }
+
+        /// <summary>Distance entre la manette et le point le plus proche de l'objet (ses colliders), sinon son centre.</summary>
+        public static float DistanceMainObjet(Transform manette, GameObject objet)
+        {
+            float best = float.PositiveInfinity;
+            foreach (Collider c in objet.GetComponentsInChildren<Collider>())
+            {
+                if (!c.enabled || c.isTrigger) continue;
+                best = Mathf.Min(best, Vector3.Distance(manette.position, c.ClosestPoint(manette.position)));
+            }
+            return float.IsInfinity(best) ? Vector3.Distance(manette.position, objet.transform.position) : best;
         }
 
         private static bool IsUnder(Transform t, string name, Transform root)
@@ -79,6 +115,37 @@ namespace Projet.Core
             hand.material = skinMaterial;
             go.SetActive(true);
             hands.Add(hand);
+
+            // La main prend la pose de l'objet qu'elle tient (scalpel en crayon, pince en pincée…).
+            // et la manette de cette main seulement vibre un peu à la prise et au lâcher.
+            GameObject controllerGo = controller;
+            XRBindings.BindInteractorsSelect(controller,
+                objet =>
+                {
+                    hand.Tenir(objet);
+                    if (XRBindings.IsGrabbable(objet) && XRBindings.PulseInteractor(controllerGo, grabPulseAmplitude, grabPulseDuration))
+                        GrabPulseCount++;
+                },
+                objet =>
+                {
+                    hand.Lacher(objet);
+                    if (XRBindings.IsGrabbable(objet) && XRBindings.PulseInteractor(controllerGo, releasePulseAmplitude, releasePulseDuration))
+                        ReleasePulseCount++;
+                });
+
+            // Effleurement : la main sent qu'un objet est à portée de saisie, sans regarder (pas pour le rayon, de loin).
+            float lastHover = float.NegativeInfinity;
+            XRBindings.BindInteractorsHover(controller, objet =>
+            {
+                if (!XRBindings.IsGrabbable(objet) || XRBindings.IsSelectedNow(objet)) return;
+                if (Time.time - lastHover < hoverPulseCooldown) return;
+                if (DistanceMainObjet(hand.transform.parent, objet) > hoverPulseRange) return;
+                if (XRBindings.PulseInteractor(controllerGo, hoverPulseAmplitude, hoverPulseDuration))
+                {
+                    lastHover = Time.time;
+                    HoverPulseCount++;
+                }
+            });
         }
     }
 }

@@ -43,6 +43,36 @@ namespace Projet.Interactions
         }
 
         /// <summary>
+        /// Appelle onSelect / onDeselect quand un des interacteurs (saisie, rayon, poke) d'une manette
+        /// prend ou lâche un objet. Les sockets sont ignorés. Renvoie le nombre d'interacteurs branchés.
+        /// </summary>
+        public static int BindInteractorsSelect(GameObject controller, Action<GameObject> onSelect, Action<GameObject> onDeselect)
+        {
+            int count = 0;
+            foreach (XRBaseInteractor interactor in controller.GetComponentsInChildren<XRBaseInteractor>(true))
+            {
+                if (interactor is XRSocketInteractor) continue;
+                interactor.selectEntered.AddListener(args => onSelect?.Invoke(args.interactableObject.transform.gameObject));
+                interactor.selectExited.AddListener(args => onDeselect?.Invoke(args.interactableObject.transform.gameObject));
+                count++;
+            }
+            return count;
+        }
+
+        /// <summary>Appelle onHover quand un des interacteurs d'une manette commence à survoler un objet (sockets exclus).</summary>
+        public static int BindInteractorsHover(GameObject controller, Action<GameObject> onHover)
+        {
+            int count = 0;
+            foreach (XRBaseInteractor interactor in controller.GetComponentsInChildren<XRBaseInteractor>(true))
+            {
+                if (interactor is XRSocketInteractor) continue;
+                interactor.hoverEntered.AddListener(args => onHover?.Invoke(args.interactableObject.transform.gameObject));
+                count++;
+            }
+            return count;
+        }
+
+        /// <summary>
         /// Fait vibrer toutes les manettes. Renvoie le nombre de manettes sollicitées (actives).
         /// SendHapticImpulse renvoie false sans casque branché : on compte donc les demandes, pas les réussites.
         /// </summary>
@@ -56,6 +86,34 @@ namespace Projet.Interactions
                 count++;
             }
             return count;
+        }
+
+        /// <summary>
+        /// Fait vibrer seulement la manette qui porte cet interacteur (la main qui tient l'objet).
+        /// Renvoie vrai si une manette a été sollicitée (sans casque, la vibration elle-même ne part pas).
+        /// </summary>
+        public static bool PulseInteractor(GameObject interactorOrController, float amplitude, float duration)
+        {
+            if (interactorOrController == null) return false;
+            HapticImpulsePlayer player = interactorOrController.GetComponentInParent<HapticImpulsePlayer>();
+            if (player == null) player = interactorOrController.GetComponentInChildren<HapticImpulsePlayer>();
+            if (player == null || !player.isActiveAndEnabled) return false;
+            player.SendHapticImpulse(amplitude, duration);
+            return true;
+        }
+
+        /// <summary>Vrai si l'objet se saisit et se déplace à la main (instrument, épingle, organe, grenouille).</summary>
+        public static bool IsGrabbable(GameObject go) => go != null && go.GetComponent<XRGrabInteractable>() != null;
+
+        /// <summary>Interacteurs (saisie, rayon) qui tiennent cet objet en ce moment, sockets exclus.</summary>
+        public static System.Collections.Generic.List<GameObject> HoldingInteractors(GameObject go)
+        {
+            var list = new System.Collections.Generic.List<GameObject>();
+            var interactable = go != null ? go.GetComponentInParent<XRBaseInteractable>() : null;
+            if (interactable == null) return list;
+            foreach (var interactor in interactable.interactorsSelecting)
+                if (!(interactor is XRSocketInteractor)) list.Add(interactor.transform.gameObject);
+            return list;
         }
 
         /// <summary>Appelle onActivate quand on appuie sur la gâchette en visant / tenant l'objet.</summary>

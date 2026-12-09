@@ -37,7 +37,26 @@ namespace Projet.Interactions
         [Tooltip("Temps (s) avant que l'organe perdu revienne à sa place.")]
         public float delaiRetour = 2f;
 
+        [Tooltip("Modèle montré une fois coupé : l'organe avec le bout de liaison qui lui reste (vide : inchangé).")]
+        public Mesh maillageDetache;
+        [Tooltip("Matériaux de maillageDetache (ceux de l'organe + celui du bout de liaison).")]
+        public Material[] materiauxDetache;
+
+        [Tooltip("Son de la section (vide : son de découpe procédural, comme l'incision).")]
+        public AudioClip sonCoupe;
+        [Tooltip("Petite vibration des manettes quand la liaison cède.")]
+        public float vibrationCoupe = 0.45f;
+
+        [Tooltip("Petit sursaut de l'organe quand sa liaison cède (grossit puis revient), pour montrer qu'il est libre.")]
+        public float sursaut = 0.1f;
+        public float dureeSursaut = 0.3f;
+
         public UnityEvent onDetache = new UnityEvent();
+
+        /// <summary>Son joué à la dernière section (tests).</summary>
+        public AudioClip DernierSonCoupe { get; private set; }
+        /// <summary>Nombre de manettes qui ont vibré à la dernière section (tests).</summary>
+        public int DernieresVibrations { get; private set; }
 
         public bool EstDetache { get; private set; }
         public int Retours { get; private set; }
@@ -61,12 +80,38 @@ namespace Projet.Interactions
             {
                 grab.throwOnDetach = false;
                 grab.movementType = XRBaseInteractable.MovementType.Kinematic;
+                // Tenu là où on l'attrape (un lobe du foie, le bout de l'intestin), sans se recentrer dans la main.
+                grab.useDynamicAttach = true;
+                grab.attachEaseInTime = 0.05f;
             }
         }
 
         private void Start()
         {
-            if (grab != null) grab.selectExited.AddListener(_ => StartCoroutine(ApresLacher()));
+            if (grab != null)
+            {
+                grab.selectEntered.AddListener(_ => { if (EstDetache) IgnorerGrenouille(true); });
+                grab.selectExited.AddListener(_ => StartCoroutine(ApresLacher()));
+            }
+        }
+
+        /// <summary>
+        /// Organe détaché tenu en main : il passe à travers la grenouille (pour sortir de la cavité)
+        /// mais bute sur la table, la planche et le sol. Au lâcher, il retrouve ses collisions avec la grenouille
+        /// pour se poser sur la cavité.
+        /// </summary>
+        private void IgnorerGrenouille(bool ignorer)
+        {
+            Transform racine = parentInitial;
+            while (racine != null && racine.parent != null) racine = racine.parent; // la grenouille
+            if (racine == null) return;
+            Collider[] miens = GetComponentsInChildren<Collider>(true);
+            foreach (Collider sien in racine.GetComponentsInChildren<Collider>(true))
+            {
+                if (sien.isTrigger || sien.transform.IsChildOf(transform)) continue;
+                foreach (Collider mien in miens)
+                    if (!mien.isTrigger) Physics.IgnoreCollision(mien, sien, ignorer);
+            }
         }
 
         /// <summary>Vrai si le scénario permet de couper maintenant (ou s'il n'y a pas de scénario).</summary>
@@ -84,15 +129,55 @@ namespace Projet.Interactions
         {
             if (EstDetache) return;
             EstDetache = true;
+            Vector3 ou = pointSection != null ? pointSection.transform.position : transform.position;
             if (pointSection != null) pointSection.SetActive(false);
+            // Retour de la section : petit « clac » de découpe à l'endroit coupé et vibration courte.
+            DernierSonCoupe = sonCoupe != null ? sonCoupe : Core.ProceduralAudio.Cut(name.GetHashCode());
+            AudioSource.PlayClipAtPoint(DernierSonCoupe, ou, 0.8f);
+            DernieresVibrations = XRBindings.PulseControllers(vibrationCoupe, 0.08f);
+            if (maillageDetache != null && TryGetComponent(out MeshFilter filtre))
+            {
+                filtre.sharedMesh = maillageDetache; // le collider garde la forme de l'organe seul
+                if (materiauxDetache != null && materiauxDetache.Length > 0 && TryGetComponent(out Renderer rendu))
+                    rendu.sharedMaterials = materiauxDetache;
+            }
+            if (isActiveAndEnabled && sursaut > 0f && dureeSursaut > 0f) StartCoroutine(Sursaut());
             if (grab != null)
             {
                 grab.trackPosition = true;
                 grab.trackRotation = true;
+                // Déplacé par la physique : ne traverse plus la table quand on le tient.
+                grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
             }
+            body.maxAngularVelocity = 50f; // suit les rotations rapides du poignet (Unity : 7 rad/s)
+            var telekinesie = GetComponent<Telekinesie>();
+            if (telekinesie != null) telekinesie.MettreAJour(); // détaché : on peut l'attirer à la main de loin
             onDetache.Invoke();
             Detache?.Invoke(this);
             Core.GameEvents.RaiseInfo("Organe détaché", "Saisis-le pour le sortir et l'observer.");
+        }
+
+        /// <summary>Vrai pendant le sursaut qui suit la section (tests).</summary>
+        public bool EnSursaut { get; private set; }
+
+        /// <summary>L'organe grossit un instant puis revient exactement à sa taille : « il est libre ».</summary>
+        private IEnumerator Sursaut()
+        {
+            EnSursaut = true;
+            Vector3 taille = transform.localScale;
+            Transform parent = transform.parent;
+            float facteur = 1f;
+            for (float t = 0f; t < dureeSursaut; t += Time.deltaTime)
+            {
+                // Lâché pendant le sursaut (changement de parent) : on repart de la taille actuelle sans le sursaut.
+                if (transform.parent != parent) { taille = transform.localScale / facteur; parent = transform.parent; }
+                facteur = 1f + sursaut * Mathf.Sin(Mathf.PI * t / dureeSursaut);
+                transform.localScale = taille * facteur;
+                yield return null;
+            }
+            if (transform.parent != parent) taille = transform.localScale / facteur;
+            transform.localScale = taille;
+            EnSursaut = false;
         }
 
         /// <summary>Remet l'organe à sa place dans la grenouille, immobile (reste détaché).</summary>
@@ -130,6 +215,7 @@ namespace Projet.Interactions
                 yield break;
             }
             // Détaché : il ne suit plus la grenouille, et retombe (sur la cavité, la planche ou la table).
+            IgnorerGrenouille(false);
             transform.SetParent(null, true);
             if (body.isKinematic) body.isKinematic = false;
             body.useGravity = true;
