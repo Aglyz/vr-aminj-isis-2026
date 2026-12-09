@@ -27,13 +27,13 @@ Le test ignoré est Iter10 (module Android absent), comme dans `ITERATIONS.md`. 
 
 | # | Changement | Tests | Commit |
 |---|---|---|---|
-| 11 | Rate rouge sombre dans le mésentère, sous l'intestin | en cours | |
-| 12 | Pancréas : bande pâle et aplatie le long du duodénum, juste après le pylore (part avec l'estomac) | en cours | |
-| 13 | Moignon : tranche rouge sombre au bout coupé de la liaison | en cours | |
-| 14 | L'organe coupé garde un bout de sa liaison (modèle « _Detache » montré à la section, collider inchangé) | en cours | |
-| 15 | La bague « coupe ici » bat doucement quand on a le droit de couper (étape d'identification atteinte, organe attaché) | en cours | |
-| 16 | Bronches : anneaux de cartilage réguliers (gardés sur le moignon) | en cours | |
-| 17 | Larynx et pharynx à l'avant de la cavité, là où aboutissent les bronches et l'œsophage | en cours | |
-| 18 | Cloaque au bout du rectum et vessie à deux lobes juste devant | en cours | |
-| 19 | Test de budget : grenouille ouverte sous 20 000 triangles, chaque pièce sous 3 000 (la cavité en fait 2 844), et chaque FBX du dossier utilisé | en cours | |
-| 20 | Documentation : README des modèles à jour (liaisons, moignons, bagues, organes détachés, fond de la cavité) et rendus de contrôle | en cours | |
+| 11 | Rate rouge sombre dans le mésentère, sous l'intestin | EditMode 33/34 +1 ignoré, PlayMode 79/79 | adc9fe4 + scène 2c0a8e4 |
+| 12 | Pancréas : bande pâle et aplatie le long du duodénum, juste après le pylore (part avec l'estomac) | idem | a9f8988 + scène 2c0a8e4 |
+| 13 | Moignon : tranche rouge sombre au bout coupé de la liaison | idem | 831d52b + scène 2c0a8e4 |
+| 14 | L'organe coupé garde un bout de sa liaison (modèle « _Detache » montré à la section, collider inchangé) | EditMode 34/35 +1 ignoré, PlayMode 81/81 | 71a5196 + scène 924e476 |
+| 15 | La bague « coupe ici » bat doucement quand on a le droit de couper (étape d'identification atteinte, organe attaché) | idem | 3238eb4 + scène 924e476 |
+| 16 | Bronches : anneaux de cartilage réguliers (gardés sur le moignon) | EditMode 36/37 +1 ignoré, PlayMode 81/81 | 05ed4e9 + scène 9567bb6 |
+| 17 | Larynx et pharynx à l'avant de la cavité, là où aboutissent les bronches et l'œsophage | idem | c4e79da + scène 9567bb6 |
+| 18 | Cloaque au bout du rectum et vessie à deux lobes juste devant | EditMode 38/39 +1 ignoré, PlayMode 81/81 | 02e4246 + scène 9cd4c66 |
+| 19 | Test de budget : grenouille ouverte sous 20 000 triangles, chaque pièce sous 3 000 (la cavité en fait 2 844), et chaque FBX du dossier utilisé | idem | 7b26b4b, 6b5e463 + scène 9cd4c66 |
+| 20 | Documentation : README des modèles à jour (liaisons, moignons, bagues, organes détachés, fond de la cavité) et rendus de contrôle | idem | fba9210 + scène 9cd4c66 |
