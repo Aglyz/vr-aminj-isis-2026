@@ -385,6 +385,7 @@ namespace Projet.EditorTools
             grab.movementType = XRBaseInteractable.MovementType.VelocityTracking;
             grab.attachEaseInTime = AttacheRapide; // arrive dans la main presque tout de suite (0,15 s : il « glissait » vers la main)
             go.AddComponent<TenueStable>(); // suit les rotations rapides du poignet
+            go.AddComponent<RotationAuJoystick>(); // tenu, il tourne au joystick de la main qui le tient
             go.AddComponent<Telekinesie>().MettreAJour(); // visé au rayon, il vient dans la main (réglage écrit dans la scène)
             // Lâcher en douceur : un outil reposé près de la grenouille ne part pas en vol ni ne roule hors de la table.
             grab.throwVelocityScale = ElanAuLacher;
@@ -612,7 +613,10 @@ namespace Projet.EditorTools
             {
                 // Organes : télékinésie aussi, active seulement une fois l'organe détaché.
                 if (grab.GetComponent<OrganeDetachable>() != null && grab.GetComponent<Telekinesie>() == null)
+                {
+                    if (grab.GetComponent<RotationAuJoystick>() == null) grab.gameObject.AddComponent<RotationAuJoystick>();
                     grab.gameObject.AddComponent<Telekinesie>().MettreAJour();
+                }
                 string cle = grab.GetComponent<OrganeDetachable>() != null ? "Organe"
                     : grab.name.StartsWith("Epingle") ? "Epingle" : grab.name;
                 if (!PosesDeMain.TryGetValue(cle, out Vector3 p)) continue;

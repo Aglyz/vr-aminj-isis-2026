@@ -42,6 +42,9 @@ namespace Projet.Interactions
         private void Awake()
         {
             grab = GetComponent<XRGrabInteractable>();
+            // Tenu (en main ou à distance), il tourne au joystick. Ajouté ici si la scène n'a pas été régénérée.
+            if (GetComponent<UnityEngine.XR.Interaction.Toolkit.Transformers.IXRGrabTransformer>() == null)
+                gameObject.AddComponent<RotationAuJoystick>();
             attacheProche = grab.attachEaseInTime;
             MettreAJour();
             grab.selectFilters.Add(this); // une épingle plantée ne s'arrache pas à distance
