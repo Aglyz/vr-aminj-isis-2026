@@ -3,6 +3,7 @@ using NUnit.Framework;
 using Projet.Core;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
@@ -25,11 +26,18 @@ namespace Projet.Tests
         [TearDown] public void TearDown() => scene.Dispose();
 
         /// <summary>Une manette gauche avec un interacteur de saisie, et les mains virtuelles.</summary>
-        private IEnumerator CreerRig()
+        private IEnumerator CreerRig(bool deuxMains = false)
         {
             scene = new TestScene("gants");
             GameObject controller = scene.Create("Left Controller");
             controller.transform.position = new Vector3(0f, -50f, 0f);
+            controller.AddComponent<HapticImpulsePlayer>();
+            if (deuxMains)
+            {
+                GameObject right = scene.Create("Right Controller");
+                right.transform.position = new Vector3(1f, -50f, 0f);
+                right.AddComponent<HapticImpulsePlayer>();
+            }
             var interactorGo = new GameObject("Direct Interactor");
             interactorGo.SetActive(false);
             interactorGo.transform.SetParent(controller.transform, false);
@@ -41,7 +49,7 @@ namespace Projet.Tests
             interactorGo.SetActive(true);
             hands = scene.Create("Mains").AddComponent<PlayerHands>();
             yield return null;
-            Assert.AreEqual(1, hands.Hands.Count);
+            Assert.AreEqual(deuxMains ? 2 : 1, hands.Hands.Count);
         }
 
         private XRGrabInteractable CreerObjet(string nom)
@@ -100,6 +108,43 @@ namespace Projet.Tests
             Assert.IsNull(hand.PoseTenue);
             Assert.AreEqual(0.3f, hand.GripCurl, 0.01f);
             Lacher(cube);
+        }
+
+        // Mains itération 3
+        [UnityTest]
+        public IEnumerator Mains03_PriseEtLacher_FontVibrerLaMainQuiTient()
+        {
+            yield return CreerRig();
+            XRGrabInteractable pince = CreerObjet("Pince_Test");
+            Saisir(pince);
+            yield return null;
+            Assert.AreEqual(1, hands.GrabPulseCount, "Petit tac à la prise");
+            Assert.AreEqual(0, hands.ReleasePulseCount);
+            Lacher(pince);
+            yield return null;
+            Assert.AreEqual(1, hands.ReleasePulseCount, "Tic au lâcher");
+
+            // Un bouton (pas un objet à saisir) ne déclenche pas la vibration de prise.
+            GameObject bouton = scene.Create("Bouton_Test");
+            bouton.AddComponent<BoxCollider>();
+            var simple = bouton.AddComponent<XRSimpleInteractable>();
+            main.Serre = true;
+            main.interactionManager.SelectEnter((IXRSelectInteractor)main, (IXRSelectInteractable)simple);
+            yield return null;
+            Assert.AreEqual(1, hands.GrabPulseCount);
+        }
+
+        [Test]
+        public void Mains03_SeuleLaManetteDeLaMainQuiTientVibre()
+        {
+            scene = new TestScene();
+            GameObject gauche = scene.Create("Gauche");
+            var player = gauche.AddComponent<HapticImpulsePlayer>();
+            var interactor = new GameObject("Interacteur");
+            interactor.transform.SetParent(gauche.transform);
+            Assert.IsTrue(Projet.Interactions.XRBindings.PulseInteractor(interactor, 0.3f, 0.05f), "Trouve la manette de cette main");
+            Assert.IsFalse(Projet.Interactions.XRBindings.PulseInteractor(scene.Create("Sans_Manette"), 0.3f, 0.05f));
+            Assert.IsNotNull(player);
         }
     }
 }

@@ -23,6 +23,18 @@ namespace Projet.Core
         [Tooltip("Rotation de la main dans le repère de la manette. Z = 90 : paume tournée vers l'intérieur.")]
         public Vector3 rotationOffset = new Vector3(0f, 0f, 90f);
 
+        [Header("Retour haptique de la prise (seulement la main concernée)")]
+        [Tooltip("Petit « tac » quand la main attrape un objet.")]
+        public float grabPulseAmplitude = 0.3f;
+        public float grabPulseDuration = 0.05f;
+        [Tooltip("Tic plus léger quand la main lâche l'objet.")]
+        public float releasePulseAmplitude = 0.12f;
+        public float releasePulseDuration = 0.03f;
+
+        /// <summary>Nombre de vibrations de prise / lâcher demandées (tests).</summary>
+        public int GrabPulseCount { get; private set; }
+        public int ReleasePulseCount { get; private set; }
+
         private readonly List<HandVisual> hands = new List<HandVisual>();
         public IReadOnlyList<HandVisual> Hands => hands;
 
@@ -82,7 +94,21 @@ namespace Projet.Core
             hands.Add(hand);
 
             // La main prend la pose de l'objet qu'elle tient (scalpel en crayon, pince en pincée…).
-            XRBindings.BindInteractorsSelect(controller, hand.Tenir, hand.Lacher);
+            // et la manette de cette main seulement vibre un peu à la prise et au lâcher.
+            GameObject controllerGo = controller;
+            XRBindings.BindInteractorsSelect(controller,
+                objet =>
+                {
+                    hand.Tenir(objet);
+                    if (XRBindings.IsGrabbable(objet) && XRBindings.PulseInteractor(controllerGo, grabPulseAmplitude, grabPulseDuration))
+                        GrabPulseCount++;
+                },
+                objet =>
+                {
+                    hand.Lacher(objet);
+                    if (XRBindings.IsGrabbable(objet) && XRBindings.PulseInteractor(controllerGo, releasePulseAmplitude, releasePulseDuration))
+                        ReleasePulseCount++;
+                });
         }
     }
 }

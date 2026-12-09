@@ -24,3 +24,4 @@ Tests de ces itérations : `Tests/EditMode/MainsSceneTests.cs` (scène généré
 |---|---|---|---|---|
 | 1 | Point de prise sur le scalpel, les ciseaux et la pince : tenus par le manche (ou les anneaux), pointe 10 cm devant la main et inclinée de 15° vers le bas | en cours | Prise 4 → 6, Précision 5 → 6 ; 22 → 25 | |
 | 2 | Pose de main par objet : scalpel en crayon (index tendu sur la lame), pince et épingles en pincée, ciseaux par les anneaux, grenouille main posée à plat, organes du bout des doigts ; la pose remplace les boutons tant que l'objet est tenu | en cours | Pose 3 → 7 ; 25 → 29 | |
+| 3 | Retour haptique de la prise : petit « tac » à la prise et tic au lâcher, sur la seule manette de la main qui tient (pas sur les boutons ni la téléportation) | en cours | Haptique 4 → 6 ; 29 → 31 | |

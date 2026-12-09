@@ -75,6 +75,34 @@ namespace Projet.Interactions
             return count;
         }
 
+        /// <summary>
+        /// Fait vibrer seulement la manette qui porte cet interacteur (la main qui tient l'objet).
+        /// Renvoie vrai si une manette a été sollicitée (sans casque, la vibration elle-même ne part pas).
+        /// </summary>
+        public static bool PulseInteractor(GameObject interactorOrController, float amplitude, float duration)
+        {
+            if (interactorOrController == null) return false;
+            HapticImpulsePlayer player = interactorOrController.GetComponentInParent<HapticImpulsePlayer>();
+            if (player == null) player = interactorOrController.GetComponentInChildren<HapticImpulsePlayer>();
+            if (player == null || !player.isActiveAndEnabled) return false;
+            player.SendHapticImpulse(amplitude, duration);
+            return true;
+        }
+
+        /// <summary>Vrai si l'objet se saisit et se déplace à la main (instrument, épingle, organe, grenouille).</summary>
+        public static bool IsGrabbable(GameObject go) => go != null && go.GetComponent<XRGrabInteractable>() != null;
+
+        /// <summary>Interacteurs (saisie, rayon) qui tiennent cet objet en ce moment, sockets exclus.</summary>
+        public static System.Collections.Generic.List<GameObject> HoldingInteractors(GameObject go)
+        {
+            var list = new System.Collections.Generic.List<GameObject>();
+            var interactable = go != null ? go.GetComponentInParent<XRBaseInteractable>() : null;
+            if (interactable == null) return list;
+            foreach (var interactor in interactable.interactorsSelecting)
+                if (!(interactor is XRSocketInteractor)) list.Add(interactor.transform.gameObject);
+            return list;
+        }
+
         /// <summary>Appelle onActivate quand on appuie sur la gâchette en visant / tenant l'objet.</summary>
         public static bool BindActivate(GameObject go, Action onActivate)
         {
